@@ -2,6 +2,8 @@
 
 A MATLAB-inspired interface written in Rust (`egui` / `eframe`), targeting both **desktop** and **browser (WebAssembly)** and powered by Jupyter kernels (Python, Octave, Julia, R).
 
+![MATCraft interface](app/shots/now.png)
+
 > **Note:** this project is **not complete**. It is in early development and still has many small details, UI rough edges, and behaviors to fix and polish. **Contributors are very welcome!**
 
 ## Purpose
