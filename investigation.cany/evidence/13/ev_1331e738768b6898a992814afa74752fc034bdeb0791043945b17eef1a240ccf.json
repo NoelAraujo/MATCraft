@@ -1,0 +1,54 @@
+{
+  "id": "ev_1331e738768b6898a992814afa74752fc034bdeb0791043945b17eef1a240ccf",
+  "subject": {
+    "kind": "text",
+    "sha256": "392b676faaa9203cd6122d8c4123ffaf9aed3acae0c02d5bcb13a10a1a87963e",
+    "name": "dock.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 80,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/dock.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 7025,
+    "lines": 80,
+    "more": true,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/dock.rs",
+    "replaced_sequences": 0,
+    "text": "// SPDX-License-Identifier: AGPL-3.0-or-later\n//! Encaixe dos painéis (\"docking\") ao estilo do MATLAB.\n//!\n//! Cada painel tem um sítio: a coluna da esquerda, a coluna da direita, a faixa de baixo ou a\n//! área central (onde fica como aba, ao lado do Editor e das Figures). Um painel que não está em\n//! nenhum sítio está oculto. O sítio arrasta-se com o rato pelo cabeçalho do painel, escolhe-se no\n//! menu do botão direito desse cabeçalho, ou pelo menu View. Os sítios guardam-se entre sessões.\n\nuse crate::icons::Icon;\nuse serde::{Deserialize, Serialize};\n\n/// Os painéis que se podem encaixar.\n#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]\npub enum Panel {\n    Files,\n    Workspace,\n    History,\n    Console,\n}\n\nimpl Panel {\n    pub const ALL: [Panel; 4] = [Panel::Files, Panel::Workspace, Panel::History, Panel::Console];\n\n    pub fn label(self) -> &'static str {\n        match self {\n            Panel::Files => \"Current Folder\",\n            Panel::Workspace => \"Workspace\",\n            Panel::History => \"Command History\",\n            Panel::Console => \"Command Window\",\n        }\n    }\n\n    pub fn icon(self) -> Icon {\n        match self {\n            Panel::Files => Icon::Folder,\n            Panel::Workspace => Icon::Table,\n            Panel::History => Icon::Clock,\n            Panel::Console => Icon::Terminal,\n        }\n    }\n\n    /// Sítio onde o painel nasce quando voltamos a mostrá-lo.\n    pub fn home(self) -> Zone {\n        match self {\n            Panel::Files | Panel::Workspace | Panel::History => Zone::Left,\n            Panel::Console => Zone::Bottom,\n        }\n    }\n}\n\n/// Onde os painéis podem ficar.\n#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]\npub enum Zone {\n    Left,\n    Right,\n    Bottom,\n    Center,\n}\n\nimpl Zone {\n    pub const ALL: [Zone; 4] = [Zone::Left, Zone::Right, Zone::Bottom, Zone::Center];\n\n    pub fn label(self) -> &'static str {\n        match self {\n            Zone::Left => \"coluna da esquerda\",\n            Zone::Right => \"coluna da direita\",\n            Zone::Bottom => \"faixa de baixo\",\n            Zone::Center => \"área central\",\n        }\n    }\n\n    /// Nome curto para os menus.\n    pub fn short(self) -> &'static str {\n        match self {\n            Zone::Left => \"Esquerda\",\n            Zone::Right => \"Direita\",\n            Zone::Bottom => \"Em baixo\",\n            Zone::Center => \"Centro\",\n        }\n    }\n",
+    "total_lines": 225
+  },
+  "summary": "dock.rs: lines 1–80 of 225 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 80,
+    "total": 225,
+    "next_offset": 80
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/dock.rs"
+    }
+  ],
+  "links": []
+}

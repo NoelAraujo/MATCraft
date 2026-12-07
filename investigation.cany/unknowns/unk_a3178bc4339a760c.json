@@ -1,0 +1,14 @@
+{
+  "id": "unk_a3178bc4339a760c",
+  "revision": 1,
+  "question": "O arrastar de painéis (pegar no cabeçalho e largar noutra zona) alguma vez foi feito por uma pessoa? O código existe e os testes provam o modelo, mas o gesto em si nunca foi exercitado aqui.",
+  "severity": "low",
+  "domain": "ui",
+  "status": "open",
+  "probes": [
+    "Abrir a janela, arrastar o cabeçalho do Current Folder para a faixa de baixo, fechar e reabrir para confirmar que ficou lá",
+    "Ou acrescentar um caminho de cliques sem rato que dispare Action::DockTo e registe o sítio resultante"
+  ],
+  "evidence_for": [],
+  "evidence_against": []
+}

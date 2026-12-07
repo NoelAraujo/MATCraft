@@ -1,0 +1,539 @@
+recurso_instalado	chave	texto_en	descricao_en
+resources/keyboardactions/en/commandhistory.xml	cmdhistInsertTimestampAtEndLabel	Insert Time Stamp	Insert time stamp into history
+resources/keyboardactions/en/commandhistory.xml	cmdhistClearCommandsLabel	Clear Command History	Clears the Command History
+resources/keyboardactions/en/commandwindow.xml	nextHistoryItemLabel	Next History Command	Inserts the next command from the history at the Command Window prompt
+resources/keyboardactions/en/commandwindow.xml	previousHistoryItemLabel	Previous History Command	Inserts the previous command from the history at the Command Window prompt
+resources/keyboardactions/en/commandwindow.xml	clearTextAtPromptLabel	Clear Text at Prompt	Clears the text at the prompt
+resources/keyboardactions/en/commandwindow.xml	clearCommandWindowLabel	Clear Command Window	Clears the Command Window
+resources/keyboardactions/en/commandwindow.xml	dropLineLabel	Break Line Without Code Execution	Inserts a new line without executing the current statement
+resources/keyboardactions/en/commandwindow.xml	openErroredFileLabel	Follow Hyperlink	Follows hyperlink under the cursor in the Command Window
+resources/keyboardactions/en/common.xml	adjustWindowBottomLabel	Adjust To Bottom	Scrolls to bottom without moving cursor position
+resources/keyboardactions/en/common.xml	adjustWindowTopLabel	Adjust To Top	Scrolls to top without moving cursor position
+resources/keyboardactions/en/common.xml	caretBackwardLabel	Cursor Backward	Moves the cursor backward one character
+resources/keyboardactions/en/common.xml	caretBeginLabel	Cursor Begin Document	Moves the cursor to the beginning of the document
+resources/keyboardactions/en/common.xml	caretBeginLineLabel	Cursor Begin Line	Moves the cursor to the beginning of the line
+resources/keyboardactions/en/common.xml	caretDownLabel	Cursor Down	Moves the cursor down one line
+resources/keyboardactions/en/common.xml	caretEndLabel	Cursor End Document	Moves the cursor to the end of the document
+resources/keyboardactions/en/common.xml	caretEndLineLabel	Cursor End Line	Moves the cursor to the end of the line
+resources/keyboardactions/en/common.xml	caretForwardLabel	Cursor Forward	Moves the cursor forward one character
+resources/keyboardactions/en/common.xml	caretNextWordLabel	Cursor Next Word	Moves the cursor to the beginning of the next word
+resources/keyboardactions/en/common.xml	caretPreviousWordLabel	Cursor Previous Word	Moves the cursor to the beginning of the previous word
+resources/keyboardactions/en/common.xml	caretUpLabel	Cursor Up	Moves the cursor up one line
+resources/keyboardactions/en/common.xml	copyEntireLineLabel	Copy Line	Copies the current line to the clipboard
+resources/keyboardactions/en/common.xml	copyToClipboardLabel	Copy	Copies selected item to the clipboard
+resources/keyboardactions/en/common.xml	cutEntireLineLabel	Cut Line	Removes the current line and copies it to the clipboard
+resources/keyboardactions/en/common.xml	cutToClipboardLabel	Cut	Removes selected item and copies it to the clipboard
+resources/keyboardactions/en/common.xml	debugContinueLabel	Run or Continue Execution	Either starts execution or continues running the file being debugged
+resources/keyboardactions/en/common.xml	debugStepInLabel	Step In	Steps in to any function called in the next executable line
+resources/keyboardactions/en/common.xml	debugStepLabel	Step	Steps to the next executable line
+resources/keyboardactions/en/common.xml	debugStepOutLabel	Step Out	After returning from the current function, steps to the next executable line
+resources/keyboardactions/en/common.xml	deleteNextLabel	Delete	Deletes the current selection or the next item
+resources/keyboardactions/en/common.xml	deletePreviousLabel	Delete Previous	Deletes the previous character
+resources/keyboardactions/en/common.xml	evaluateSelectionLabel	Evaluate Selection	Evaluates the selected text
+resources/keyboardactions/en/common.xml	exitDebugLabel	Exit Debug Mode	Exits debug mode
+resources/keyboardactions/en/common.xml	findAndReplaceLabel	Find	Opens the Find dialog box
+resources/keyboardactions/en/common.xml	findCloseLabel	Close Find	Closes the Find dialog box
+resources/keyboardactions/en/common.xml	findNextLabel	Find Next	Searches forward
+resources/keyboardactions/en/common.xml	findPreviousLabel	Find Previous	Searches backward
+resources/keyboardactions/en/common.xml	findSelectionLabel	Find Selection	Searches forward for the selected text
+resources/keyboardactions/en/common.xml	findWithReplaceLabel	Find and replace	Opens the Find and replace dialog box
+resources/keyboardactions/en/common.xml	incSearchBackwardLabel	Start Incremental Search Backwards	Begins incremental search in the backward direction
+resources/keyboardactions/en/common.xml	incSearchForwardLabel	Start Incremental Search Forwards	Begins incremental search in the forward direction
+resources/keyboardactions/en/common.xml	insertBreakLabel	Break Line	Inserts a new line
+resources/keyboardactions/en/common.xml	insertTabLabel	Tab	Inserts a tab
+resources/keyboardactions/en/common.xml	killLineLabel	Kill Line	Deletes to the end of the line
+resources/keyboardactions/en/common.xml	navigateBackwardLabel	Back	Moves to the previous location
+resources/keyboardactions/en/common.xml	navigateForwardLabel	Forward	Moves to the next location
+resources/keyboardactions/en/common.xml	openNewLabel	Open	Opens the Open file dialog box
+resources/keyboardactions/en/common.xml	openSelectionLabel	Open Selection	Calls the open function with the selected text as the argument
+resources/keyboardactions/en/common.xml	pageDownLabel	Page Down	Scrolls the window down one page
+resources/keyboardactions/en/common.xml	pageUpLabel	Page Up	Scrolls the window up one page
+resources/keyboardactions/en/common.xml	pasteFromClipboardLabel	Paste	Pastes clipboard contents
+resources/keyboardactions/en/common.xml	printLabel	Print	Opens the Print dialog box
+resources/keyboardactions/en/common.xml	redoLabel	Redo	Redoes the last operation
+resources/keyboardactions/en/common.xml	removeWordNextLabel	Remove Next Word	Deletes the next word
+resources/keyboardactions/en/common.xml	removeWordPreviousLabel	Remove Previous Word	Deletes the previous word
+resources/keyboardactions/en/common.xml	renameLabel	Rename	Makes the selected name editable
+resources/keyboardactions/en/common.xml	resetZoomLabel	Zoom Reset	Resets the font size
+resources/keyboardactions/en/common.xml	runSectionToEndLabel	Run to End	Run from current section to end section
+resources/keyboardactions/en/common.xml	saveLabel	Save	Saves the current item
+resources/keyboardactions/en/common.xml	scrollDownLabel	Scroll Down	Scrolls down the displayed text
+resources/keyboardactions/en/common.xml	scrollUpLabel	Scroll Up	Scrolls up the displayed text
+resources/keyboardactions/en/common.xml	selectAllLabel	Select All	Selects the entire region
+resources/keyboardactions/en/common.xml	selectionBackwardLabel	Selection Backward	Extends the selection backward one character
+resources/keyboardactions/en/common.xml	selectionBeginLabel	Selection Begin Document	Extends the selection to the beginning of the document
+resources/keyboardactions/en/common.xml	selectionBeginLineLabel	Selection Begin Line	Extends the selection to the beginning of the line
+resources/keyboardactions/en/common.xml	selectionDownLabel	Selection Down	Extends the selection down one line
+resources/keyboardactions/en/common.xml	selectionEndLabel	Selection End Document	Extends the selection to the end of the document
+resources/keyboardactions/en/common.xml	selectionEndLineLabel	Selection End Line	Extends the selection to the end of the line
+resources/keyboardactions/en/common.xml	selectionForwardLabel	Selection Forward	Extends the selection forward one character
+resources/keyboardactions/en/common.xml	selectionNextWordLabel	Selection Next Word	Extends the selection forward to the beginning of the next word
+resources/keyboardactions/en/common.xml	selectionPageDownLabel	Selection Page Down	Extends the selection down one page
+resources/keyboardactions/en/common.xml	selectionPageUpLabel	Selection Page Up	Extends the selection up one page
+resources/keyboardactions/en/common.xml	selectionPreviousWordLabel	Selection Previous Word	Extends the selection to include the previous word
+resources/keyboardactions/en/common.xml	selectionUpLabel	Selection Up	Extends the selection up one line
+resources/keyboardactions/en/common.xml	setClearBreakpointLabel	Set/Clear Breakpoint	Sets or clears a breakpoint on the current line
+resources/keyboardactions/en/common.xml	setClearConditionalBreakpointLabel	Set or Modify Conditional Breakpoint	Sets or modifies the current conditional breakpoint
+resources/keyboardactions/en/common.xml	shiftInsertBreakLabel	Break Line Without Indenting	Inserts a new line without indentation
+resources/keyboardactions/en/common.xml	undoLabel	Undo	Undoes the last operation
+resources/keyboardactions/en/common.xml	unselectLabel	Clear Selection	Clears the selection
+resources/keyboardactions/en/common.xml	zoomInLabel	Zoom In	Increases the font size
+resources/keyboardactions/en/common.xml	zoomOutLabel	Zoom Out	Decreases the font size
+resources/keyboardactions/en/editor.xml	addCellDividerLabel	Insert Section	Inserts a section break
+resources/keyboardactions/en/editor.xml	alignTextLeftLabel	Align Left	Align text to the left
+resources/keyboardactions/en/editor.xml	alignTextCenterLabel	Align Center	Align text to the center
+resources/keyboardactions/en/editor.xml	alignTextRightLabel	Align Right	Align text to the right
+resources/keyboardactions/en/editor.xml	changeCurrentFolderLabel	Change Current Folder to Location	Sets the selected location as the MATLAB current folder
+resources/keyboardactions/en/editor.xml	codepadDecreaseAddIncrementLabel	Decrease Increment Amount	Decreases the increment value for section evaluation
+resources/keyboardactions/en/editor.xml	codepadDecreaseMultIncrementLabel	Decrease Multiplication Factor	Decreases the multiplication value for section evaluation
+resources/keyboardactions/en/editor.xml	codepadDivideLabel	Divide Value Next To Cursor and Run Section	Divides value next to cursor and runs section
+resources/keyboardactions/en/editor.xml	codepadIncreaseAddIncrementLabel	Increase Increment Amount	Increases the increment value for section evaluation
+resources/keyboardactions/en/editor.xml	codepadIncreaseMultIncrementLabel	Increase Multiplication Factor	Increases the multiplication value for section evaluation
+resources/keyboardactions/en/editor.xml	codepadMinusLabel	Decrement Value Next To Cursor and Run Section	Decrements value next to cursor and runs section
+resources/keyboardactions/en/editor.xml	codepadMultiplyLabel	Multiply Value Next To Cursor and Run Section	Multiplies value next to cursor and runs section
+resources/keyboardactions/en/editor.xml	codepadPlusLabel	Increment Value Next to Cursor and Run Section	Increments value next to cursor and runs section
+resources/keyboardactions/en/editor.xml	collapseAllFoldsLabel	Fold All	Folds all programming constructs in the active file
+resources/keyboardactions/en/editor.xml	collapseFoldLabel	Fold	Folds the current programming construct in the active file
+resources/keyboardactions/en/editor.xml	commentLabel	Comment	Converts the current lines to comments
+resources/keyboardactions/en/editor.xml	copyFullPathLabel	Copy Full Path to Clipboard	Copies the path of the current file to the clipboard
+resources/keyboardactions/en/editor.xml	enableDisableBreakPointLabel	Enable/Disable Breakpoint	Toggles the current breakpoint state between enabled and disabled
+resources/keyboardactions/en/editor.xml	evalCellAndAdvanceLabel	Evaluate Current Section and Advance	Evaluates the active section, and then advances to the next section
+resources/keyboardactions/en/editor.xml	evalCellLabel	Evaluate Current Section	Evaluates the active section
+resources/keyboardactions/en/editor.xml	expandAllFoldsLabel	Expand All	Expands all language constructs in the active file
+resources/keyboardactions/en/editor.xml	expandFoldLabel	Expand	Expands the current programming construct in the active file
+resources/keyboardactions/en/editor.xml	formatLabel	Smart Indent	Applies smart indenting to the selected text
+resources/keyboardactions/en/editor.xml	gotoLineLabel	Go To	Opens the Go To dialog box
+resources/keyboardactions/en/editor.xml	helpOnSelectionLabel	Help On Selection	Displays help on the selected text
+resources/keyboardactions/en/editor.xml	insertBoldTextMarkupLabel	Insert Bold Text Markup	Inserts markup for publishing bold text
+resources/keyboardactions/en/editor.xml	insertBulletedListMarkupLabel	Insert Bulleted List Markup	Inserts markup for publishing a bulleted list
+resources/keyboardactions/en/editor.xml	insertHyperlinkTextMarkupLabel	Insert Hyperlinked Text Markup	Inserts markup for publishing a hyperlink
+resources/keyboardactions/en/editor.xml	insertImageMarkupLabel	Insert Image Markup	Inserts markup for publishing an image
+resources/keyboardactions/en/editor.xml	insertItalicTextMarkupLabel	Insert Italic Text Markup	Inserts markup for publishing italic text
+resources/keyboardactions/en/editor.xml	insertTexMathMarkupLabel	Insert LaTeX Display Math Markup	Inserts markup for publishing LaTeX-formatted equation
+resources/keyboardactions/en/editor.xml	insertTexInlineMarkupLabel	Insert LaTeX Inline Math Markup	Inserts markup for publishing LaTeX-formatted inline math
+resources/keyboardactions/en/editor.xml	insertMonospacedTextMarkupLabel	Insert Monospaced Text Markup	Inserts markup for publishing monospaced text
+resources/keyboardactions/en/editor.xml	insertNumberedListMarkupLabel	Insert Numbered List Markup	Inserts markup for publishing a numbered list
+resources/keyboardactions/en/editor.xml	insertPreformattedTextMarkupLabel	Insert Preformatted Text Markup	Inserts markup for publishing preformatted text
+resources/keyboardactions/en/editor.xml	insertMethodLabel	Insert Test Method	Insert test method
+resources/keyboardactions/en/editor.xml	insertParameterLabel	Insert Test Parameter	Insert test parameter property
+resources/keyboardactions/en/editor.xml	mergeCommentsLabel	Wrap Comments	Formats the selected comments to the width defined in preferences
+resources/keyboardactions/en/editor.xml	markdownShowPreviewLabel	Markdown Preview	Show/Hide Markdown Preview
+resources/keyboardactions/en/editor.xml	mlintFixActionLabel	Autofix Message	Applies the suggested autofix
+resources/keyboardactions/en/editor.xml	newFileLabel	New File	Creates a new MATLAB Script file
+resources/keyboardactions/en/editor.xml	newFunctionLabel	New Function	Creates a new MATLAB Function
+resources/keyboardactions/en/editor.xml	newLiveFunctionLabel	New Live Function	Creates a new Live Function
+resources/keyboardactions/en/editor.xml	newExampleLabel	New Example	Creates a new MATLAB publishing example
+resources/keyboardactions/en/editor.xml	newClassLabel	New Class	Creates a new MATLAB Class
+resources/keyboardactions/en/editor.xml	nextBookmarkLabel	Next Bookmark	Scrolls forward to the next bookmark
+resources/keyboardactions/en/editor.xml	nextCellLabel	Next Section	Scrolls forward to the next section
+resources/keyboardactions/en/editor.xml	nextMessageLabel	Go To Next Variable Instance	Moves cursor to next variable instance
+resources/keyboardactions/en/editor.xml	openMlintMessageLabel	Open Message or Expand Details	Opens the current message, or if the message is already open, expands any available details
+resources/keyboardactions/en/editor.xml	pageSetupLabel	Page Setup	Opens a dialog box for setting up printing options
+resources/keyboardactions/en/editor.xml	pauseExecutionLabel	Pause execution	
+resources/keyboardactions/en/editor.xml	prevBookmarkLabel	Previous Bookmark	Scrolls backward to the previous bookmark
+resources/keyboardactions/en/editor.xml	prevCellLabel	Previous Section	Scrolls backward to the previous section
+resources/keyboardactions/en/editor.xml	previousMessageLabel	Go To Previous Variable Instance	Moves cursor to previous variable instance
+resources/keyboardactions/en/editor.xml	printSelectionLabel	Print Selection…	Opens the Print dialog box for printing the selected text
+resources/keyboardactions/en/editor.xml	reopenClosedFileLabel	Re-Open Closed File	Reopen recently closed file
+resources/keyboardactions/en/editor.xml	rtcChangeCaseLabel	Change Case	
+resources/keyboardactions/en/editor.xml	rtcDuplicateLineLabel	Duplicate Line(s)	
+resources/keyboardactions/en/editor.xml	rtcSpellCheckerMoveNextLabel	Next spelling issue	Move to next spelling issue
+resources/keyboardactions/en/editor.xml	rtcSpellCheckerMovePreviousLabel	Previous spelling issue	Move to previous spelling issue
+resources/keyboardactions/en/editor.xml	rtcVariablePartialRenamingActionLabel	Rename next variable instance(s)	
+resources/keyboardactions/en/editor.xml	rtcVariableRenamingActionLabel	Rename variable instance(s)	
+resources/keyboardactions/en/editor.xml	runAllTestsLabel	Run all tests	Runs all the tests
+resources/keyboardactions/en/editor.xml	runCurrentTestLabel	Run current test	Runs the current test in focus
+resources/keyboardactions/en/editor.xml	runToCursorLabel	Run to Cursor	Run until the line containing the cursor
+resources/keyboardactions/en/editor.xml	saveAllLabel	Save All	Saves all the documents open in the current tool
+resources/keyboardactions/en/editor.xml	saveAsLabel	Save As	Opens the Save file dialog box
+resources/keyboardactions/en/editor.xml	saveBackupLabel	Save Backup	Backs up the current file without changing what is open in the Editor
+resources/keyboardactions/en/editor.xml	shiftLineLeftLabel	Decrease Indent	Moves the selected text one indent level to the left
+resources/keyboardactions/en/editor.xml	shiftLineRightLabel	Increase Indent	Moves the selected text one indent level to the right
+resources/keyboardactions/en/editor.xml	shiftTabLabel	Shift Tab	Inserts a shift tab
+resources/keyboardactions/en/editor.xml	splitScreenLeftRightLabel	Split Editor Left/Right	Splits the MATLAB Editor vertically
+resources/keyboardactions/en/editor.xml	splitScreenOffLabel	Turn Off Split Screen Display	Restores single screen display
+resources/keyboardactions/en/editor.xml	splitScreenSwitchFocusLabel	Switch Active File in Split Screen	Moves focus between the two split-screen views in the MATLAB Editor
+resources/keyboardactions/en/editor.xml	splitScreenTopBottomLabel	Split Editor Top/Bottom	Splits the MATLAB Editor horizontally
+resources/keyboardactions/en/editor.xml	startInlineCodegenLabel	Ask Copilot	Generate code inline
+resources/keyboardactions/en/editor.xml	toggleBookmarkLabel	Set/Clear Bookmark	Toggles a bookmark on the current line
+resources/keyboardactions/en/editor.xml	uncommentLabel	Uncomment	Removes comment characters from the currently selected lines
+resources/keyboardactions/en/editor.xml	unselectLabel	Clear Selection	Clears the selection
+resources/keyboardactions/en/editor.xml	wrapCodeLinesLabel	Wrap Code Lines	Wrap long code lines for display only
+resources/keyboardactions/en/findFiles.xml	findFilesLabel	Find Files	Find Files
+resources/keyboardactions/en/layout.xml	focusCommandWindowLabel	Focus Command Window	Focus Command Window
+resources/keyboardactions/en/layout.xml	focusCommandHistoryLabel	Focus Command History	Focus Command History
+resources/keyboardactions/en/layout.xml	focusCFBLabel	Focus Current Folder Browser	Focus Current Folder Browser
+resources/keyboardactions/en/layout.xml	focusWorkspaceLabel	Focus Workspace	Focus Workspace
+resources/keyboardactions/en/layout.xml	focusEditorLabel	Focus Editor	Focus Editor
+resources/keyboardactions/en/layout.xml	focusFigureLabel	Focus Figure	Focus Figure
+resources/keyboardactions/en/layout.xml	focusVariableEditorLabel	Focus Variable Editor	Focus Variable Editor
+resources/keyboardactions/en/layout.xml	openPreferencesLabel	Open Preferences	Open Preferences
+resources/keyboardactions/en/variableeditor.xml	openVEVarLabel	Open Selection from Variables Editor	Open the selection in the Variables editor
+resources/keyboardactions/en/workspace.xml	clearWorkspaceLabel	Clear Workspace	Clears the data in the workspace
+resources/keyboardactions/en/workspace.xml	openWSVarLabel	Open Variables from Workspace	Open the selected variables from the Workspace panel
+resources/currentfolderbrowser/en/actions.xml	share	Share	
+resources/currentfolderbrowser/en/actions.xml	deleteMenu	Delete	
+resources/currentfolderbrowser/en/actions.xml	open	Open	
+resources/currentfolderbrowser/en/actions.xml	openFromFileBrowserShortcutText	Open File	
+resources/currentfolderbrowser/en/actions.xml	deleteFromFileBrowserShortcutText	Delete File	
+resources/currentfolderbrowser/en/actions.xml	cutFromFileBrowserShortcutText	Cut File	
+resources/currentfolderbrowser/en/actions.xml	copyFromFileBrowserShortcutText	Copy File	
+resources/currentfolderbrowser/en/actions.xml	pasteInFileBrowserShortcutText	Paste File	
+resources/currentfolderbrowser/en/actions.xml	openOutsideMatlab	Open Outside MATLAB	
+resources/currentfolderbrowser/en/actions.xml	showInExplorerWindows	Show in Explorer	
+resources/currentfolderbrowser/en/actions.xml	showInFinderMac	Show in Finder	
+resources/currentfolderbrowser/en/actions.xml	showInFileManagerLinux	Show in File Manager	
+resources/currentfolderbrowser/en/actions.xml	openCurrentFolderInExplorerWindows	Open Current Folder in Explorer	
+resources/currentfolderbrowser/en/actions.xml	openCurrentFolderInFinderMac	Open Current Folder in Finder	
+resources/currentfolderbrowser/en/actions.xml	openCurrentFolderInFileManagerLinux	Open Current Folder in File Manager	
+resources/currentfolderbrowser/en/actions.xml	openAsLiveScript	Open as Live Script	
+resources/currentfolderbrowser/en/actions.xml	enter	Enter	
+resources/currentfolderbrowser/en/actions.xml	run	Run	
+resources/currentfolderbrowser/en/actions.xml	f9	F9	
+resources/currentfolderbrowser/en/actions.xml	rename	Rename	
+resources/currentfolderbrowser/en/actions.xml	uploadFiles	Upload Files	
+resources/currentfolderbrowser/en/actions.xml	uploadFolders	Upload Folders	
+resources/currentfolderbrowser/en/actions.xml	download	Download	
+resources/currentfolderbrowser/en/actions.xml	renameErrorDialogTitle	Error Renaming File	
+resources/currentfolderbrowser/en/actions.xml	renameErrorDialogMessage	Unable to rename file ''{0}''.\n{1}	
+resources/currentfolderbrowser/en/actions.xml	createFileErrorDialogTitle	Error Creating File	
+resources/currentfolderbrowser/en/actions.xml	createFileErrorDialogMessage	Unable to create file.	
+resources/currentfolderbrowser/en/actions.xml	createFileErrorDetailedDialogMessage	Unable to create file ''{0}''.\n{1}	
+resources/currentfolderbrowser/en/actions.xml	createFileErrorFileAlreadyExists	A file with the same name already exists in the directory.	
+resources/currentfolderbrowser/en/actions.xml	createFolderErrorDialogTitle	Error Creating Folder	
+resources/currentfolderbrowser/en/actions.xml	createFolderErrorDialogMessage	Unable to create Folder.	
+resources/currentfolderbrowser/en/actions.xml	f2	F2	
+resources/currentfolderbrowser/en/actions.xml	cut	Cut	
+resources/currentfolderbrowser/en/actions.xml	cutKey	Ctrl + X	
+resources/currentfolderbrowser/en/actions.xml	copy	Copy	
+resources/currentfolderbrowser/en/actions.xml	pinFolder	Pin Folder	
+resources/currentfolderbrowser/en/actions.xml	unpinFolder	Unpin Folder	
+resources/currentfolderbrowser/en/actions.xml	views	Views	
+resources/currentfolderbrowser/en/actions.xml	viewCFB	Current Folder	
+resources/currentfolderbrowser/en/actions.xml	viewMATLABDrive	MATLAB Drive	
+resources/currentfolderbrowser/en/actions.xml	addView	Add View...	
+resources/currentfolderbrowser/en/actions.xml	addFolderAsView	Add ({0}) as a View	
+resources/currentfolderbrowser/en/actions.xml	removeView	Remove View	
+resources/currentfolderbrowser/en/actions.xml	addViewDialogTitle	Add view to folder	
+resources/currentfolderbrowser/en/actions.xml	addViewDialogOK	Select	
+resources/currentfolderbrowser/en/actions.xml	copyPathToSelectedItem	Copy Path	
+resources/currentfolderbrowser/en/actions.xml	copyErrorDialogTitle	Error Copying File Or Folder	
+resources/currentfolderbrowser/en/actions.xml	copyErrorDialogMessage	Unable to copy file ''{0}''.\n{1}	
+resources/currentfolderbrowser/en/actions.xml	moveErrorDialogTitle	Error Moving File Or Folder	
+resources/currentfolderbrowser/en/actions.xml	moveErrorDialogMessage	Unable to move ''{0}''.\n{1}	
+resources/currentfolderbrowser/en/actions.xml	copyKey	Ctrl + C	
+resources/currentfolderbrowser/en/actions.xml	paste	Paste	
+resources/currentfolderbrowser/en/actions.xml	pasteKey	Ctrl + V	
+resources/currentfolderbrowser/en/actions.xml	moveItemHere	Move Item Here	
+resources/currentfolderbrowser/en/actions.xml	moveItemHereKey	Cmd + Opt + V	
+resources/currentfolderbrowser/en/actions.xml	indicateFilesNotOnPath	Indicate Files Not on Path	
+resources/currentfolderbrowser/en/actions.xml	addToPath	Add to Path	
+resources/currentfolderbrowser/en/actions.xml	removeFromPath	Remove from Path	
+resources/currentfolderbrowser/en/actions.xml	addCurrentFolderToPath	Add Current Folder to Path	
+resources/currentfolderbrowser/en/actions.xml	removeCurrentFolderFromPath	Remove Current Folder from Path	
+resources/currentfolderbrowser/en/actions.xml	warningDialogForRemovingFoldersOnPathTitle	Removed Folder Entries from MATLAB Path	
+resources/currentfolderbrowser/en/actions.xml	warningMessageForRemovingFoldersOnPathMessage	The following folder entries were removed from the MATLAB Path:	
+resources/currentfolderbrowser/en/actions.xml	warningMessageForRemovingFoldersOnPathExplanationMessage	Renaming or moving a folder removes it from the search path. To ensure continued access, re-add it to the search path.	
+resources/currentfolderbrowser/en/actions.xml	errorAddingToPathTitle	Error Adding Folder To Path	
+resources/currentfolderbrowser/en/actions.xml	errorAddingToPathMessage	Folder names with a path separator cannot be added to the MATLAB Path. Rename any such folder to remove the path separator and try again.	
+resources/currentfolderbrowser/en/actions.xml	selectedFolders	Selected Folder(s)	
+resources/currentfolderbrowser/en/actions.xml	selectedFoldersAndSubFolders	Selected Folder(s) and Subfolders	
+resources/currentfolderbrowser/en/actions.xml	currentFolder	Current Folder	
+resources/currentfolderbrowser/en/actions.xml	showColumn	Show	
+resources/currentfolderbrowser/en/actions.xml	groupBy	Group By	
+resources/currentfolderbrowser/en/actions.xml	stopGrouping	Stop Grouping	
+resources/currentfolderbrowser/en/actions.xml	sortBy	Sort By	
+resources/currentfolderbrowser/en/actions.xml	sortOrderAscending	Ascending	
+resources/currentfolderbrowser/en/actions.xml	sortOrderDescending	Descending	
+resources/currentfolderbrowser/en/actions.xml	yesButtonLabel	Yes	
+resources/currentfolderbrowser/en/actions.xml	noButtonLabel	No	
+resources/currentfolderbrowser/en/actions.xml	serverError	MATLAB Error	
+resources/currentfolderbrowser/en/actions.xml	ErrorDialogTitle	An Error Has Occurred	
+resources/currentfolderbrowser/en/actions.xml	deleteFileDialogTitle	Delete File	
+resources/currentfolderbrowser/en/actions.xml	deleteFileDialogMessage	Are you sure you want to permanently delete this file?	
+resources/currentfolderbrowser/en/actions.xml	deleteFolderDialogTitle	Delete Folder	
+resources/currentfolderbrowser/en/actions.xml	deleteFolderDialogMessage	Are you sure you want to permanently delete this folder?	
+resources/currentfolderbrowser/en/actions.xml	deleteResourcesFolderDialogMessage	Are you sure you want to delete this 'resources' folder? This folder may contain files required for MATLAB to run properly.	
+resources/currentfolderbrowser/en/actions.xml	deleteMultipleItemsDialogTitle	Delete Multiple Items	
+resources/currentfolderbrowser/en/actions.xml	deleteMultipleItemsDialogMessage	Are you sure you want to permanently delete these {0} items?	
+resources/currentfolderbrowser/en/actions.xml	deleteMultipleItemsWithResourcesFolderDialogMessage	One or more of the selected items is a 'resources' folder. These folders may contain files required for MATLAB to run properly. Are you sure you want to delete these items?	
+resources/currentfolderbrowser/en/actions.xml	deleteFileErrorDialogMessage	Unable to delete file ''{0}''.\n{1}	
+resources/currentfolderbrowser/en/actions.xml	deleteFolderErrorDialogMessage	Unable to delete folder ''{0}''.\n{1}	
+resources/currentfolderbrowser/en/actions.xml	deleteMultipleItemsErrorDialogMessage	Unable to delete these items:\n{0}	
+resources/currentfolderbrowser/en/actions.xml	moveToTrashFailedDialogMessageWin	Unable to move all selected items to the recycle bin.\n{0}	
+resources/currentfolderbrowser/en/actions.xml	moveToTrashFailedDialogMessage	Unable to move all selected items to trash.\n{0}	
+resources/currentfolderbrowser/en/actions.xml	cannotMoveFolderToSubfolder	Cannot move folder ''{0}'' into its own subfolder ''{1}''	
+resources/currentfolderbrowser/en/actions.xml	replaceFileDialogTitle	Confirm File Replace	
+resources/currentfolderbrowser/en/actions.xml	replaceFileDialogLabel	There is already a file with the same name in this location. \n \n Would you like to replace the existing file with this one? \n \n	
+resources/currentfolderbrowser/en/actions.xml	replaceFolderDialogTitle	Confirm Folder Replace	
+resources/currentfolderbrowser/en/actions.xml	replaceFolderDialogLabel	There is already a folder with the same name in this location. \n \n If the files in the existing folder have the same name as files in the folder you are copying, they will be replaced. Do you still want to copy the folder? \n \n	
+resources/currentfolderbrowser/en/actions.xml	replaceFolderDialogForExtractMessage	There is already a folder with the same name in this location. \n \n If the files in the existing folder have the same name as files in the folder you are extracting, they will be replaced. Do you still want to continue? \n \n	
+resources/currentfolderbrowser/en/actions.xml	extractZipErrorDialogTitle	Extract Zip File	
+resources/currentfolderbrowser/en/actions.xml	extractZipErrorDialogMessage	Unable to extract Zip file contents to folder	
+resources/currentfolderbrowser/en/actions.xml	createZipFile	Create Zip File	
+resources/currentfolderbrowser/en/actions.xml	manageShareAction	Manage Members	
+resources/currentfolderbrowser/en/actions.xml	createLinkAction	Create Link	
+resources/currentfolderbrowser/en/actions.xml	manageLinkAction	Manage Link	
+resources/currentfolderbrowser/en/actions.xml	inviteMembersAction	Invite Members	
+resources/currentfolderbrowser/en/actions.xml	viewMembersAction	View Members	
+resources/currentfolderbrowser/en/actions.xml	viewLinkAction	View Link	
+resources/currentfolderbrowser/en/actions.xml	findFiles	Find Files	
+resources/currentfolderbrowser/en/actions.xml	new	New	
+resources/currentfolderbrowser/en/actions.xml	newFolder	New Folder	
+resources/currentfolderbrowser/en/actions.xml	reports	Reports	
+resources/currentfolderbrowser/en/actions.xml	show	Show	
+resources/currentfolderbrowser/en/actions.xml	folder	Folder	
+resources/currentfolderbrowser/en/actions.xml	script	Script	
+resources/currentfolderbrowser/en/actions.xml	liveScript	Live Script	
+resources/currentfolderbrowser/en/actions.xml	function	Function	
+resources/currentfolderbrowser/en/actions.xml	liveFunction	Live Function	
+resources/currentfolderbrowser/en/actions.xml	example	Example	
+resources/currentfolderbrowser/en/actions.xml	class	Class	
+resources/currentfolderbrowser/en/actions.xml	testClass	Test Class	
+resources/currentfolderbrowser/en/actions.xml	zipFile	Zip File	
+resources/currentfolderbrowser/en/actions.xml	codeAnalyzerReport	Code Analyzer Report	
+resources/currentfolderbrowser/en/actions.xml	todoFixmeReport	TODO/FIXME Report	
+resources/currentfolderbrowser/en/actions.xml	helpReport	Help Report	
+resources/currentfolderbrowser/en/actions.xml	dependencyReport	Dependency Report	
+resources/currentfolderbrowser/en/actions.xml	coverageReport	Coverage Report	
+resources/currentfolderbrowser/en/actions.xml	processing	Processing	
+resources/currentfolderbrowser/en/cfb.xml	currentFolder	Current Folder	
+resources/currentfolderbrowser/en/cfb.xml	pinned	Pinned	
+resources/currentfolderbrowser/en/cfb.xml	shareFolderTooltip	Share this folder	
+resources/currentfolderbrowser/en/cfb.xml	fileHistoryTooltip	Show file versions	
+resources/currentfolderbrowser/en/cfb.xml	sharedWithMe	(with me)	
+resources/currentfolderbrowser/en/cfb.xml	invalidTooltipWin	"These characters are invalid in a file name: \\ / : * ? \"" < > |"	
+resources/currentfolderbrowser/en/cfb.xml	invalidTooltipUnix	A file name cannot contain a slash (/) or begin with a backslash(\\).	
+resources/currentfolderbrowser/en/cfb.xml	blankTooltip	The file name cannot be blank.	
+resources/currentfolderbrowser/en/cfb.xml	duplicateFileTooltip	A file by this name already exists.	
+resources/currentfolderbrowser/en/cfb.xml	duplicateFolderTooltip	A folder by this name already exists.	
+resources/currentfolderbrowser/en/cfb.xml	matlabTooltip	Warning: MATLAB file names must start with an alphabetic character and can contain up to 63 alphanumeric characters or underscores.	
+resources/currentfolderbrowser/en/cfb.xml	hiddenTooltip	The file name cannot be renamed to a hidden file name while your preference is set to not show hidden files and folders.	
+resources/currentfolderbrowser/en/cfb.xml	item	item	
+resources/currentfolderbrowser/en/cfb.xml	items	items	
+resources/currentfolderbrowser/en/cfb.xml	columnLabelPreview	Preview	
+resources/currentfolderbrowser/en/cfb.xml	columnLabelSourceControl	Source Control	
+resources/currentfolderbrowser/en/cfb.xml	panelTitle	Files	
+resources/currentfolderbrowser/en/cfb.xml	previewDockToPanel	Dock to panel	
+resources/currentfolderbrowser/en/cfb.xml	previewDockAriaLabel	Dock preview to panel	
+resources/currentfolderbrowser/en/cfb.xml	previewSelectFilePrompt	Select a file to preview it	
+resources/currentfolderbrowser/en/cfb.xml	WorkspaceVariablesOverwriteTitle	Add Variables to File	
+resources/currentfolderbrowser/en/cfb.xml	WorkspaceVariablesOverwriteMessage	Adding the selected variables to ''{0}'' will overwrite any existing variables with the same name. Are you sure you want to continue?	
+resources/currentfolderbrowser/en/upload.xml	dialogTitle	Upload Files	
+resources/currentfolderbrowser/en/upload.xml	uploadButtonLabel	Upload	
+resources/currentfolderbrowser/en/upload.xml	cancelButtonLabel	Cancel	
+resources/currentfolderbrowser/en/upload.xml	okButtonLabel	OK	
+resources/currentfolderbrowser/en/upload.xml	selectFiles	Select file(s) to upload.	
+resources/currentfolderbrowser/en/upload.xml	unsupportedUploadMsg	Ensure that the selection does not contain files greater than {0} MB or folders.	
+resources/currentfolderbrowser/en/upload.xml	selectedFiles	Selected {0} file(s) to upload	
+resources/currentfolderbrowser/en/upload.xml	uploadingFiles	Uploading {0} file(s)...	
+resources/currentfolderbrowser/en/upload.xml	waitingForServerResponse	Completing upload...	
+resources/currentfolderbrowser/en/upload.xml	finished	Uploaded {0} file(s).	
+resources/currentfolderbrowser/en/upload.xml	failed	Upload failed.	
+resources/currentfolderbrowser/en/upload.xml	errorDialogTitle	Upload error	
+resources/currentfolderbrowser/en/upload.xml	noFilesSelected	No files selected to upload.	
+resources/currentfolderbrowser/en/upload.xml	promptText	File Name:	
+resources/currentfolderbrowser/en/upload.xml	submitLabel	Upload	
+resources/currentfolderbrowser/en/upload.xml	cancelLabel	Cancel	
+resources/currentfolderbrowser/en/upload.xml	replaceAllLabel	Replace All	
+resources/currentfolderbrowser/en/upload.xml	replaceLabel	Replace	
+resources/currentfolderbrowser/en/upload.xml	confirmReplaceDialogTitle	Replace Files	
+resources/currentfolderbrowser/en/upload.xml	confirmReplaceDialogMsg	The target folder already has one or more files with the same name as the files selected for upload.	
+resources/currentfolderbrowser/en/upload.xml	fileNameExists	A file with this name already exists in the current folder. Please rename one of the files, and then upload the file.	
+resources/currentfolderbrowser/en/upload.xml	uploadError	Files can't be uploaded. Please check that the file size is greater than 0MB and less than 16MB.	
+resources/currentfolderbrowser/en/upload.xml	inProgress	Uploading files...	
+resources/currentfolderbrowser/en/upload.xml	fileUploadLimitError	A maximum of 5 files can be uploaded	
+resources/currentfolderbrowser/en/upload.xml	confirmReplaceFolderDialogTitle	Replace Folder	
+resources/currentfolderbrowser/en/upload.xml	confirmReplaceFolderDialogMsg	The target directory has folder with the same name as the folder selected for upload.	
+resources/commandwindow/en/actions.xml	evaluateSelectionLabel	Evaluate Selection	
+resources/commandwindow/en/actions.xml	evaluateSelectionShortcut	F9	
+resources/commandwindow/en/cmdPrompts.xml	keyboardPrompt	K>>	
+resources/commandwindow/en/cmdPrompts.xml	morePrompt	--more--	
+resources/commandwindow/en/cmdPrompts.xml	simEventsDebugPrompt	sedebug>>	
+resources/commandwindow/en/cmdPrompts.xml	sfEmlDebugPrompt	debug>>	
+resources/commandwindow/en/cmdPrompts.xml	activityDiagramDebugPrompt	activitydebug>>	
+resources/commandwindow/en/cmdPrompts.xml	gcBetaPrompt	beta>>	
+resources/commandwindow/en/cmdPrompts.xml	packagePrompt	pkg>>	
+resources/commandwindow/en/cmdPrompts.xml	faultString	[Please exit and restart MATLAB]>>	
+resources/commandwindow/en/cmdPrompts.xml	simulinkInEditorDebugPrompt	sldebug>>	
+resources/commandwindow/en/cmdPrompts.xml	simulinkDebugWithLineNumber	>>	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameBusy	Busy prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameInitializing	Initializing prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameMore	More prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNamePause	Pause prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameReady	Ready prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameDebug	Debug prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameKeyboard	Keyboard prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameCompletingBlock	Continue entering statement prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameInput	Input prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameSimEventsDebugPrompt	SimEvents debug prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameSfEmlDebugPrompt	Simulink function block debug prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameSimulinkInEditorDebugPrompt	Simulink debug prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameActivityDiagramDebugPrompt	ActivityDiagram debug prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameSimulinkDebugWithLineNumberPrompt	Simulink debug prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNameGcBetaPrompt	GC Beta prompt	
+resources/commandwindow/en/cmdPrompts.xml	readablePromptNamePackagePrompt	package prompt	
+resources/commandwindow/en/commandwindow.xml	commandWindowTitle	Command Window	
+resources/commandwindow/en/commandwindow.xml	typoSuggestionText	OK	
+resources/commandwindow/en/commandwindow.xml	lineTruncatingText	... Output truncated. Text exceeds maximum line length for Command Window display.	
+resources/commandwindow/en/commandwindow.xml	gettingStartedText	New to MATLAB? See resources for <a href= '''' id=''gettingStartedBannerHyperLink'' target=''_blank''>Getting Started</a>.	
+resources/commandwindow/en/commandwindow.xml	warnIfRoot	You are currently running MATLAB as root. Best practice is to run MATLAB only as root when elevated privileges are specifically required.	
+resources/commandwindow/en/commandwindow.xml	clearCommandWindowLabel	Clear Command Window	
+resources/commandwindow/en/commandwindow.xml	findLabel	Find...	
+resources/commandwindow/en/commandwindow.xml	selectAllLabel	Select All	
+resources/commandwindow/en/commandwindow.xml	techPreviewBannerTitle	Welcome to a preview of the new desktop for MATLAB	
+resources/commandwindow/en/commandwindow.xml	techPreviewBannerText	There are many new features including dark theme, the figure toolstrip, enhanced search capabilities, and screen reader support.	
+resources/commandwindow/en/commandwindow.xml	techPreviewBannerLink	Learn More	
+resources/commandwindow/en/commandwindow.xml	screenReaderWarningWrapper	Warning output with content: {0} End of warning.	
+resources/commandwindow/en/commandwindow.xml	screenReaderErrorWrapper	Error output with content: {0} End of error.	
+resources/commandwindow/en/commandwindow.xml	screenReaderBackspaceCharacter	backspace	
+resources/commandwindow/en/commandwindow.xml	screenReaderPreviousCommands	Previous commands.	
+resources/commandwindow/en/commandwindow.xml	screenReaderCommandOnLine	Command: {0}	
+resources/commandwindow/en/commandwindow.xml	screenReaderCommandWindowTextRegion	Scroll buffer region.	
+resources/commandwindow/en/commandwindow.xml	screenReaderBlank	blank	
+resources/commandwindow/en/commandwindow.xml	screenReaderBackspaceWithRepeatCount	Backspace repeated {0} times	
+resources/commandwindow/en/commandwindow.xml	clearCommandsDialogTitle	Confirm Clear	
+resources/commandwindow/en/commandwindow.xml	clearCommandWindowDialogMessage	All commands will be cleared from the Command Window.	
+resources/commandwindow/en/commandwindow.xml	checkBoxMessage	Do not show this prompt again	
+resources/commandwindow/en/commandwindow.xml	moveFocusLabel	Move Focus Between Prompt and Scroll Buffer	
+resources/commandwindow/en/commandwindow.xml	betaFeedbackButtonText	Beta Feedback	
+resources/commandwindow/en/commandwindow.xml	betaFeedbackButtonTooltip	Provide feedback for the new Command Window in your system browser	
+resources/commandwindow/en/statuses.xml	initializing	Initializing...	
+resources/commandwindow/en/statuses.xml	firstTimeReady	Ready	
+resources/commandwindow/en/statuses.xml	busy	Busy	
+resources/commandwindow/en/statuses.xml	debug	Paused in debugger	
+resources/commandwindow/en/statuses.xml	pause	Paused: Press any key	
+resources/commandwindow/en/statuses.xml	input	Waiting for input	
+resources/commandwindow/en/statuses.xml	completingBlock	Continue entering statement	
+resources/findfiles/en/findfiles.xml	findFilesTitle	Find Files	
+resources/findfiles/en/findfiles.xml	searchPlaceHolderLabel	Find	
+resources/findfiles/en/findfiles.xml	replacePlaceHolderLabel	Replace	
+resources/findfiles/en/findfiles.xml	searchTextString	Search	
+resources/findfiles/en/findfiles.xml	searchButtonLabel	Search	
+resources/findfiles/en/findfiles.xml	stopButtonLabel	Stop	
+resources/findfiles/en/findfiles.xml	replaceTextString	Replace with	
+resources/findfiles/en/findfiles.xml	clearReplaceTextString	Clear text	
+resources/findfiles/en/findfiles.xml	replaceButtonLabel	Replace	
+resources/findfiles/en/findfiles.xml	replaceAllButtonLabel	Replace All	
+resources/findfiles/en/findfiles.xml	replaceAllConfirmationDialogTitle	Replace All	
+resources/findfiles/en/findfiles.xml	matchCaseLabel	Match case	
+resources/findfiles/en/findfiles.xml	matchWholeWordLabel	Match whole word	
+resources/findfiles/en/findfiles.xml	filtersLabel	Filters	
+resources/findfiles/en/findfiles.xml	showExpandoButtonLabel	Show Replace	
+resources/findfiles/en/findfiles.xml	hideExpandoButtonLabel	Hide Replace	
+resources/findfiles/en/findfiles.xml	lookInLabel	Look in	
+resources/findfiles/en/findfiles.xml	searchTypeLabel	Search	
+resources/findfiles/en/findfiles.xml	filesNamedLabel	Filename	
+resources/findfiles/en/findfiles.xml	filesContainingTextLabel	Content within files	
+resources/findfiles/en/findfiles.xml	fileTypesLabel	File types	
+resources/findfiles/en/findfiles.xml	currentFolderString	Current folder	
+resources/findfiles/en/findfiles.xml	currentProjectString	Current project	
+resources/findfiles/en/findfiles.xml	entireMatlabPathString	Entire MATLAB path	
+resources/findfiles/en/findfiles.xml	browseString	Browse...	
+resources/findfiles/en/findfiles.xml	editorAllOpenFilesString	All open files	
+resources/findfiles/en/findfiles.xml	editorCurrentFileString	Current file's parent folder	
+resources/findfiles/en/findfiles.xml	projectLabel	Project	
+resources/findfiles/en/findfiles.xml	openInEditorLabel	open in Editor	
+resources/findfiles/en/findfiles.xml	includeSubFoldersLabel	Include subfolders	
+resources/findfiles/en/findfiles.xml	lineLabel	line	
+resources/findfiles/en/findfiles.xml	replaceLabel	instance(s) replaced	
+resources/findfiles/en/findfiles.xml	openLabel	Open	
+resources/findfiles/en/findfiles.xml	openAsTextLabel	Open as Text	
+resources/findfiles/en/findfiles.xml	openOutsideMatlabLabel	Open Outside MATLAB	
+resources/findfiles/en/findfiles.xml	copyFilePathLabel	Copy File Path	
+resources/findfiles/en/findfiles.xml	openParentFolderLabel	Change Current Folder to File Location	
+resources/findfiles/en/findfiles.xml	copyTextLabel	Copy Text	
+resources/findfiles/en/findfiles.xml	expandLabel	Expand	
+resources/findfiles/en/findfiles.xml	collapseLabel	Collapse	
+resources/findfiles/en/findfiles.xml	expandResultsLabel	Expand Results	
+resources/findfiles/en/findfiles.xml	collapseResultsLabel	Collapse Results	
+resources/findfiles/en/findfiles.xml	clearResultsLabel	Clear Results	
+resources/findfiles/en/findfiles.xml	saveSearchLabel	Save Search	
+resources/findfiles/en/findfiles.xml	loadSearchLabel	Load Search	
+resources/findfiles/en/findfiles.xml	exportResultsLabel	Export as Plain Text	
+resources/findfiles/en/findfiles.xml	headerLabel	"Search results for ""{0}"" on {1} at {2}"	
+resources/findfiles/en/findfiles.xml	searchFileTypeLabel	Searching for filetypes: {0}	
+resources/findfiles/en/findfiles.xml	searchAllFileTypeLabel	Searching for All filetypes	
+resources/findfiles/en/findfiles.xml	filetypePatternError	Incorrect file type pattern	
+resources/findfiles/en/findfiles.xml	alertDialogMessage	"Unable to find ""{0}""."	
+resources/findfiles/en/findfiles.xml	noResultsLabel	No files match your search	
+resources/findfiles/en/findfiles.xml	lookInEditorError	No open files in the Editor	
+resources/findfiles/en/findfiles.xml	editorCurrentFilesFolderError	To search in the current file's folder, save the current file open in the Editor	
+resources/findfiles/en/findfiles.xml	replaceAllConfirmation	Replace all instances in {0} results across {1} files?	
+resources/findfiles/en/findfiles.xml	replaceAllConfirmationFilenamesWarning	This includes {0} filename(s) and cannot be undone.	
+resources/findfiles/en/findfiles.xml	replaceFailedMessage	Unable to replace {0} instance(s). Replace is only supported in writable files with a .txt or .m extension.	
+resources/findfiles/en/findfiles.xml	wildcardReplaceErrorMessage	Replacing text in filenames is not supported when search text is a wildcard character (*).	
+resources/findfiles/en/findfiles.xml	limitResultsMessage	Search returned too many results. Try a more specific search.	
+resources/findfiles/en/findfiles.xml	resultCountDetailsMessage	{0} results in {1} files	
+resources/findfiles/en/findfiles.xml	resultCountSummaryMessage	{0} results in {1}	
+resources/findfiles/en/findfiles.xml	searchDetailsMessage	Searching {0} in {1}	
+resources/findfiles/en/findfiles.xml	filterDetailsMessage	Search in {0} for {1} in {2}	
+resources/findfiles/en/findfiles.xml	searchByMessage	Search by {0}	
+resources/findfiles/en/findfiles.xml	searchCanceledMessage	Search cancelled by user	
+resources/findfiles/en/findfiles.xml	filenameDetailLabel	filenames	
+resources/findfiles/en/findfiles.xml	filecontentDetailLabel	file content	
+resources/findfiles/en/findfiles.xml	filenameAndContentDetailLabel	filenames and file content	
+resources/findfiles/en/findfiles.xml	selectSearchType	Select a search type	
+resources/findfiles/en/findfiles.xml	saveDialogTitle	Save Results As	
+resources/findfiles/en/findfiles.xml	textFileFilterLabel	Text File (*.txt)	
+resources/findfiles/en/findfiles.xml	allFilesLabel	all files	
+resources/editor_application/en/backingstore.xml	noReadAccessError	"Unable to open file ""{0}"". Check read permission."	
+resources/editor_application/en/backingstore.xml	fileNotFoundError	"File ""{0}"" not found."	
+resources/editor_application/en/backingstore.xml	errorLoadingText	"Unable to load ""{0}""."	
+resources/editor_application/en/backingstore.xml	reOpenFileError	"Unable to reopen file ""{0}""."	
+resources/editor_application/en/conflictResolutionPrompterDialog.xml	message	"The file ""{0}"" has been modified outside of the MATLAB Editor and may have conflicting changes.\n\nCompare the two versions of the file, or overwrite the external changes and save the version currently open in the MATLAB Editor."	
+resources/editor_application/en/conflictResolutionPrompterDialog.xml	compareButton	Compare	
+resources/editor_application/en/conflictResolutionPrompterDialog.xml	overwriteButton	Overwrite	
+resources/editor_application/en/editor.xml	genericTitle	MATLAB Editor	
+resources/editor_application/en/editor.xml	runLanguageError	MATLAB can only run a file with a valid name.\nMATLAB names must start with a letter and contain only letters, numbers, or underscores.\n	
+resources/editor_application/en/editor.xml	bannerTitle	New Plain Text File Format for Live Scripts	
+resources/editor_application/en/editor.xml	bannerText	This new file format for live scripts provides benefits such as improved integration with source control and the ability to open in external text editors.	
+resources/editor_application/en/editor.xml	bannerLink	Learn more	
+resources/editor_application/en/editor.xml	saveASButtonText	Save this live script as plain text	
+resources/editor_application/en/editor.xml	saveAsM	Save as .m	
+resources/editor_application/en/editor.xml	openAsLiveScriptButtonText	Open as live script	
+resources/editor_application/en/editor.xml	limitedFunctionalityMessage	This file is currently read only because .mlx files have limited support in the new Editor (Beta). We recommend saving this file as a .m file.	
+resources/editor_application/en/editor.xml	copyFullPathLabel	Copy Full Path to Clipboard	
+resources/editor_application/en/editor.xml	changeCurrentFolderToPathLabel	Change Current Folder to File Path	
+resources/editor_application/en/editor.xml	hideFullPathLabel	Hide Full Path of Files	
+resources/editor_application/en/editor.xml	deletedSuffix	[Deleted]	
+resources/editor_application/en/liveeditor.xml	normal	Normal	
+resources/editor_application/en/liveeditor.xml	heading	Heading 1	
+resources/editor_application/en/liveeditor.xml	heading2	Heading 2	
+resources/editor_application/en/liveeditor.xml	heading3	Heading 3	
+resources/editor_application/en/liveeditor.xml	title	Title	
+resources/editor_application/en/openAsTextDisclaimerBanner.xml	openedAsTextMessage	Editing this live script as plain text may prevent it from opening correctly in the Live Editor	
+resources/editor_application/en/openAsTextDisclaimerBanner.xml	reopenInLiveEditor	Reopen in Live Editor	
+resources/editor_application/en/openAsTextDisclaimerBanner.xml	editAnyway	Edit Anyway	
+resources/editor_application/en/reloadExternallyModified.xml	dialogMessage	\n\nThis file has been modified outside of MATLAB. Do you want to reload it?	
+resources/filebrowser_actions/en/messages.xml	extract	Extract	
+resources/file_chooser/en/fc_svc_resources.xml	invalidInputParameterExpectedValidPathWhichIsCharOrString	''{0}'' must be a character vector or string and must be a valid path.	
+resources/file_chooser/en/fc_svc_resources.xml	invalidInputParameterExpectedCharOrString	''{0}'' must be a character vector or string.	
+resources/file_chooser/en/fc_svc_resources.xml	invalidInputParameterExpectedCellArray	File type filter must be a cell array of character vectors or an array of strings.	
+resources/file_chooser/en/fc_svc_resources.xml	invalidInputParameterExpectedLogical	Multiselection value must be logical.	
+resources/file_chooser/en/fc_svc_resources.xml	openFileDialogTitle	Select File to Open	
+resources/file_chooser/en/fc_svc_resources.xml	openDirDialogTitle	Select Folder to Open	
+resources/file_chooser/en/fc_svc_resources.xml	saveFileDialogTitle	Select File to Write	
+resources/file_chooser/en/fc_svc_resources.xml	unableToStartService	Unable to start service.	
+resources/file_chooser/en/fc_svc_resources.xml	invalidFilterType	Unable to return filters for invalid type	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	Label	Workspace	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	PanelLabel	Workspace	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	SaveVariablesAsScripts	Saving variables as MATLAB script files	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	SaveVariablesThreshhold	Thresholds for saving variables to MATLAB script	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	SaveVariablesThreshholdHelper	Variables exceeding these thresholds are saved in the companion MAT-file.	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	MaxArraySize	Maximum array size:	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	MaxNestingValue	Maximum struct/object nesting levels:	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	MultiDimArrayFormatting	Multidimensional array formatting	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	RowVectorReshape	Row Vector with reshape (compactness and efficiency)	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	DimsForSaving2DPages	As 2-D pages (readability)	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	ArrayDimsFor2DPages	Array Dimensions to appear in 2-D pages	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	FileFormatting	File formatting	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	MaxCharactersPerLine	Maximum characters per line:	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	StatisticalCalc	Statistical calculations	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	ShowArrayStatsHelper	element and smaller arrays show statistics	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	HandleNaNInCalculations	Handling NaN values in calculations:	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	UseNansInCalculatingStats	Use NaNs when calculating statistics	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	IgnoreNansWhenCalculatingSttas	Ignore NaNs when calculating statistics	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	ArraySizeLimit	MATLAB array size limit	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	LimitMaxArarySizeToRam	Limit the maximum array size to a percentage of RAM	
+resources/MATLAB/en/datatools/prefpanel/workspaceprefpanel.xml	ArrayLimitTooltip	The values must fall between 1 and 32, and the first value must be smaller than the second	

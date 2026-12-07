@@ -1,0 +1,193 @@
+{
+  "id": "ev_8878ab85b4f07217fce955a3014ea6242afab1e3744bfc6a4d003b5fd4a77cb2",
+  "subject": {
+    "kind": "elf",
+    "sha256": "65c14851fcf1b43a0dc505567c110acd0c8bb68f8294678a1cef8ca25a244460",
+    "name": "MATLAB"
+  },
+  "operation": "native_library_calls_list",
+  "params": {
+    "contains": null,
+    "kind": null,
+    "limit": 200,
+    "offset": 0,
+    "path": null
+  },
+  "result": {
+    "bound_modules": null,
+    "format": "elf",
+    "imports": [
+      {
+        "kind": "dynamic",
+        "library": null,
+        "name": "_ZN8safe_env6detail11getenv_implEPKc"
+      },
+      {
+        "kind": "dynamic",
+        "library": null,
+        "name": "_ZN8safe_env6detail11putenv_implEPc"
+      },
+      {
+        "kind": "dynamic",
+        "library": null,
+        "name": "_ZN8safe_env6detail11setenv_implEPKcS2_i"
+      },
+      {
+        "kind": "dynamic",
+        "library": null,
+        "name": "_ZN8safe_env6detail13unsetenv_implEPKc"
+      },
+      {
+        "kind": "dynamic",
+        "library": null,
+        "name": "_ZN9MathWorks6matlab14getCmdLineArgsB5cxx11EiPPc"
+      },
+      {
+        "kind": "dynamic",
+        "library": null,
+        "name": "_ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE"
+      },
+      {
+        "kind": "weak",
+        "library": null,
+        "name": "_ITM_deregisterTMCloneTable"
+      },
+      {
+        "kind": "weak",
+        "library": null,
+        "name": "_ITM_registerTMCloneTable"
+      },
+      {
+        "kind": "weak",
+        "library": null,
+        "name": "__gmon_start__"
+      },
+      {
+        "kind": "dynamic",
+        "library": "libc.so.6",
+        "name": "__libc_start_main",
+        "version": "GLIBC_2.2.5"
+      },
+      {
+        "kind": "dynamic",
+        "library": "libc.so.6",
+        "name": "signal",
+        "version": "GLIBC_2.2.5"
+      },
+      {
+        "kind": "weak",
+        "library": "libc.so.6",
+        "name": "__cxa_finalize",
+        "version": "GLIBC_2.2.5"
+      },
+      {
+        "kind": "dynamic",
+        "library": "libdl.so.2",
+        "name": "dlsym",
+        "version": "GLIBC_2.2.5"
+      },
+      {
+        "kind": "dynamic",
+        "library": "libgcc_s.so.1",
+        "name": "_Unwind_Resume",
+        "version": "GCC_3.0"
+      },
+      {
+        "kind": "dynamic",
+        "library": "libstdc++.so.6",
+        "name": "_ZdlPvm",
+        "version": "CXXABI_1.3.9"
+      },
+      {
+        "kind": "dynamic",
+        "library": "libstdc++.so.6",
+        "name": "__gxx_personality_v0",
+        "version": "CXXABI_1.3"
+      }
+    ],
+    "libraries": [
+      {
+        "by_ordinal_only": 0,
+        "imports": 3,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libc.so.6"
+      },
+      {
+        "by_ordinal_only": 0,
+        "imports": 1,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libdl.so.2"
+      },
+      {
+        "by_ordinal_only": 0,
+        "imports": 1,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libgcc_s.so.1"
+      },
+      {
+        "by_ordinal_only": 0,
+        "imports": 0,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libmwmatlab_main_lib.so"
+      },
+      {
+        "by_ordinal_only": 0,
+        "imports": 0,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libmwsafe_env.so"
+      },
+      {
+        "by_ordinal_only": 0,
+        "imports": 0,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libpthread.so.0"
+      },
+      {
+        "by_ordinal_only": 0,
+        "imports": 2,
+        "kinds": [
+          "needed"
+        ],
+        "name": "libstdc++.so.6"
+      }
+    ],
+    "matching": 16,
+    "path": "/tmp/matlab-orig/MATLAB",
+    "total": 16
+  },
+  "summary": "16 imported function(s) from 7 libraries.",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 16,
+    "total": 16
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/tmp/matlab-orig/MATLAB"
+    }
+  ],
+  "links": [],
+  "carries_target_content": true
+}

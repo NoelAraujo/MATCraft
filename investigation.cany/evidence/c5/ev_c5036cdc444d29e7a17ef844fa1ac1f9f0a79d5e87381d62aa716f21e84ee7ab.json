@@ -1,0 +1,54 @@
+{
+  "id": "ev_c5036cdc444d29e7a17ef844fa1ac1f9f0a79d5e87381d62aa716f21e84ee7ab",
+  "subject": {
+    "kind": "text",
+    "sha256": "8be081fdc50bf125f95fbbd47d1dd364f8dae2e62696b5c62ffd9cca1dccd632",
+    "name": "MECHANICS.md"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 12,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/MECHANICS.md"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 7587,
+    "lines": 12,
+    "more": true,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/MECHANICS.md",
+    "replaced_sequences": 0,
+    "text": "# Ficha técnica: Sci Desk (interface estilo MATLAB sobre Jupyter)\n\nO alvo aberto no Craft Anything é o **script de lançamento** `matlab` do MATLAB R2026b (shell script de\n1756 linhas, sem código de máquina para decompilar). Os valores abaixo vêm das linhas desse script\n(evidência `ev_fbab7f91…`) ou foram estimados a partir das convenções conhecidas do MATLAB.\n\n## Opções de inicialização (do script de lançamento)\n\n| Opção | O que faz no MATLAB | No Sci Desk | Fonte |\n|---|---|---|---|\n| `-sd folder` | define a pasta inicial | define a Current Folder ao abrir | script, linhas 149-152 |\n| `-r MATLAB_command` | executa o comando ao iniciar | executa o comando no kernel ativo assim que os kernels são encontrados | script, linhas 144-147 |\n",
+    "total_lines": 122
+  },
+  "summary": "MECHANICS.md: lines 1–12 of 122 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 12,
+    "total": 122,
+    "next_offset": 12
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/MECHANICS.md"
+    }
+  ],
+  "links": []
+}

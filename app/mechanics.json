@@ -1,0 +1,267 @@
+{
+ "version": 1,
+ "values": [
+  {
+   "name": "startup folder option",
+   "group": "launcher",
+   "value": "-sd folder",
+   "source": "matlab launcher script, lines 149-152"
+  },
+  {
+   "name": "startup command option",
+   "group": "launcher",
+   "value": "-r MATLAB_command",
+   "source": "matlab launcher script, lines 144-147"
+  },
+  {
+   "name": "batch option",
+   "group": "launcher",
+   "value": "-batch \"code\": runs it on a kernel with no window, prints the output, exits 0 or 1",
+   "source": "matlab launcher script, lines 136-142",
+   "implemented": true
+  },
+  {
+   "name": "command window only",
+   "group": "launcher",
+   "value": "-nodesktop -> Layout: Command Window Only",
+   "source": "matlab launcher script, lines 122-125"
+  },
+  {
+   "name": "java debugger default port",
+   "group": "launcher",
+   "value": 4444,
+   "source": "matlab launcher script, line 134"
+  },
+  {
+   "name": "supported architectures",
+   "group": "launcher",
+   "value": "glnxa64 linux-arm-64 maca64 maci64",
+   "source": "matlab launcher script, line 242"
+  },
+  {
+   "name": "run script",
+   "group": "controls",
+   "value": "F5",
+   "estimated": true
+  },
+  {
+   "name": "run selection",
+   "group": "controls",
+   "value": "F9",
+   "estimated": true
+  },
+  {
+   "name": "run section",
+   "group": "controls",
+   "value": "Ctrl+Enter",
+   "estimated": true
+  },
+  {
+   "name": "section marker",
+   "group": "editor",
+   "value": "%% (MATLAB) / ## (Julia, Python, R)",
+   "estimated": true
+  },
+  {
+   "name": "clear console command",
+   "group": "controls",
+   "value": "clc",
+   "estimated": true
+  },
+  {
+   "name": "window size",
+   "group": "layout",
+   "value": "1440x880",
+   "unit": "px",
+   "estimated": true
+  },
+  {
+   "name": "figure size",
+   "group": "figures",
+   "value": "840x630",
+   "unit": "px",
+   "source": "app/src/chart.rs (estimated: 4:3 MATLAB Figure)"
+  },
+  {
+   "name": "axis ticks",
+   "group": "figures",
+   "value": 5,
+   "unit": "per axis, 1/2/5 x 10^n steps",
+   "source": "app/src/chart.rs nice()"
+  },
+  {
+   "name": "first series colour",
+   "group": "figures",
+   "value": "#0072bd",
+   "source": "app/src/chart.rs SERIES (estimated: MATLAB lines blue)"
+  },
+  {
+   "name": "series palette",
+   "group": "figures",
+   "value": 7,
+   "unit": "colours (MATLAB lines)",
+   "source": "app/src/chart.rs PALETTE",
+   "estimated": true
+  },
+  {
+   "name": "line series per plot",
+   "group": "figures",
+   "value": 4,
+   "unit": "columns, x = 1-based index",
+   "source": "app/src/chart.rs line_plot"
+  },
+  {
+   "name": "histogram bins",
+   "group": "figures",
+   "value": "Sturges, clamped 8..40",
+   "source": "app/src/chart.rs histogram_plot"
+  },
+  {
+   "name": "heatmap colour map",
+   "group": "figures",
+   "value": "viridis, 8 levels for contour",
+   "source": "app/src/chart.rs heatmap_plot"
+  },
+  {
+   "name": "plot kinds",
+   "group": "figures",
+   "value": "Line, Area, Bar, Scatter, Histogram, Pie, Heatmap, Contour, Surf",
+   "source": "src/lang.rs PlotKind"
+  },
+  {
+   "name": "plot library install",
+   "group": "figures",
+   "value": "matcraft --install-plots -> pip --target kernel-runtime/pylibs, passed to kernels by PYTHONPATH",
+   "source": "src/main.rs install_plots, crates/kernel-core/src/sandbox.rs pylibs_dir"
+  },
+  {
+   "name": "dockable panels",
+   "group": "layout",
+   "value": "Current Folder, Workspace, Command History, Command Window; each docks left, right, bottom or centre (as a tab), or is hidden",
+   "estimated": true
+  },
+  {
+   "name": "dock by drag",
+   "group": "layout",
+   "value": "drag the panel header (six grip dots) onto another zone; the target zone lights up",
+   "estimated": true
+  },
+  {
+   "name": "dock by right click",
+   "group": "layout",
+   "value": "header context menu: Mover para Esquerda/Direita/Em baixo/Centro, Ocultar",
+   "estimated": true
+  },
+  {
+   "name": "layout presets",
+   "group": "layout",
+   "value": "Two Column (Default), Three Column, Command Window Only",
+   "source": "MATLAB View > Layout menu names, estimated"
+  },
+  {
+   "name": "dock saved in state",
+   "group": "layout",
+   "value": "state.json field dock (list of (zone, panel) in stacking order)",
+   "estimated": true
+  },
+  {
+   "name": "layout check env",
+   "group": "checks",
+   "value": "MATCRAFT_LAYOUT=two|three|command, MATCRAFT_DEBUG_LAYOUT=1",
+   "estimated": true
+  },
+  {
+   "name": "icon grid",
+   "group": "icons",
+   "value": "16x16 units, drawn with shapes (no image files)",
+   "estimated": true
+  },
+  {
+   "name": "icon style",
+   "group": "icons",
+   "value": "filled block with a light top band and a darker outline; play triangles with a lit upper half",
+   "estimated": true
+  },
+  {
+   "name": "accent colour",
+   "group": "icons",
+   "value": "#0072bd blue for actions, green run, red stop",
+   "estimated": true
+  },
+  {
+   "name": "logfile option",
+   "group": "launcher",
+   "value": "-logfile file: copies the Command Window lines (and, with -batch, the command output) to the file",
+   "source": "matlab launcher script, lines 160-163"
+  },
+  {
+   "name": "batch language option",
+   "group": "launcher",
+   "value": "-lang python|julia|r; without it, the first Python kernel, else the first available one",
+   "source": "MATCraft option, no MATLAB equivalent"
+  },
+  {
+   "name": "batch exit codes",
+   "group": "launcher",
+   "value": "0 ok, 1 kernel error, 2 no kernel for the language, 3 kernel did not start, 4 timed out after 10 minutes",
+   "source": "MATCraft; 0/1 follow matlab -batch"
+  },
+  {
+   "name": "batch output dedupe",
+   "group": "launcher",
+   "value": "a result sent both as a stream message and in the final result is printed once",
+   "source": "MATCraft"
+  },
+  {
+   "name": "batch startup folder",
+   "group": "launcher",
+   "value": "-sd also sets the working folder for -batch"
+  },
+  {
+   "name": "saved state file",
+   "group": "layout",
+   "value": "state.json in the app config folder, next to the dock, presets, history and bookmarks"
+  },
+  {
+   "name": "look comparison command",
+   "group": "checks",
+   "value": "--selftest look [png]: compares our screenshot with reference/*.png (or MATCRAFT_REFERENCE) on a 48x30 grid of average colours; exit 2 when reference/ has no captures"
+  },
+  {
+   "name": "look metrics",
+   "group": "checks",
+   "value": "similarity 0-100 from average colours, overall luma tone, the 3 horizontal bands that differ most, and a per-column ink pattern (100 - mean difference in percentage points)"
+  },
+  {
+   "name": "look reference pictures",
+   "group": "checks",
+   "value": "reference/*.png, PNG only: (1) whole window in Two Column, (2) the ribbon on Home, (3) documents area with a script open"
+  },
+  {"name": "plots gallery needs a plottable variable", "group": "plots", "value": "only numeric vectors/matrices/tables with 2+ values enable the gallery; otherwise 'Select variable to plot' over greyed thumbnails", "source": "reference/Screenshot From 2026-12-01 16-22-11.png and 16-22-54.png; rule in figure::plottable", "implemented": true},
+  {"name": "no selection label", "group": "plots", "value": "No Variable Selected", "source": "reference/Screenshot From 2026-12-01 16-22-11.png"},
+  {"name": "plots group title with selection", "group": "plots", "value": "PLOTS: <variable>", "source": "reference/Screenshot From 2026-12-01 16-22-54.png"},
+  {"name": "gallery for a 1xN vector", "group": "plots", "value": "plot, area, bar, scatter, piechart, histogram, stairs, stem, semilogx, semilogy, loglog", "estimated": true},
+  {"name": "gallery for a matrix", "group": "plots", "value": "plot, area, bar, histogram, stairs, stem, semilogy, heatmap, contour, surf", "estimated": true},
+  {"name": "figure option default", "group": "plots", "value": "Reuse Figure (New Figure opens Figure N+1)", "source": "reference/Screenshot From 2026-12-01 16-22-11.png"},
+  {"name": "figure data read per plot", "group": "plots", "value": "first 1000 rows x 200 columns of the variable", "source": "host-core introspect MAX_SLICE_ROWS / MAX_SLICE_COLS"},
+  {"name": "figure window tabs", "group": "figures", "value": "FIGURE, FORMAT, TOOLS, LAYOUT", "source": "reference/Screenshot From 2026-12-01 16-23-06.png"},
+  {"name": "labels and annotations gallery", "group": "figures", "value": "Title, Subtitle, X-Label, Y-Label, Legend, Colorbar, Grid, X-Grid", "source": "reference/Screenshot From 2026-12-01 16-23-06.png"},
+  {"name": "labels drop-down extras", "group": "figures", "value": "Y-Grid, Minor Grid, Box", "estimated": true},
+  {"name": "save as menu", "group": "figures", "value": "Save As FIG, Export to PNG, Export to PDF, Export to...", "source": "reference/Screenshot From 2026-12-01 16-23-46.png", "implemented": true},
+  {"name": "format tab groups", "group": "figures", "value": "ENABLE (Select & plot edit), TEXT, COLOR (Fill/Edge), LINE (width, Style, Marker), THEMES, INSPECT (More Properties)", "source": "reference/Screenshot From 2026-12-01 16-23-54.png"},
+  {"name": "default font", "group": "figures", "value": "Helvetica 10", "source": "reference/Screenshot From 2026-12-01 16-24-46.png"},
+  {"name": "default axes line width", "group": "figures", "value": 0.5, "unit": "pt", "source": "reference/Screenshot From 2026-12-01 16-24-46.png"},
+  {"name": "standard colour grid", "group": "figures", "value": "7 x 4 swatches + Recent Colors (7) + Preview; tooltip [r g b] in 0..1", "source": "reference/Screenshot From 2026-12-01 16-24-46.png"},
+  {"name": "tools tab groups", "group": "figures", "value": "EXPLORATION (Basic Fitting, Data Statistics, Data Linking), CAMERA, COLOR (Colormap Editor), EXPORT (Generate Function)", "source": "reference/Screenshot From 2026-12-01 16-23-58.png"},
+  {"name": "layout tab", "group": "figures", "value": "Tab All / Tile All, disabled with one figure", "source": "reference/Screenshot From 2026-12-01 16-24-01.png"},
+  {"name": "x of plot(y)", "group": "figures", "value": "1..n (index); 40 points give limits 0..40", "source": "reference/Screenshot From 2026-12-01 16-23-06.png"},
+  {"name": "tick rule", "group": "figures", "value": "step 1, 2 or 5 x 10^k, the smallest giving at most 10 intervals; limits rounded out to steps", "estimated": true},
+  {"name": "axes position", "group": "figures", "value": "[0.13 0.11 0.775 0.815] of the figure", "estimated": true},
+  {"name": "line colour order", "group": "figures", "value": "#0072bd, #d95319, #edb120, #7e2f8e, #77ac30, #4dbeee, #a2142f", "estimated": true},
+  {"name": "surf default view", "group": "figures", "value": "az -37.5, el 30", "unit": "deg", "estimated": true},
+  {"name": "histogram bins", "group": "figures", "value": "Scott's rule 3.5*std*n^(-1/3) rounded to 1/2/2.5/5 x 10^k", "estimated": true},
+  {"name": "basic fitting sections", "group": "fitting", "value": "Data, Center and scale, TYPES OF FIT, FIT RESULTS (significant digits, Equation, R2, Norm of residuals), ERROR ESTIMATION, INTERPOLATE/EXTRAPOLATE", "source": "reference/Screenshot From 2026-12-01 16-24-20.png"},
+  {"name": "significant digits default", "group": "fitting", "value": 4, "source": "reference/Screenshot From 2026-12-01 16-24-20.png"},
+  {"name": "linear fit of linspace(5,10,40)", "group": "fitting", "value": "y = 0.1282*x + 4.872", "source": "reference/Screenshot From 2026-12-01 16-24-20.png; reproduced by --selftest figure", "implemented": true}
+ ]
+}

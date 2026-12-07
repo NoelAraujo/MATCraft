@@ -1,0 +1,54 @@
+{
+  "id": "ev_fbab7f9143ef0e6e52d16f24540465ea9fbb92c75a7150dfbc5144cffcefffa4",
+  "subject": {
+    "kind": "text",
+    "sha256": "6410f261f4a31011ef767412a3541f94e1900cec158951a5e400a6cd776d710f",
+    "name": "matlab"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 120,
+    "offset": 0,
+    "path": "/run/user/1000/doc/8W0Rs0kd5xvNe7_xLSxPcw/matlab"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 61224,
+    "lines": 120,
+    "more": true,
+    "offset": 0,
+    "path": "/run/user/1000/doc/8W0Rs0kd5xvNe7_xLSxPcw/matlab",
+    "replaced_sequences": 0,
+    "text": "#!/bin/sh\n\n# Copyright 1984-2026 The MathWorks, Inc.\n#\n#  Name:\n#     matlab    script file for invoking MATLAB\n#\n#  Usage:\n#     matlab [-h|-help] | [-n | -e]\n#        [-arch | v=variant | v=arch/variant]\n#        [-c licensefile] [-display Xdisplay | -nodisplay]\n#        [-nosplash] [-mwvisual visualid] [-debug]\n#            [-softwareopengl | -nosoftwareopengl]\n#        [-desktop | -nodesktop | -nojvm]\n#            [-jdb [port]]\n#        [-batch MATLAB_command | -r MATLAB_command]\n#        [-sd folder | -useStartupFolderPref]\n#        [-logfile logfile]\n#        [-Ddebugger [options]]\n#\n#  Description:\n#     This Bourne Shell script sets MATLAB environment variables,\n#     determines the machine architecture, and starts the appropriate\n#     executable.\n#\n#  Options:\n#\n#     -h,-help\n#\n#           Help. Show command usage\n#\n#     -n\n#\n#       Print out the values of the environment variables and\n#       arguments passed to the MATLAB executable as well as\n#       other diagnostic information. MATLAB is not run.\n#\n#     -e\n#\n#       Print ALL environment variables and their values to\n#           standard output just prior to exiting. This argument\n#       must have been parsed before exiting for anything to\n#       be printed. MATLAB is not run. The last possible exiting\n#           point is just before the MATLAB image would have been\n#           executed and a status of 0 is returned. If the exit\n#           status is not 0 on return then the variables and values\n#           may not be correct.\n#\n#     -arch\n#\n#       Run MATLAB assuming this architecture rather than the\n#       actual machine architecture.\n#\n#     v=variant\n#\n#           Execute the version of MATLAB found in the directory\n#       bin/$ARCH/variant instead of bin/$ARCH.\n#\n#     v=arch/variant\n#\n#           Execute the version of MATLAB found in the directory\n#       bin/arch/variant instead of bin/$ARCH.\n#\n#\n#     -c licensefile\n#\n#           Set location of the license file that MATLAB should use.\n#           It can have the form port@host or be a colon separated\n#           list of license files.  This option will cause the\n#           LM_LICENSE_FILE and MLM_LICENSE_FILE environment variables\n#           to be ignored.\n#\n#     -display Xdisplay\n#\n#       Send X commands to X Window Server display, Xdisplay. This\n#       supersedes the value of the DISPLAY environment variable.\n#\n#     -nodisplay\n#\n#       Do not display any X commands. The DISPLAY environment\n#       variable is ignored. The MATLAB desktop will not be started.\n#       However, unless -nojvm is also provided the Java virtual\n#       machine will be started.\n#\n#     -nosplash\n#\n#           Do not display the splash screen during startup.\n#\n#     -mwvisual visualid\n#\n#           The default X visual to use for figure windows.\n#           The visualid is a hex number which can be found using\n#           xdpyinfo.\n#\n#     -softwareopengl\n#\n#           Force MATLAB to start with software OpenGL\n#           libraries. Not available on macOS.\n#\n#     -nosoftwareopengl\n#\n#           Disable auto-selection of software OpenGL when a graphics driver\n#           with known issues is detected. Not available on macOS.\n#\n#     -noopengl\n#\n#           Disable OpenGL completely and use painters instead.\n#\n#     -debug\n#\n#           Provides debugging information especially for X based\n#       problems. Should be used only in conjunction with a\n#       Technical Support Representative from The MathWorks, Inc.\n#\n#     -desktop\n#\n#           Allow the MATLAB desktop to be started by a process\n#           without a controlling terminal. This is usually a required\n#           command line argument when attempting to start MATLAB\n#           from a window manager menu or desktop icon.\n",
+    "total_lines": 1756
+  },
+  "summary": "matlab: lines 1–120 of 1756 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 120,
+    "total": 1756,
+    "next_offset": 120
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/run/user/1000/doc/8W0Rs0kd5xvNe7_xLSxPcw/matlab"
+    }
+  ],
+  "links": []
+}

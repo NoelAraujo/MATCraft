@@ -1,0 +1,126 @@
+{
+  "id": "ev_11d4568f507a6cf486fa753fed275e7d71dbec39e6a23b930f176f2c3b553def",
+  "subject": {
+    "kind": "elf",
+    "sha256": "c923026729892dd9d33a66c746676e5cc6abc78b054e30c146b20a20066a2ff3",
+    "name": "libmwmatlab_main_lib.so"
+  },
+  "operation": "native_strings_find",
+  "params": {
+    "case_sensitive": false,
+    "limit": 100,
+    "mode": "regex",
+    "offset": 0,
+    "pattern": "sd|batch|nodesktop|logfile|startup|singleCompThread|nosplash"
+  },
+  "result": {
+    "matches": [
+      {
+        "address": "0x8520",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN8settings4core8SettingsD1Ev"
+      },
+      {
+        "address": "0x871e",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN3mvm14FactoryOptionsD1Ev"
+      },
+      {
+        "address": "0x8d48",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN8settings4core8SettingsD2Ev"
+      },
+      {
+        "address": "0x8eb5",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN3mvm14FactoryOptionsD2Ev"
+      },
+      {
+        "address": "0x93d9",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZNSt10_HashtableINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt4pairIKS5_S5_ESaIS8_ENSt8__detail10_Select1stESt8equal_toIS5_ESt4hashIS5_ENSA_18_Mod_range_hashingENSA_20_Default_ranged_hashENSA_20_Prime_rehash_policyENSA_17_Hashtable_traitsILb1ELb0ELb1EEEEC1IPKS8_EET_SP_mRKSF_RKSD_RKS9_St17integral_constantIbLb1EE"
+      },
+      {
+        "address": "0x9e59",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN7mwboost9algorithm4joinISt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS8_EEA3_cEENS_11range_valueIT_E4typeERKSD_RKT0_"
+      },
+      {
+        "address": "0xa955",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN7mwboost9algorithm4joinISt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS8_EEA2_cEENS_11range_valueIT_E4typeERKSD_RKT0_"
+      },
+      {
+        "address": "0xba55",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN3mvm14SessionOptionsD1Ev"
+      },
+      {
+        "address": "0xc341",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN3mvm14SessionOptionsD2Ev"
+      },
+      {
+        "address": "0xc5d7",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZNSt10_HashtableINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt4pairIKS5_S5_ESaIS8_ENSt8__detail10_Select1stESt8equal_toIS5_ESt4hashIS5_ENSA_18_Mod_range_hashingENSA_20_Default_ranged_hashENSA_20_Prime_rehash_policyENSA_17_Hashtable_traitsILb1ELb0ELb1EEEEC2IPKS8_EET_SP_mRKSF_RKSD_RKS9_St17integral_constantIbLb1EE"
+      },
+      {
+        "address": "0xc997",
+        "references": [],
+        "section": ".dynstr",
+        "text": "_ZN8settings4core8SettingsD0Ev"
+      },
+      {
+        "address": "0x198ec",
+        "references": [],
+        "section": ".rodata.str1.1",
+        "text": "Fatal Startup Error: \n"
+      },
+      {
+        "address": "0x19d78",
+        "references": [
+          {
+            "from": "0x1ec8a",
+            "function": "sub_1ec20"
+          }
+        ],
+        "section": ".rodata.str1.8",
+        "text": "bool MathWorks::matlab::debugger::isDebuggerExecSupported()"
+      }
+    ],
+    "total": 13
+  },
+  "summary": "13 strings match \"sd|batch|nodesktop|logfile|startup|singleCompThread|nosplash\".",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "data_sections_only",
+      "message": "only strings stored in the file are searched (absence is not proof)"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 13,
+    "total": 13
+  },
+  "locations": [],
+  "links": []
+}

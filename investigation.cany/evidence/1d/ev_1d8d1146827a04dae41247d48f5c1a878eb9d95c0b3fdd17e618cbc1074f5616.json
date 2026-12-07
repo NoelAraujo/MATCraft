@@ -1,0 +1,204 @@
+{
+  "id": "ev_1d8d1146827a04dae41247d48f5c1a878eb9d95c0b3fdd17e618cbc1074f5616",
+  "subject": {
+    "kind": "directory",
+    "sha256": "6b18cfe818132a17ab5cae806b618126904e69d4a882859101dc9a97d36b87bf",
+    "name": "reference"
+  },
+  "operation": "core_archive_show",
+  "params": {
+    "if_tampered": true,
+    "limit": 20,
+    "max_depth": 3,
+    "max_entries": 200000,
+    "max_total_bytes": 4294967296,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/reference"
+  },
+  "result": {
+    "by_kind": {
+      "directory": 1,
+      "png": 24
+    },
+    "containers": [],
+    "content_id": "inv_6b18cfe818132a17ab5cae806b618126904e69d4a882859101dc9a97d36b87bf",
+    "contradictions": [],
+    "entries": [
+      {
+        "depth": 0,
+        "kind": "directory",
+        "path": "profilling",
+        "size": 0
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-22-11.png",
+        "sha256": "a5a88773f013f6a1f114d2e565bb9b6c95ac7b611f2cb60bddd66e9ba607222f",
+        "size": 34196
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-22-34.png",
+        "sha256": "aebb051824e68a0465a92ecac990bfb96108d83860c54950247bc0b6215d3872",
+        "size": 30407
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-22-39.png",
+        "sha256": "ba79d3c31af53a873d46318a6ad0a86c3865ee447ba0311ca40b80700971cdc6",
+        "size": 13942
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-22-54.png",
+        "sha256": "f8937411da8d50a89a367f6a0c38306d8fe272a74572faccc59e97ea43526a06",
+        "size": 50656
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-23-06.png",
+        "sha256": "21f1dace001723f619bf8d08ea8f807d58b50349ee5894a975f6b4391b06fde2",
+        "size": 30298
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-23-22.png",
+        "sha256": "15c9ce432bbfed47ebf518bc6076cf1997c764e843238a2cd6b619765a690aa7",
+        "size": 32163
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-23-46.png",
+        "sha256": "7038088bc717c983515951671ee5446b953fcdfbf9fab8a68d5ba9329263eaad",
+        "size": 37365
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-23-54.png",
+        "sha256": "3f129d45340b94c7d854b008abc838c8ac9508dfca81cdbb1e907f65c76f64c5",
+        "size": 35746
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-23-58.png",
+        "sha256": "953c0abda6416598c1bfda8cb056f72ca0ef62be27c661e1279ecf97af609ab5",
+        "size": 33349
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-24-01.png",
+        "sha256": "e1e4585890f48486c3b90b9bb96650b46ac9097b45b5e914c4f03c8c4c7b2c27",
+        "size": 24626
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-24-20.png",
+        "sha256": "1d195e48fdc5566473a7aa4b98fc00f0a60a7b4eb22102dad1be093b52834dba",
+        "size": 50619
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-24-46.png",
+        "sha256": "e7d6c3869b190a0f1a9528cb76972a23ccdf317f82c4578bf33433f11e650a5c",
+        "size": 45016
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-29-53.png",
+        "sha256": "e626a535d1fd07dcb40e94d474a3664f84fe2c8747a0060ca933f0573c4ace41",
+        "size": 30857
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "Screenshot From 2026-12-01 16-29-58.png",
+        "sha256": "daafb5e9615dbf2ef5a65f28f78291112b66451b26240dddf527be039fc01a52",
+        "size": 52415
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "profilling/Screenshot From 2026-12-01 16-42-09.png",
+        "sha256": "ab7443d593f3be8204ea6eae471660786c486cb7750c7d784ff7286ad7fb947f",
+        "size": 70337
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "profilling/Screenshot From 2026-12-01 16-42-13.png",
+        "sha256": "982ce571d87cfba08bd753986c251bcbd016fa4c274ff26d972228741c925342",
+        "size": 72551
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "profilling/Screenshot From 2026-12-01 16-42-18.png",
+        "sha256": "edbcbca889628a6016594cd1510bbcbb31f2d68fc10d96d3a83dd168109b2b75",
+        "size": 71372
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "profilling/Screenshot From 2026-12-01 16-42-33.png",
+        "sha256": "f9783aaad34a22fbab5beb28c6bb32845c746bd3088ad38d05f9abf1250cf102",
+        "size": 62973
+      },
+      {
+        "depth": 0,
+        "kind": "png",
+        "path": "profilling/Screenshot From 2026-12-01 16-42-38.png",
+        "sha256": "f7917dd4e88aa62c27508970820fd0dbe8a28efe55753b15ee2e95d72d81308d",
+        "size": 55123
+      }
+    ],
+    "entries_total": 25,
+    "files": 24,
+    "hashed_bytes": 1251266,
+    "path": "/home/noel/Documents/Craft Anything/matlab/reference",
+    "root": "reference",
+    "root_kind": "directory",
+    "truncated": false,
+    "unopened_nested": 0
+  },
+  "summary": "reference (directory) holds 24 files in 25 entries; 0 nested container(s).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "no_disk_images",
+      "message": "Disk images (DMG), installers (PKG/MSI) and compressed tarballs are listed as single files, not opened."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 20,
+    "total": 25,
+    "next_offset": 20
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/reference"
+    }
+  ],
+  "links": []
+}

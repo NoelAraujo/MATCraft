@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Compila os dois alvos e roda o teste de navegador de `app/tests/web`.
+# O `run.sh` procura o Chrome pelo comando `flatpak`; no runner ele é um
+# adaptador pequeno para o Chrome instalado pelo `setup-chrome`, que evita
+# baixar a distribuição Flatpak inteira. O script de teste não muda.
+
+name: web
+
+on:
+  push:
+    branches: [main, master, web-fases]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-servidor-wasm:
+    name: Desktop, servidor, wasm e navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CARGO_TERM_COLOR: always
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust e o alvo wasm
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app -> target
+
+      - name: Bibliotecas do desktop e do terminal
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libssl-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libx11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libasound2-dev \
+            octave python3-pip
+
+      - name: Kernelspec do Octave
+        run: python3 -m pip install --user --break-system-packages octave_kernel
+
+      - name: Trunk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+
+      - name: Node 22 (WebSocket global do teste)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Chrome do teste de navegador
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Adaptar o comando flatpak que o run.sh usa
+        run: |
+          set -eu
+          bin="$RUNNER_TEMP/flatpak-bin"
+          mkdir -p "$bin"
+          cat > "$bin/flatpak" <<EOF
+          #!/bin/sh
+          if [ "\${1:-}" = "info" ]; then exit 0; fi
+          if [ "\${1:-}" = "run" ] && [ "\${2:-}" = "com.google.Chrome" ]; then
+            shift 2
+            exec "${{ steps.chrome.outputs.chrome-path }}" "\$@"
+          fi
+          echo "flatpak: no CI só o Chrome é simulado" >&2
+          exit 1
+          EOF
+          chmod +x "$bin/flatpak"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Desktop
+        run: cargo build --locked --bin matcraft
+
+      - name: Servidor
+        run: cargo build --locked --bin matcraft-serve
+
+      - name: Wasm de produção
+        run: trunk build --release --locked
+
+      - name: Teste de navegador
+        env:
+          MATCRAFT_CHROME_ARGS: --no-sandbox --disable-dev-shm-usage
+        run: bash tests/web/run.sh

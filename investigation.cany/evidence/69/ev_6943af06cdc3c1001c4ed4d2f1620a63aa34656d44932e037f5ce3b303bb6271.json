@@ -1,0 +1,54 @@
+{
+  "id": "ev_6943af06cdc3c1001c4ed4d2f1620a63aa34656d44932e037f5ce3b303bb6271",
+  "subject": {
+    "kind": "text",
+    "sha256": "b55395b24d55e9ca1a2cebeee46f4e5cb79bcae9966931dd58c56f9c292a47fd",
+    "name": "icons.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 45,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/icons.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 17986,
+    "lines": 45,
+    "more": true,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/icons.rs",
+    "replaced_sequences": 0,
+    "text": "// SPDX-License-Identifier: AGPL-3.0-or-later\n//! Ícones desenhados com formas simples (sem arquivos de imagem).\n\nuse egui::{epaint::PathStroke, pos2, vec2, Color32, Painter, Pos2, Rect, Shape, Stroke};\n\npub const BLUE: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);\npub const ORANGE: Color32 = Color32::from_rgb(0xd9, 0x53, 0x19);\npub const AMBER: Color32 = Color32::from_rgb(0xd9, 0xa2, 0x1b);\npub const GREEN: Color32 = Color32::from_rgb(0x2e, 0x9e, 0x44);\npub const GRAY: Color32 = Color32::from_rgb(0x6b, 0x72, 0x80);\npub const RED: Color32 = Color32::from_rgb(0xd6, 0x45, 0x45);\npub const TEAL: Color32 = Color32::from_rgb(0x0d, 0x94, 0x88);\npub const PURPLE: Color32 = Color32::from_rgb(0x7e, 0x2f, 0x8e);\n\n#[derive(Clone, Copy, PartialEq, Eq, Debug)]\npub enum Icon {\n    Script,\n    NewFile,\n    Star,\n    Folder,\n    FolderOpen,\n    Save,\n    Search,\n    Database,\n    Table,\n    Trash,\n    Play,\n    PlayStep,\n    PlayEnd,\n    Stop,\n    Eraser,\n    Layout,\n    PathTree,\n    Gear,\n    Help,\n    Cpu,\n    LineChart,\n    BarChart,\n    Scatter,\n    Pie,\n    Histogram,\n    Area,\n    Mountain,\n    Contour,\n    Heatmap,\n",
+    "total_lines": 396
+  },
+  "summary": "icons.rs: lines 1–45 of 396 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 45,
+    "total": 396,
+    "next_offset": 45
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/icons.rs"
+    }
+  ],
+  "links": []
+}

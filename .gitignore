@@ -1,0 +1,11 @@
+/app/target/
+/app/dist/
+/target/
+__pycache__/
+*.py[cod]
+/agent-session.jsonl
+/build-activity.log
+/transcript.json
+/feed.json
+/usage.json
+/investigation.cany/investigation/update.lock

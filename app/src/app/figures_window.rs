@@ -1,0 +1,3044 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Janela "Figures": abre ao escolher um gráfico no PLOTS e tem o seu próprio ribbon
+//! (FIGURE, FORMAT, TOOLS, LAYOUT), as abas "Figure N" e o desenho editável. As janelas
+//! "Basic Fitting" e "Data Statistics" abrem a partir do TOOLS.
+
+use super::*;
+use crate::figure::{self, Annot, Colormap, Dash, Fig, FigData, FigKind, FigLayout, FigureRenderer, FitKind, Marker, Pick, TextAlign};
+use egui::{Painter, Pos2, Rect, StrokeKind};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum FigTab {
+    Figure,
+    Format,
+    Tools,
+    Layout,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum Capture {
+    Png(PathBuf),
+    Pdf(PathBuf),
+    /// navegador: a imagem vai direto para o download da página, sem passar pelo disco do servidor
+    PngDownload(String),
+    PdfDownload(String),
+    Clipboard,
+    Print,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum ColorTarget {
+    Fill,
+    Edge,
+}
+
+/// Pedido de dados ao kernel para uma figura (novo gráfico, Reuse Figure ou Data Linking).
+pub(super) struct FigJob {
+    pub var: String,
+    pub kind: FigKind,
+    /// número da figura a atualizar; `None` cria uma nova
+    pub target: Option<usize>,
+    pub refresh: bool,
+    pub kernel_render: Option<(String, crate::lang::Lang)>,
+}
+
+pub(super) struct FigWin {
+    pub open: bool,
+    pub figs: Vec<Fig>,
+    pub cur: usize,
+    pub next_number: usize,
+    pub tab: FigTab,
+    pub reuse: bool,
+    pub plot_edit: bool,
+    pub pick: Option<Pick>,
+    pub editing: Option<(Annot, String, bool)>,
+    pub layout: FigLayout,
+    pub tiled: bool,
+    pub color_popup: Option<ColorTarget>,
+    pub recent: Vec<Color32>,
+    pub fitting_open: bool,
+    pub fit_tab: usize,
+    pub interp: String,
+    pub stats_open: bool,
+    pub colormap_open: bool,
+    pub props_open: bool,
+    pub show_code: bool,
+    pub generated: Option<String>,
+    pub capture: Option<Capture>,
+    pub capture_sent: bool,
+    capture_user_data: Option<egui::UserData>,
+    capture_image: Option<std::sync::Arc<egui::ColorImage>>,
+    capture_started: Option<Instant>,
+    pub camera: bool,
+    pub show_ribbon: bool,
+    pub undo: Vec<(usize, Fig)>,
+    pub redo: Vec<(usize, Fig)>,
+    render_textures: std::collections::HashMap<usize, (u64, egui::TextureHandle, [usize; 2])>,
+    render_inputs: std::collections::HashMap<usize, figure::FigureRenderInputs>,
+    render_requests: std::collections::HashMap<usize, Instant>,
+    pub save_menu: bool,
+    pub more_annots: bool,
+    pub dots_menu: bool,
+    pub axes_menu: bool,
+    pub theme_menu: bool,
+    pub drag_last: Option<Pos2>,
+    /// para conferir a janela com --screenshot: desenhada dentro da janela principal
+    pub embedded: bool,
+    /// figuras exibidas no modo interativo (Plotly): número da figura -> HTML
+    pub interactive: std::collections::BTreeMap<usize, (FigureRenderer, String)>,
+    /// figuras interativas cujas propriedades mudaram: aplicar ao vivo / gerar de novo
+    pub interactive_live: std::collections::BTreeSet<usize>,
+    pub interactive_regen: std::collections::BTreeSet<usize>,
+}
+
+impl Default for FigWin {
+    fn default() -> Self {
+        FigWin {
+            open: false,
+            figs: vec![],
+            cur: 0,
+            next_number: 1,
+            tab: FigTab::Figure,
+            reuse: true,
+            plot_edit: false,
+            pick: None,
+            editing: None,
+            layout: FigLayout::default(),
+            tiled: false,
+            color_popup: None,
+            recent: vec![],
+            fitting_open: false,
+            fit_tab: 0,
+            interp: String::new(),
+            stats_open: false,
+            colormap_open: false,
+            props_open: false,
+            show_code: false,
+            generated: None,
+            capture: None,
+            capture_sent: false,
+            capture_user_data: None,
+            capture_image: None,
+            capture_started: None,
+            camera: false,
+            show_ribbon: true,
+            undo: vec![],
+            redo: vec![],
+            render_textures: std::collections::HashMap::new(),
+            render_inputs: std::collections::HashMap::new(),
+            render_requests: std::collections::HashMap::new(),
+            save_menu: false,
+            more_annots: false,
+            dots_menu: false,
+            axes_menu: false,
+            theme_menu: false,
+            drag_last: None,
+            embedded: false,
+            interactive: std::collections::BTreeMap::new(),
+            interactive_live: Default::default(),
+            interactive_regen: Default::default(),
+        }
+    }
+}
+
+impl FigWin {
+    pub(super) fn collect_capture_screenshot(&mut self, ctx: &egui::Context) {
+        let Some(request) = self.capture_user_data.as_ref() else { return };
+        let image = ctx.input(|input| {
+            input.events.iter().find_map(|event| match event {
+                egui::Event::Screenshot { user_data, image, .. } if user_data == request => Some(image.clone()),
+                _ => None,
+            })
+        });
+        if image.is_some() {
+            self.capture_image = image;
+        }
+    }
+
+    fn reset_capture_request(&mut self) {
+        self.capture_sent = false;
+        self.capture_user_data = None;
+        self.capture_image = None;
+        self.capture_started = None;
+    }
+
+    pub fn fig(&self) -> Option<&Fig> {
+        self.figs.get(self.cur)
+    }
+
+    pub fn fig_mut(&mut self) -> Option<&mut Fig> {
+        self.figs.get_mut(self.cur)
+    }
+
+    /// Acrescenta uma figura que só mostra a imagem produzida pelo código do usuário; devolve o número dela.
+    #[cfg(test)]
+    pub fn add_image(&mut self, label: &str, png: Vec<u8>) -> Result<usize, String> {
+        self.add_image_output(label, png, false)
+    }
+
+    pub(super) fn add_image_output(&mut self, label: &str, bytes: Vec<u8>, svg: bool) -> Result<usize, String> {
+        let number = self.next_number;
+        let fig = Fig::from_image_output(number, label, bytes, svg)?;
+        self.next_number += 1;
+        self.figs.push(fig);
+        self.cur = self.figs.len() - 1;
+        self.pick = None;
+        self.open = true;
+        self.remember_render_inputs(number);
+        Ok(number)
+    }
+
+    /// Seleciona a figura de número `number` e abre a janela; `false` se ela já foi fechada.
+    pub fn show_number(&mut self, number: usize) -> bool {
+        let Some(i) = self.figs.iter().position(|fig| fig.number == number) else { return false };
+        self.cur = i;
+        self.pick = None;
+        self.open = true;
+        true
+    }
+
+    pub fn plot_target(&self) -> Option<usize> {
+        // "Reuse Figure" troca os dados da figura atual, mas uma imagem do código (sem modelo de
+        // dados) não tem o que reutilizar: um plot novo tem de criar uma figura editável.
+        if self.reuse {
+            self.fig().filter(|fig| !fig.external || fig.kernel_ref.is_some()).map(|fig| fig.number)
+        } else {
+            None
+        }
+    }
+
+    #[cfg(test)]
+    fn render_texture(&mut self, ctx: &egui::Context, fig: &Fig) -> Option<(egui::TextureHandle, [usize; 2])> {
+        self.render_texture_in(ctx, fig, None)
+    }
+
+    fn render_texture_in(&mut self, ctx: &egui::Context, fig: &Fig, area: Option<Rect>) -> Option<(egui::TextureHandle, [usize; 2])> {
+        if fig.renderer == FigureRenderer::Rust {
+            return None;
+        }
+        let rendered = fig.last_render.as_ref()?;
+        let size = rendered.svg.as_ref().map_or(rendered.size, |svg| {
+            let bounds = area.map_or(vec2(1600.0, 1600.0), |rect| rect.size() * ctx.pixels_per_point());
+            let limit = ctx.input(|input| input.max_texture_side).min(4096) as f32;
+            svg.fit_size([bounds.x.clamp(1.0, limit), bounds.y.clamp(1.0, limit)])
+        });
+        if let Some((revision, texture, cached_size)) = self.render_textures.get(&fig.number) {
+            if *revision == rendered.revision && *cached_size == size {
+                return Some((texture.clone(), size));
+            }
+        }
+        let color_image = if let Some(svg) = &rendered.svg {
+            let pixels = svg.render(size)?;
+            egui::ColorImage::from_rgba_premultiplied(size, pixels.data())
+        } else {
+            egui::ColorImage::from_rgba_unmultiplied(size, rendered.rgba.as_slice())
+        };
+        let texture = ctx.load_texture(format!("kernel-figure-{}", fig.number), color_image, egui::TextureOptions::LINEAR);
+        self.render_textures.insert(fig.number, (rendered.revision, texture.clone(), size));
+        Some((texture, size))
+    }
+
+    /// Guarda o estado da figura atual antes de uma mudança (para Undo).
+    pub fn checkpoint(&mut self) {
+        if let Some(f) = self.figs.get(self.cur) {
+            self.undo.push((self.cur, f.clone()));
+            if self.undo.len() > 60 {
+                self.undo.remove(0);
+            }
+            self.redo.clear();
+        }
+    }
+
+    pub fn detect_render_changes(&mut self) {
+        let mut active = std::collections::HashSet::with_capacity(self.figs.len());
+        for fig in &mut self.figs {
+            active.insert(fig.number);
+            let inputs = fig.render_inputs();
+            if self.interactive.get(&fig.number).is_some_and(|(renderer, _)| *renderer == FigureRenderer::PlotsJl) {
+                if let Some(previous) = self.render_inputs.get(&fig.number).filter(|previous| *previous != &inputs) {
+                    if previous.without_live() != inputs.without_live() {
+                        self.interactive_regen.insert(fig.number);
+                    } else {
+                        self.interactive_live.insert(fig.number);
+                    }
+                }
+            }
+            if fig.renderer == FigureRenderer::Rust || !fig.editable() {
+                self.render_requests.remove(&fig.number);
+            } else if self.render_inputs.get(&fig.number).is_some_and(|previous| previous != &inputs) {
+                // crate::plog!("detect", "mudança detectada e render enfileirado: {}", fig.debug_line());
+                fig.invalidate_render();
+                self.render_requests.insert(fig.number, Instant::now());
+            }
+            self.render_inputs.insert(fig.number, inputs);
+        }
+        self.render_inputs.retain(|number, _| active.contains(number));
+        self.render_requests.retain(|number, _| active.contains(number));
+    }
+
+    pub fn select_renderer(&mut self, figure_number: usize, renderer: FigureRenderer) {
+        let Some(fig) = self.figs.iter_mut().find(|fig| fig.number == figure_number) else {
+            return;
+        };
+        // crate::plog!("renderer", "select_renderer fig#{figure_number} -> {renderer:?} (antes: {})", fig.debug_line());
+        if self.interactive.get(&figure_number).is_some_and(|(old, _)| *old != renderer && (*old == FigureRenderer::WGLMakie || renderer == FigureRenderer::WGLMakie)) {
+            self.interactive.remove(&figure_number);
+        }
+        fig.renderer = renderer;
+        fig.invalidate_render();
+        let inputs = fig.render_inputs();
+        self.render_inputs.insert(figure_number, inputs);
+        if renderer == FigureRenderer::Rust {
+            self.render_requests.remove(&figure_number);
+        } else {
+            self.render_requests.insert(figure_number, Instant::now());
+        }
+    }
+
+    #[cfg(test)]
+    pub fn take_render_requests(&mut self) -> Vec<usize> {
+        let mut requests: Vec<_> = self.render_requests.drain().map(|(number, _)| number).collect();
+        requests.sort_unstable();
+        requests
+    }
+
+    pub fn ready_render_request(&self, now: Instant, debounce: Duration) -> Option<usize> {
+        self.render_requests
+            .iter()
+            .filter(|(_, requested_at)| now.saturating_duration_since(**requested_at) >= debounce)
+            .min_by_key(|(_, requested_at)| **requested_at)
+            .map(|(number, _)| *number)
+    }
+
+    pub fn has_render_requests(&self) -> bool {
+        !self.render_requests.is_empty()
+    }
+
+    pub fn remove_render_request(&mut self, figure_number: usize) {
+        self.render_requests.remove(&figure_number);
+    }
+
+    pub(super) fn remember_render_inputs(&mut self, figure_number: usize) {
+        // crate::plog!("remember", "remember_render_inputs fig#{figure_number} (apaga pedido pendente: {})", self.render_requests.contains_key(&figure_number));
+        if let Some(fig) = self.figs.iter().find(|fig| fig.number == figure_number) {
+            let inputs = fig.render_inputs();
+            if self.interactive.get(&figure_number).is_some_and(|(renderer, _)| *renderer == FigureRenderer::PlotsJl) && self.render_inputs.get(&figure_number).is_some_and(|previous| previous.without_live() != inputs.without_live()) {
+                self.interactive_regen.insert(figure_number);
+            }
+            self.render_inputs.insert(figure_number, inputs);
+        }
+        self.render_requests.remove(&figure_number);
+    }
+
+    fn undo_step(&mut self, back: bool) {
+        let (from, to) = if back { (&mut self.undo, &mut self.redo) } else { (&mut self.redo, &mut self.undo) };
+        if let Some((i, f)) = from.pop() {
+            if let Some(slot) = self.figs.get_mut(i) {
+                to.push((i, std::mem::replace(slot, f)));
+                self.cur = i;
+            }
+        }
+    }
+
+    /// Estado de todas as figuras, para o log de diagnóstico.
+    #[allow(dead_code)]
+    pub fn debug_state(&self) -> String {
+        let figs: Vec<String> = self.figs.iter().map(|f| f.debug_line()).collect();
+        format!(
+            "open={} reuse={} cur={} next_number={} requests={:?} textures={:?} figs=[{}]",
+            self.open, self.reuse, self.cur, self.next_number,
+            self.render_requests.keys().collect::<Vec<_>>(),
+            self.render_textures.iter().map(|(n, (r, _, _))| (n, r)).collect::<Vec<_>>(),
+            figs.join(" | ")
+        )
+    }
+
+    /// Cria uma figura nova (New Figure) ou troca os dados da atual (Reuse Figure).
+    pub fn place(&mut self, var: &str, kind: FigKind, data: FigData, target: Option<usize>) -> usize {
+        // crate::plog!("place", "var={var} kind={kind:?} target={target:?} dados={}x{} antes: {}", data.nrows(), data.ncols(), self.debug_state());
+        if let Some(n) = target {
+            if let Some(i) = self.figs.iter().position(|f| f.number == n) {
+                self.cur = i;
+                self.checkpoint();
+                self.figs[i].set_data(var, kind, data);
+                // crate::plog!("place", "reuso da fig#{n}: {}", self.figs[i].debug_line());
+                // Sem `remember_render_inputs`: se a figura usa um motor do kernel, `detect_render_changes`
+                // percebe a mudança de tipo/dados e enfileira a nova renderização. Quem renderiza na hora
+                // (caminho do kernel em `UiEvent::PlotData`) chama `remember_render_inputs` depois.
+                return i;
+            }
+        }
+        let n = self.next_number;
+        self.next_number += 1;
+        self.figs.push(Fig::new(n, var, kind, data));
+        self.cur = self.figs.len() - 1;
+        // crate::plog!("place", "figura nova: {}", self.figs[self.cur].debug_line());
+        self.remember_render_inputs(n);
+        self.cur
+    }
+
+    /// Fecha todas as figuras e esquece tudo o que estava preso aos números delas.
+    pub fn clear_all(&mut self) {
+        self.interactive.clear();
+        self.interactive_live.clear();
+        self.interactive_regen.clear();
+        // crate::plog!("close", "clear_all: {}", self.debug_state());
+        self.figs.clear();
+        self.render_textures.clear();
+        self.render_inputs.clear();
+        self.render_requests.clear();
+        self.undo.clear();
+        self.redo.clear();
+        self.cur = 0;
+        self.pick = None;
+        self.editing = None;
+        self.open = false;
+        self.fitting_open = false;
+        self.stats_open = false;
+        self.next_number = 1;
+    }
+
+    pub fn close(&mut self, i: usize) {
+        // crate::plog!("close", "close({i}): {}", self.debug_state());
+        if i < self.figs.len() {
+            let number = self.figs[i].number;
+            self.interactive.remove(&number);
+            self.interactive_live.remove(&number);
+            self.interactive_regen.remove(&number);
+            self.render_textures.remove(&self.figs[i].number);
+            self.render_inputs.remove(&number);
+            self.render_requests.remove(&number);
+            self.figs.remove(i);
+            self.undo.retain(|(k, _)| *k != i);
+            self.redo.retain(|(k, _)| *k != i);
+            for (k, _) in self.undo.iter_mut().chain(self.redo.iter_mut()) {
+                if *k > i {
+                    *k -= 1;
+                }
+            }
+            self.cur = self.cur.min(self.figs.len().saturating_sub(1));
+            self.pick = None;
+            self.editing = None;
+        }
+        if self.figs.is_empty() {
+            self.open = false;
+            self.fitting_open = false;
+            self.stats_open = false;
+            self.next_number = 1;
+        }
+    }
+}
+
+const FIG_HEADER: Color32 = Color32::from_rgb(0x00, 0x3e, 0x74);
+const FIG_TABS: Color32 = Color32::from_rgb(0x15, 0x6f, 0xc6);
+const FIG_RIBBON: Color32 = Color32::from_rgb(0xf5, 0xf5, 0xf5);
+const SEL_BLUE: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
+
+fn image_rect(rect: Rect, size: [usize; 2]) -> Rect {
+    if size[0] == 0 || size[1] == 0 {
+        return Rect::NOTHING;
+    }
+    let scale = (rect.width() / size[0] as f32).min(rect.height() / size[1] as f32);
+    Rect::from_center_size(rect.center(), vec2(size[0] as f32 * scale, size[1] as f32 * scale))
+}
+
+fn plot_area_rect(image: Rect, area: [f32; 4]) -> Rect {
+    let [x, y, width, height] = area;
+    Rect::from_min_size(
+        pos2(image.left() + image.width() * x, image.top() + image.height() * y),
+        vec2(image.width() * width, image.height() * height),
+    )
+}
+
+fn paint_rendered_image(painter: &Painter, texture: &egui::TextureHandle, size: [usize; 2], rect: Rect) {
+    let rect = image_rect(rect, size);
+    if rect.is_positive() {
+        painter.image(texture.id(), rect, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+    }
+}
+
+/// Cores-padrão do seletor (7 × 4) e os seus valores [r g b] de 0 a 1.
+const STANDARD_COLORS: [[u8; 3]; 28] = [
+    [0x10, 0x6e, 0xbe], [0xe0, 0x5a, 0x10], [0xee, 0xb1, 0x20], [0x8b, 0x22, 0xc8], [0x3e, 0xa8, 0x38], [0x2e, 0xbf, 0xf0], [0xc8, 0x10, 0x88],
+    [0x28, 0x8c, 0xe0], [0xf5, 0x7c, 0x30], [0xf8, 0xe0, 0x60], [0xc0, 0x60, 0xf0], [0x4c, 0xd8, 0x40], [0x60, 0xe0, 0xf8], [0xf0, 0x60, 0xc0],
+    [0xff, 0xff, 0xff], [0xf2, 0xf2, 0xf2], [0xe0, 0xe0, 0xe0], [0xd0, 0xd0, 0xd0], [0xa6, 0xa6, 0xa6], [0x78, 0x78, 0x78], [0x1f, 0x1f, 0x1f],
+    [0xff, 0x00, 0x00], [0xff, 0x00, 0xff], [0xff, 0xff, 0x00], [0x00, 0xff, 0x00], [0x00, 0xff, 0xff], [0x00, 0x00, 0xff], [0x00, 0x00, 0x00],
+];
+
+fn rgb01(c: Color32) -> String {
+    format!("[{:.2} {:.2} {:.2}]", c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0)
+}
+
+/// Botão grande da janela de figura com um pictograma desenhado na hora.
+fn fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, active: bool, draw: impl FnOnce(&Painter, Rect, bool)) -> egui::Response {
+    let font = FontId::proportional(11.5);
+    let lines: Vec<&str> = label.split('\n').collect();
+    let tw = lines.iter().map(|l| ui.painter().layout_no_wrap(l.to_string(), font.clone(), TEXT).size().x).fold(0.0f32, f32::max);
+    let w = (tw + 12.0).max(46.0);
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, 74.0), if enabled { Sense::click() } else { Sense::hover() });
+    let p = ui.painter();
+    if active {
+        p.rect(rect, 3.0, Color32::from_rgb(0xd6, 0xd6, 0xd6), Stroke::new(1.0_f32, Color32::from_rgb(0xa8, 0xa8, 0xa8)), StrokeKind::Inside);
+    } else if enabled && resp.hovered() {
+        p.rect(rect, 3.0, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(1.0_f32, Color32::from_rgb(0xc4, 0xc4, 0xc4)), StrokeKind::Inside);
+    }
+    draw(p, Rect::from_center_size(pos2(rect.center().x, rect.top() + 18.0), vec2(24.0, 24.0)), enabled);
+    let tc = if enabled { TEXT } else { Color32::from_rgb(0xa8, 0xa8, 0xa8) };
+    let mut y = rect.top() + 36.0;
+    for l in &lines {
+        p.text(pos2(rect.center().x, y), Align2::CENTER_TOP, *l, font.clone(), tc);
+        y += 14.0;
+    }
+    resp
+}
+
+fn small_fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, draw: impl FnOnce(&Painter, Rect, bool)) -> egui::Response {
+    let font = FontId::proportional(11.5);
+    let g = ui.painter().layout_no_wrap(label.to_string(), font.clone(), TEXT);
+    let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 28.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let p = ui.painter();
+    if enabled && resp.hovered() {
+        p.rect(rect, 3.0, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(1.0_f32, Color32::from_rgb(0xc4, 0xc4, 0xc4)), StrokeKind::Inside);
+    }
+    draw(p, Rect::from_min_size(pos2(rect.left() + 4.0, rect.center().y - 8.0), vec2(16.0, 16.0)), enabled);
+    p.text(pos2(rect.left() + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { TEXT } else { Color32::from_rgb(0xa8, 0xa8, 0xa8) });
+    resp
+}
+
+/// Botão de alinhamento: quatro traços alinhados à esquerda, ao centro ou à direita.
+fn align_button(ui: &mut egui::Ui, al: TextAlign, active: bool) -> egui::Response {
+    let (r, resp) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::click());
+    let on = ui.is_enabled();
+    if active || resp.hovered() {
+        ui.painter().rect(r, 2.0, if active { Color32::from_rgb(0xd6, 0xe6, 0xf7) } else { Color32::from_rgb(0xe6, 0xe6, 0xe6) }, Stroke::new(1.0_f32, Color32::from_rgb(0xb8, 0xb8, 0xb8)), StrokeKind::Inside);
+    }
+    let c = ink(on);
+    for (k, w) in [12.0f32, 8.0, 12.0, 8.0].iter().enumerate() {
+        let y = r.top() + 5.0 + k as f32 * 3.3;
+        let (x0, x1) = match al {
+            TextAlign::Left => (r.left() + 5.0, r.left() + 5.0 + w),
+            TextAlign::Center => (r.center().x - w / 2.0, r.center().x + w / 2.0),
+            TextAlign::Right => (r.right() - 5.0 - w, r.right() - 5.0),
+        };
+        ui.painter().line_segment([pos2(x0, y), pos2(x1, y)], Stroke::new(1.2_f32, c));
+    }
+    resp
+}
+
+fn ink(on: bool) -> Color32 {
+    if on { Color32::from_rgb(0x40, 0x40, 0x40) } else { Color32::from_rgb(0xb8, 0xb8, 0xb8) }
+}
+
+fn ic_copy(p: &Painter, r: Rect, on: bool) {
+    let st = Stroke::new(1.0_f32, ink(on));
+    p.rect(Rect::from_min_size(r.min + vec2(1.0, 1.0), vec2(9.0, 10.0)), 1.0, Color32::WHITE, st, StrokeKind::Inside);
+    p.rect(Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(9.0, 10.0)), 1.0, Color32::WHITE, st, StrokeKind::Inside);
+}
+
+fn ic_print(p: &Painter, r: Rect, on: bool) {
+    let st = Stroke::new(1.0_f32, ink(on));
+    p.rect(Rect::from_min_size(r.min + vec2(4.0, 1.0), vec2(8.0, 5.0)), 0.0, Color32::WHITE, st, StrokeKind::Inside);
+    p.rect(Rect::from_min_size(r.min + vec2(1.0, 6.0), vec2(14.0, 6.0)), 1.0, Color32::from_rgb(0xdd, 0xdd, 0xdd), st, StrokeKind::Inside);
+    p.rect(Rect::from_min_size(r.min + vec2(4.0, 10.0), vec2(8.0, 5.0)), 0.0, Color32::WHITE, st, StrokeKind::Inside);
+}
+
+fn ic_check(p: &Painter, r: Rect, on: bool, checked: bool) {
+    let b = Rect::from_center_size(r.center(), vec2(12.0, 12.0));
+    p.rect(b, 1.0, Color32::WHITE, Stroke::new(1.0_f32, ink(on)), StrokeKind::Inside);
+    if checked {
+        p.line(vec![b.left_center() + vec2(2.5, 0.0), b.center_bottom() + vec2(-1.0, -3.0), b.right_top() + vec2(-2.0, 3.0)], Stroke::new(1.6_f32, SEL_BLUE));
+    }
+}
+
+fn ic_cursor(p: &Painter, r: Rect, on: bool) {
+    let c = if on { SEL_BLUE } else { ink(false) };
+    p.extend(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], Stroke::new(1.0_f32, c), 3.0, 2.0));
+    let o = r.min + vec2(7.0, 6.0);
+    p.add(egui::Shape::convex_polygon(vec![o, o + vec2(0.0, 13.0), o + vec2(3.5, 10.0), o + vec2(9.0, 9.5)], Color32::WHITE, Stroke::new(1.0_f32, ink(on))));
+}
+
+fn ic_sun(p: &Painter, r: Rect, on: bool) {
+    let c = r.center() + vec2(-2.0, -2.0);
+    let y = if on { Color32::from_rgb(0xf2, 0xb5, 0x1b) } else { ink(false) };
+    p.circle_filled(c, 4.5, y);
+    for k in 0..8 {
+        let a = k as f32 * std::f32::consts::TAU / 8.0;
+        p.line_segment([c + vec2(a.cos(), a.sin()) * 6.5, c + vec2(a.cos(), a.sin()) * 9.0], Stroke::new(1.2_f32, y));
+    }
+    p.circle(r.center() + vec2(6.0, 6.0), 4.0, if on { Color32::from_rgb(0x4d, 0x9b, 0xe6) } else { ink(false) }, Stroke::new(1.0_f32, ink(on)));
+}
+
+fn ic_window(p: &Painter, r: Rect, on: bool, wave: bool) {
+    let st = Stroke::new(1.0_f32, if on { Color32::from_rgb(0x4d, 0x7b, 0xb5) } else { ink(false) });
+    p.rect(r.shrink(1.0), 1.0, Color32::WHITE, st, StrokeKind::Inside);
+    p.line_segment([pos2(r.left() + 1.0, r.top() + 5.0), pos2(r.right() - 1.0, r.top() + 5.0)], st);
+    if wave {
+        let pts: Vec<Pos2> = (0..=12).map(|i| pos2(r.left() + 4.0 + i as f32, r.top() + 13.0 - 4.0 * (i as f32 * 0.6).sin())).collect();
+        p.line(pts, st);
+        for k in 0..3 {
+            p.line_segment([pos2(r.right() - 7.0, r.top() + 9.0 + k as f32 * 4.0), pos2(r.right() - 3.0, r.top() + 9.0 + k as f32 * 4.0)], st);
+        }
+    }
+}
+
+fn ic_tiles(p: &Painter, r: Rect, on: bool, grid: bool) {
+    let st = Stroke::new(1.0_f32, ink(on));
+    p.rect(r.shrink(1.0), 1.0, Color32::from_rgb(0xee, 0xf3, 0xf9), st, StrokeKind::Inside);
+    p.line_segment([pos2(r.left() + 1.0, r.top() + 6.0), pos2(r.right() - 1.0, r.top() + 6.0)], st);
+    if grid {
+        p.line_segment([pos2(r.center().x, r.top() + 6.0), pos2(r.center().x, r.bottom() - 1.0)], st);
+        p.line_segment([pos2(r.left() + 1.0, r.center().y + 3.0), pos2(r.right() - 1.0, r.center().y + 3.0)], st);
+    }
+}
+
+fn ic_fitting(p: &Painter, r: Rect, on: bool) {
+    let st = Stroke::new(1.0_f32, ink(on));
+    p.rect(r.shrink(1.0), 2.0, Color32::WHITE, st, StrokeKind::Inside);
+    let c = if on { SEL_BLUE } else { ink(false) };
+    p.line_segment([r.left_bottom() + vec2(4.0, -5.0), r.right_top() + vec2(-4.0, 5.0)], Stroke::new(1.3_f32, c));
+    for (x, y) in [(6.0, 15.0), (10.0, 13.0), (14.0, 9.0), (18.0, 8.0)] {
+        p.circle_stroke(r.min + vec2(x, y), 1.6, Stroke::new(1.0_f32, c));
+    }
+}
+
+fn ic_stats(p: &Painter, r: Rect, on: bool) {
+    let st = Stroke::new(1.0_f32, ink(on));
+    for (i, h) in [8.0f32, 14.0, 10.0].iter().enumerate() {
+        let x = r.left() + 2.0 + i as f32 * 5.0;
+        p.rect_filled(Rect::from_min_max(pos2(x, r.bottom() - 4.0 - h), pos2(x + 4.0, r.bottom() - 4.0)), 0.0, if on { [SEL_BLUE, Color32::from_rgb(0xd9, 0x53, 0x19), SEL_BLUE][i] } else { ink(false) });
+    }
+    let t = Rect::from_min_size(pos2(r.center().x + 1.0, r.top() + 8.0), vec2(11.0, 14.0));
+    p.rect(t, 1.0, Color32::WHITE, st, StrokeKind::Inside);
+    for k in 0..3 {
+        p.line_segment([pos2(t.left() + 2.0, t.top() + 4.0 + k as f32 * 3.5), pos2(t.right() - 2.0, t.top() + 4.0 + k as f32 * 3.5)], st);
+    }
+}
+
+fn ic_link(p: &Painter, r: Rect, on: bool) {
+    ic_window(p, r, on, true);
+    let st = Stroke::new(1.4_f32, ink(on));
+    p.circle_stroke(r.right_bottom() + vec2(-7.0, -6.0), 3.0, st);
+    p.circle_stroke(r.right_bottom() + vec2(-3.0, -2.0), 3.0, st);
+}
+
+fn ic_camera(p: &Painter, r: Rect, on: bool) {
+    p.circle(r.center(), 9.0, Color32::from_gray(if on { 0x9a } else { 0xd0 }), Stroke::new(1.0_f32, ink(on)));
+    p.circle_filled(r.center() + vec2(-2.0, -2.0), 3.0, Color32::from_gray(if on { 0xe0 } else { 0xee }));
+}
+
+fn ic_colormap(p: &Painter, r: Rect, on: bool) {
+    let b = r.shrink(2.0);
+    for i in 0..8 {
+        let t = i as f64 / 7.0;
+        let rr = Rect::from_min_max(pos2(b.left() + b.width() * i as f32 / 8.0, b.top()), pos2(b.left() + b.width() * (i + 1) as f32 / 8.0, b.bottom()));
+        let c = if on { Colormap::Jet.at(t) } else { Color32::from_gray(190 + (i * 6) as u8) };
+        p.rect_filled(rr, 0.0, c);
+    }
+    p.rect_stroke(b, 1.0, Stroke::new(1.0_f32, ink(on)), StrokeKind::Outside);
+}
+
+fn ic_arrow(p: &Painter, r: Rect, on: bool) {
+    let c = if on { Color32::from_rgb(0x2e, 0x9e, 0x44) } else { ink(false) };
+    let pts: Vec<Pos2> = (0..=10).map(|i| { let t = i as f32 / 10.0; pos2(r.left() + 3.0 + t * 12.0, r.bottom() - 3.0 - 10.0 * (t * 1.57).sin()) }).collect();
+    p.line(pts, Stroke::new(2.0_f32, c));
+    let tip = pos2(r.right() - 2.0, r.top() + 8.0);
+    p.add(egui::Shape::convex_polygon(vec![tip, tip + vec2(-8.0, -6.0), tip + vec2(-8.0, 6.0)], c, Stroke::NONE));
+}
+
+fn ic_save(p: &Painter, r: Rect, on: bool) {
+    icons::paint(p, r, Icon::Save, if on { Color32::from_rgb(0x4a, 0x5b, 0x70) } else { ink(false) });
+}
+
+impl MATCraft {
+    /// Abre a janela Figures e a desenha (ou, para conferir com --screenshot, dentro da janela principal).
+    pub(super) fn figures_window(&mut self, ctx: &egui::Context) {
+        if !self.figwin.open {
+            return;
+        }
+        if self.figwin.embedded {
+            // Sem janelas nativas (navegador, capturas): a Figures é uma janela do egui dentro da
+            // página, com fechar, mover e redimensionar do próprio egui.
+            let mut open = true;
+            egui::Window::new("Figures").id(egui::Id::new("matcraft-figures-window"))
+                .open(&mut open)
+                .default_size([760.0, 620.0])
+                .min_size([520.0, 420.0])
+                .resizable(true)
+                .frame(egui::Frame::window(&ctx.style()).inner_margin(0))
+                .show(ctx, |ui| {
+                    ui.set_min_size(vec2(700.0, 560.0));
+                    self.figure_ui(ui);
+                });
+            if !open {
+                self.figwin.open = false;
+            }
+            self.figure_dialogs_embedded(ctx);
+            return;
+        }
+        let vid = egui::ViewportId::from_hash_of("matcraft-figures");
+        let builder = egui::ViewportBuilder::default().with_title(super::interactive_view::figures_title()).with_inner_size([780.0, 660.0]).with_min_inner_size([520.0, 420.0]);
+        ctx.show_viewport_immediate(vid, builder, |ctx, class| {
+            self.figwin.collect_capture_screenshot(ctx);
+            if ctx.input(|i| i.viewport().close_requested()) {
+                self.figwin.clear_all();
+                // Keep the job ID until ExecDone so late PNGs cannot become script figures.
+                if self.plot_job.as_ref().is_some_and(|job| job.interactive) {
+                    self.plot_job = None;
+                }
+                self.fig_jobs.clear();
+                self.figure_render_targets.clear();
+                return;
+            }
+            if class == egui::ViewportClass::Embedded {
+                let mut open = true;
+                egui::Window::new("Figures").open(&mut open).default_size([760.0, 620.0]).frame(egui::Frame::window(&ctx.style()).inner_margin(0)).show(ctx, |ui| {
+                    ui.set_min_size(vec2(700.0, 560.0));
+                    self.figure_ui(ui);
+                });
+                if !open {
+                    self.figwin.open = false;
+                }
+            } else {
+                egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON)).show(ctx, |ui| self.figure_ui(ui));
+            }
+            self.figure_dialogs(ctx);
+        });
+        if self.figwin.fitting_open {
+            let id = egui::ViewportId::from_hash_of("matcraft-basic-fitting");
+            let title = format!("{}: Basic Fitting", self.figwin.fig().map(|f| f.name()).unwrap_or_default());
+            ctx.show_viewport_immediate(id, egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([470.0, 600.0]), |ctx, class| {
+                self.figwin.collect_capture_screenshot(ctx);
+                if ctx.input(|i| i.viewport().close_requested()) {
+                    self.figwin.fitting_open = false;
+                    return;
+                }
+                self.in_side_viewport(ctx, class, &title, |s, ui| s.basic_fitting_ui(ui));
+            });
+        }
+        if self.figwin.stats_open {
+            let id = egui::ViewportId::from_hash_of("matcraft-data-statistics");
+            let title = format!("{}: Data Statistics", self.figwin.fig().map(|f| f.name()).unwrap_or_default());
+            ctx.show_viewport_immediate(id, egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([460.0, 330.0]), |ctx, class| {
+                self.figwin.collect_capture_screenshot(ctx);
+                if ctx.input(|i| i.viewport().close_requested()) {
+                    self.figwin.stats_open = false;
+                    return;
+                }
+                self.in_side_viewport(ctx, class, &title, |s, ui| s.data_stats_ui(ui));
+            });
+        }
+    }
+
+    fn in_side_viewport(&mut self, ctx: &egui::Context, class: egui::ViewportClass, title: &str, body: impl FnOnce(&mut Self, &mut egui::Ui)) {
+        if class == egui::ViewportClass::Embedded {
+            egui::Window::new(title).default_size([440.0, 520.0]).show(ctx, |ui| body(self, ui));
+        } else {
+            egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON).inner_margin(10)).show(ctx, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| body(self, ui));
+            });
+        }
+    }
+
+    pub(super) fn kernel_figure_renderer(&self) -> Option<(String, crate::lang::Lang, FigureRenderer)> {
+        let active = self.active.as_ref().filter(|name| {
+            self.kernels.iter().any(|kernel| kernel.name == **name && kernel.available) && self.lang_of(name) != crate::lang::Lang::Other
+        });
+        let kernel = active.cloned().or_else(|| self.default_kernel())?;
+        let lang = self.lang_of(&kernel);
+        let renderer = self.figwin.fig().map_or_else(|| FigureRenderer::from_lang(lang), |fig| FigureRenderer::for_kind(lang, fig.kind));
+        (renderer != FigureRenderer::Kernel).then_some((kernel, lang, renderer))
+    }
+
+    fn select_figure_renderer(&mut self, use_kernel: bool) {
+        let Some((number, current_renderer)) = self.figwin.fig().map(|fig| (fig.number, fig.renderer)) else {
+            return;
+        };
+        if use_kernel {
+            let Some((kernel, lang, renderer)) = self.kernel_figure_renderer() else {
+                self.info("Não há kernel compatível disponível para renderizar esta figura.");
+                return;
+            };
+            let same_target = self.figure_render_targets.get(&number) == Some(&(kernel.clone(), lang));
+            let failed = self
+                .figwin
+                .figs
+                .iter()
+                .find(|fig| fig.number == number)
+                .is_some_and(|fig| matches!(&fig.render_state, crate::figure::FigureRenderState::Failed { .. }));
+            if current_renderer == renderer && same_target && !failed {
+                return;
+            }
+            self.figwin.checkpoint();
+            self.figure_render_targets.insert(number, (kernel, lang));
+            self.figwin.select_renderer(number, renderer);
+            self.info(&format!("Figure {number}: renderização por {} selecionada.", renderer.label()));
+        } else {
+            if current_renderer == FigureRenderer::Rust {
+                self.figwin.remove_render_request(number);
+                return;
+            }
+            self.figwin.checkpoint();
+            self.figwin.select_renderer(number, FigureRenderer::Rust);
+            self.info(&format!("Figure {number}: renderizador interno Rust selecionado."));
+        }
+    }
+
+    /// A janela inteira: abas, ribbon, abas das figuras e a figura.
+    pub(super) fn figure_ui(&mut self, ui: &mut egui::Ui) {
+        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+        self.figure_tabs_bar(ui);
+        if self.figwin.show_ribbon {
+            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 94.0), Sense::hover());
+            ui.painter().rect_filled(rect, 0.0, FIG_RIBBON);
+            ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8)));
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(4.0, 2.0))).layout(Layout::left_to_right(Align::Min)));
+            child.spacing_mut().item_spacing = vec2(2.0, 2.0);
+            match self.figwin.tab {
+                FigTab::Figure => self.fig_ribbon_figure(&mut child),
+                FigTab::Format => self.fig_ribbon_format(&mut child),
+                FigTab::Tools => self.fig_ribbon_tools(&mut child),
+                FigTab::Layout => self.fig_ribbon_layout(&mut child),
+            }
+            // botão para recolher o ribbon (canto inferior direito)
+            let tr = Rect::from_center_size(pos2(rect.right() - 14.0, rect.bottom() - 12.0), vec2(14.0, 12.0));
+            let r = ui.interact(tr, ui.id().with("fig_ribbon_collapse"), Sense::click());
+            let c = Color32::from_gray(0x55);
+            ui.painter().line_segment([tr.left_top() + vec2(2.0, 1.0), tr.right_top() + vec2(-2.0, 1.0)], Stroke::new(1.2_f32, c));
+            ui.painter().add(egui::Shape::convex_polygon(vec![tr.center() + vec2(-4.0, 4.0), tr.center() + vec2(4.0, 4.0), tr.center() + vec2(0.0, -1.0)], c, Stroke::NONE));
+            if r.on_hover_text("Collapse Toolstrip").clicked() {
+                self.figwin.show_ribbon = false;
+            }
+        }
+        self.figure_doc_tabs(ui);
+        if let Some((number, renderer, failure)) = self.figwin.fig().filter(|fig| !fig.external).map(|fig| {
+            let failure = match &fig.render_state {
+                crate::figure::FigureRenderState::Failed { message, install_package, .. } => {
+                    Some((message.clone(), install_package.clone()))
+                }
+                _ => None,
+            };
+            (fig.number, fig.renderer, failure)
+        }) {
+            let kernel_option = self.kernel_figure_renderer();
+            let selected_text = if renderer == FigureRenderer::Rust {
+                "Rust (interno)".to_string()
+            } else {
+                format!("Kernel ({})", renderer.label())
+            };
+            ui.horizontal(|ui| {
+                ui.add_space(8.0);
+                ui.label(RichText::new("Renderizador:").small().color(MUTED));
+                egui::ComboBox::from_id_salt(("figure_renderer", number))
+                    .width(210.0)
+                    .selected_text(selected_text)
+                    .show_ui(ui, |ui| {
+                        if ui.selectable_label(renderer == FigureRenderer::Rust, "Rust (interno)").clicked() {
+                            self.select_figure_renderer(false);
+                        }
+                        if let Some((_, _, kernel_renderer)) = kernel_option {
+                            if ui.selectable_label(renderer == kernel_renderer, format!("Kernel ({})", kernel_renderer.label())).clicked() {
+                                self.select_figure_renderer(true);
+                            }
+                        } else {
+                            ui.add_enabled(false, egui::Button::new("Kernel (indisponível)"));
+                        }
+                    });
+                if renderer != FigureRenderer::WGLMakie {
+                    let julia = kernel_option.as_ref().is_some_and(|(_, lang, _)| *lang == crate::lang::Lang::Julia);
+                    if ui
+                        .add_enabled(julia, egui::Button::new("Interativo (Plotly)"))
+                        .on_hover_text("Abre uma visualização interativa opcional. Requer Plots.jl no kernel Julia e internet para carregar o Plotly.js.")
+                        .clicked()
+                    {
+                        self.request_interactive(number);
+                    }
+                }
+            });
+            if let Some((message, install_package)) = failure {
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(Color32::from_rgb(0xb0, 0x33, 0x33), format!("Falha no renderer: {message}"));
+                    if ui.small_button("Usar Rust").clicked() {
+                        self.select_figure_renderer(false);
+                    }
+                });
+                if let Some(package) = install_package {
+                    let target = self.figure_render_targets.get(&number).cloned();
+                    let kernel_ready = target.as_ref().is_some_and(|(kernel, lang)| {
+                        renderer.code_lang() == Some(*lang)
+                            && self.status(kernel) == KStatus::Idle
+                            && !self.busy(kernel)
+                    });
+                    let installing = self.figure_package_runs.values().any(|request| request.figure_number == number)
+                        || self.figure_package_pending.as_ref().is_some_and(|request| request.figure_number == number);
+                    ui.horizontal(|ui| {
+                        if installing {
+                            ui.spinner();
+                            ui.label(format!("Instalando {package}…"));
+                        } else if ui.add_enabled(kernel_ready, egui::Button::new(format!("Instalar {package}"))).clicked() {
+                            if let Some((kernel, _)) = target {
+                                self.figure_package_pending = Some(FigurePackageInstall {
+                                    figure_number: number,
+                                    kernel,
+                                    package: package.clone(),
+                                    renderer,
+                                });
+                            }
+                        }
+                        if !kernel_ready && !installing {
+                            ui.label("Inicie e aguarde o kernel para instalar.");
+                        }
+                    });
+                }
+            }
+        }
+        let rest = ui.available_rect_before_wrap();
+        ui.allocate_rect(rest, Sense::hover());
+        let (canvas, code_rect) = if self.figwin.show_code && !self.figwin.figs.is_empty() {
+            let w = (rest.width() * 0.36).clamp(220.0, 380.0);
+            (Rect::from_min_max(rest.min, pos2(rest.right() - w, rest.bottom())), Some(Rect::from_min_max(pos2(rest.right() - w, rest.top()), rest.max)))
+        } else {
+            (rest, None)
+        };
+        if self.figwin.tiled && self.figwin.figs.len() > 1 {
+            self.figure_tiles(ui, canvas);
+        } else {
+            self.figure_canvas(ui, canvas);
+        }
+        if let Some(r) = code_rect {
+            self.code_panel(ui, r);
+        }
+        self.figure_capture(ui, canvas);
+    }
+
+    fn figure_tabs_bar(&mut self, ui: &mut egui::Ui) {
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::hover());
+        let p = ui.painter().clone();
+        p.rect_filled(bar, 0.0, FIG_HEADER);
+        let tabs = [(FigTab::Figure, "FIGURE"), (FigTab::Format, "FORMAT"), (FigTab::Tools, "TOOLS"), (FigTab::Layout, "LAYOUT")];
+        let tw = 105.0;
+        p.rect_filled(Rect::from_min_size(bar.min, vec2(tw * 4.0, bar.height())), 0.0, FIG_TABS);
+        for (i, (t, label)) in tabs.iter().enumerate() {
+            let r = Rect::from_min_size(pos2(bar.left() + tw * i as f32, bar.top()), vec2(tw, bar.height()));
+            let resp = ui.interact(r, ui.id().with(("figtab", i)), Sense::click());
+            let active = self.figwin.tab == *t && self.figwin.show_ribbon;
+            if active {
+                p.rect_filled(r.with_min_y(r.top() + 3.0).shrink2(vec2(1.0, 0.0)), egui::CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, FIG_RIBBON);
+            } else if resp.hovered() {
+                p.rect_filled(r, 0.0, Color32::from_rgb(0x2b, 0x80, 0xd4));
+            }
+            p.text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, *label, FontId::proportional(11.5), if active { TEXT } else { Color32::WHITE });
+            if resp.clicked() {
+                self.figwin.tab = *t;
+                self.figwin.show_ribbon = true;
+                self.figwin.color_popup = None;
+            }
+        }
+        // ícones à direita: salvar, desfazer, refazer, ajuda, recolher
+        let mut x = bar.right() - 12.0;
+        let mut icon = |key: &str, tip: &str, enabled: bool, draw: &dyn Fn(&Painter, Rect, Color32)| -> bool {
+            let r = Rect::from_center_size(pos2(x - 9.0, bar.center().y), vec2(20.0, 20.0));
+            x -= 26.0;
+            let resp = ui.interact(r, ui.id().with(("figicon", key)), if enabled { Sense::click() } else { Sense::hover() });
+            if resp.hovered() && enabled {
+                p.rect_filled(r, 3.0, Color32::from_rgb(0x1d, 0x5c, 0x95));
+            }
+            let c = if enabled { Color32::from_rgb(0xd8, 0xe4, 0xf0) } else { Color32::from_rgb(0x5d, 0x7a, 0x99) };
+            draw(&p, r.shrink(3.0), c);
+            resp.on_hover_text(tip).clicked()
+        };
+        let collapse = icon("collapse", if self.figwin.show_ribbon { "Recolher o ribbon" } else { "Mostrar o ribbon" }, true, &|p, r, c| {
+            p.circle_filled(r.center(), 6.0, Color32::from_rgb(0x5d, 0x7a, 0x99));
+            widgets::caret(p, r.center(), c);
+        });
+        let help = icon("help", "Ajuda", true, &|p, r, c| {
+            p.circle_filled(r.center(), 7.0, Color32::WHITE);
+            p.text(r.center(), Align2::CENTER_CENTER, "?", FontId::proportional(11.0), FIG_HEADER);
+            let _ = c;
+        });
+        let can_redo = !self.figwin.redo.is_empty();
+        let can_undo = !self.figwin.undo.is_empty();
+        let redo = icon("redo", "Refazer", can_redo, &|p, r, c| {
+            let g = if c == Color32::from_rgb(0x5d, 0x7a, 0x99) { c } else { Color32::from_rgb(0x8e, 0xd0, 0x8e) };
+            p.line(vec![r.left_bottom() + vec2(2.0, -3.0), r.left_center() + vec2(3.0, 0.0), r.center() + vec2(1.0, -3.0), r.right_center() + vec2(-2.0, -3.0)], Stroke::new(1.6_f32, g));
+            p.add(egui::Shape::convex_polygon(vec![r.right_center() + vec2(0.0, -3.0), r.right_center() + vec2(-6.0, -7.0), r.right_center() + vec2(-5.0, 1.0)], g, Stroke::NONE));
+        });
+        let undo = icon("undo", "Desfazer", can_undo, &|p, r, c| {
+            let g = if c == Color32::from_rgb(0x5d, 0x7a, 0x99) { c } else { Color32::from_rgb(0xf0, 0xe0, 0x8a) };
+            p.line(vec![r.right_bottom() + vec2(-2.0, -3.0), r.right_center() + vec2(-3.0, 0.0), r.center() + vec2(-1.0, -3.0), r.left_center() + vec2(2.0, -3.0)], Stroke::new(1.6_f32, g));
+            p.add(egui::Shape::convex_polygon(vec![r.left_center() + vec2(0.0, -3.0), r.left_center() + vec2(5.0, 1.0), r.left_center() + vec2(6.0, -7.0)], g, Stroke::NONE));
+        });
+        let has = !self.figwin.figs.is_empty();
+        let save = icon("save", "Save As FIG", has, &|p, r, c| icons::paint(p, r, Icon::Save, c));
+        if collapse {
+            self.figwin.show_ribbon = !self.figwin.show_ribbon;
+        }
+        if help {
+            self.figwin.props_open = false;
+            self.toast("Figures: escolha um tipo no PLOTS; FIGURE põe título/rótulos/legenda, FORMAT muda cores e linhas (ligue 'Select & plot edit' e clique na figura), TOOLS tem Basic Fitting e Data Statistics.".into());
+        }
+        if undo {
+            self.figwin.undo_step(true);
+        }
+        if redo {
+            self.figwin.undo_step(false);
+        }
+        if save {
+            self.fig_save_fig();
+        }
+        ui.input(|i| {
+            if i.modifiers.command && i.key_pressed(Key::Z) {
+                Some(!i.modifiers.shift)
+            } else if i.modifiers.command && i.key_pressed(Key::Y) {
+                Some(false)
+            } else {
+                None
+            }
+        })
+        .map(|back| self.figwin.undo_step(back));
+    }
+
+    fn fig_ribbon_figure(&mut self, ui: &mut egui::Ui) {
+        let has = !self.figwin.figs.is_empty();
+        let editable = self.figwin.fig().is_some_and(|fig| fig.editable());
+        let mut save_resp = None;
+        widgets::ribbon_group(ui, "File", |ui| {
+            let r = fig_button(ui, "Save As", has, self.figwin.save_menu, |p, r, on| ic_save(p, r, on));
+            widgets::caret(ui.painter(), pos2(r.rect.center().x, r.rect.bottom() - 6.0), if has { TEXT } else { DISABLED });
+            if r.clicked() {
+                self.figwin.save_menu = !self.figwin.save_menu;
+            }
+            save_resp = Some(r);
+            widgets::stack(ui, |ui| {
+                if small_fig_button(ui, "Copy Figure", has, ic_copy).on_hover_text("Copia a imagem da figura para a área de transferência").clicked() {
+                    self.figwin.capture = Some(Capture::Clipboard);
+                }
+                if small_fig_button(ui, "Print", has, ic_print).on_hover_text("Gera um PDF e abre-o no visualizador do sistema para imprimir").clicked() {
+                    self.figwin.capture = Some(Capture::Print);
+                }
+                let checked = self.figwin.show_code;
+                if small_fig_button(ui, "Show Code", editable, |p, r, on| ic_check(p, r, on, checked)).on_hover_text("Mostra o código que refaz esta figura no kernel").clicked() {
+                    self.figwin.show_code = !self.figwin.show_code;
+                }
+            });
+        });
+        if self.figwin.save_menu {
+            if let Some(r) = save_resp {
+                let mut close = false;
+                let area = egui::Area::new(ui.id().with("fig_save_menu")).order(egui::Order::Foreground).fixed_pos(r.rect.left_bottom()).show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).inner_margin(2).show(ui, |ui| {
+                        ui.set_width(150.0);
+                        let items = [("Save As FIG", 0), ("Export to PNG", 1), ("Export to PDF", 2), ("Export to...", 3), ("Export to SVG", 4)];
+                        let has_svg = self.figwin.fig().and_then(Fig::current_render).is_some_and(|render| render.svg.is_some());
+                        // uma imagem do código não tem dados para guardar num .fig
+                        let image_only = self.figwin.fig().is_some_and(|fig| fig.external);
+                        for (label, k) in items {
+                            if k == 4 && !has_svg {
+                                continue;
+                            }
+                            if widgets::menu_item(ui, label, "", false, !(k == 0 && image_only), None).clicked() {
+                                close = true;
+                                match k {
+                                    0 => self.fig_save_fig(),
+                                    1 => self.fig_export_dialog(Some("png")),
+                                    2 => self.fig_export_dialog(Some("pdf")),
+                                    4 => self.fig_export_dialog(Some("svg")),
+                                    _ => self.fig_export_dialog(None),
+                                }
+                            }
+                            if k == 0 || k == 2 {
+                                ui.separator();
+                            }
+                        }
+                    });
+                });
+                let clicked_out = ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !r.hovered();
+                if close || clicked_out {
+                    self.figwin.save_menu = false;
+                }
+            }
+        }
+
+        // galeria LABELS AND ANNOTATIONS
+        let mut more_resp = None;
+        widgets::ribbon_group(ui, "Labels and Annotations", |ui| {
+            let (frame_rect, _) = ui.allocate_exact_size(vec2(8.0 * 68.0 + 24.0, 70.0), Sense::hover());
+            ui.painter().rect(frame_rect, 3.0, Color32::WHITE, Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8)), StrokeKind::Inside);
+            let three_d = self.figwin.fig().is_some_and(|f| f.kind.is_3d());
+            for (i, a) in Annot::main_for(three_d).iter().enumerate() {
+                let r = Rect::from_min_size(pos2(frame_rect.left() + 4.0 + 68.0 * i as f32, frame_rect.top() + 2.0), vec2(66.0, 64.0));
+                self.annot_button(ui, r, *a, editable);
+            }
+            let ar = Rect::from_min_max(pos2(frame_rect.right() - 20.0, frame_rect.top()), frame_rect.max);
+            let resp = ui.interact(ar, ui.id().with("annot_more"), Sense::click());
+            if resp.hovered() {
+                ui.painter().rect_filled(ar.shrink(1.0), 2.0, HOVER);
+            }
+            ui.painter().line_segment([ar.left_top(), ar.left_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xdd, 0xdd, 0xdd)));
+            widgets::caret(ui.painter(), ar.center(), TEXT);
+            if resp.on_hover_text("Mais anotações").clicked() {
+                self.figwin.more_annots = !self.figwin.more_annots;
+            }
+            more_resp = Some(ar);
+        });
+        if self.figwin.more_annots {
+            if let Some(ar) = more_resp {
+                let area = egui::Area::new(ui.id().with("annot_more_menu")).order(egui::Order::Foreground).fixed_pos(ar.left_bottom() + vec2(-(Annot::more_for(self.figwin.fig().is_some_and(|f| f.kind.is_3d())).len() as f32) * 68.0, 2.0)).show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for a in Annot::more_for(self.figwin.fig().is_some_and(|f| f.kind.is_3d())) {
+                                let (r, _) = ui.allocate_exact_size(vec2(66.0, 64.0), Sense::hover());
+                                self.annot_button(ui, r, a, editable);
+                            }
+                        });
+                    });
+                });
+                if ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !ui.rect_contains_pointer(ar) {
+                    self.figwin.more_annots = false;
+                }
+            }
+        }
+    }
+
+    fn annot_active(&self, a: Annot) -> bool {
+        let Some(f) = self.figwin.fig() else { return false };
+        match a {
+            Annot::Legend => f.legend,
+            Annot::Colorbar => f.colorbar,
+            Annot::Grid => f.xgrid && f.ygrid && (!f.kind.is_3d() || f.zgrid),
+            Annot::XGrid => f.xgrid,
+            Annot::YGrid => f.ygrid,
+            Annot::ZGrid => f.zgrid,
+            Annot::MinorGrid => f.minor_grid,
+            Annot::Box => f.box_on,
+            _ => self.figwin.editing.as_ref().is_some_and(|(e, ..)| *e == a),
+        }
+    }
+
+    fn annot_button(&mut self, ui: &mut egui::Ui, r: Rect, a: Annot, has: bool) {
+        let has = has && self.figwin.fig().is_some_and(|fig| {
+            !fig.renderer.is_makie() || figure::cairo_supports_annotation(fig.kind, a)
+        });
+        let resp = ui.interact(r, ui.id().with(("annot", a.label())), if has { Sense::click() } else { Sense::hover() });
+        let active = has && self.annot_active(a);
+        let p = ui.painter();
+        if active {
+            p.rect(r, 3.0, Color32::from_rgb(0xdb, 0xe8, 0xf6), Stroke::new(1.0_f32, Color32::from_rgb(0x9c, 0xbf, 0xe3)), StrokeKind::Inside);
+        } else if has && resp.hovered() {
+            p.rect(r, 3.0, Color32::from_rgb(0xec, 0xec, 0xec), Stroke::new(1.0_f32, Color32::from_rgb(0xcf, 0xcf, 0xcf)), StrokeKind::Inside);
+        }
+        figure::paint_annot(p, Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), vec2(36.0, 30.0)), a, has);
+        p.text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, a.label(), FontId::proportional(11.5), if has { TEXT } else { DISABLED });
+        if resp.clicked() {
+            self.annot_click(a);
+        }
+    }
+
+    fn annot_click(&mut self, a: Annot) {
+        let Some(f) = self.figwin.fig().cloned() else { return };
+        match a {
+            Annot::Title | Annot::Subtitle | Annot::XLabel | Annot::YLabel | Annot::ZLabel => {
+                let cur = match a {
+                    Annot::Title => &f.title,
+                    Annot::Subtitle => &f.subtitle,
+                    Annot::XLabel => &f.xlabel,
+                    Annot::ZLabel => &f.zlabel,
+                    _ => &f.ylabel,
+                };
+                self.figwin.editing = Some((a, cur.clone(), true));
+            }
+            _ => {
+                self.figwin.checkpoint();
+                if let Some(f) = self.figwin.fig_mut() {
+                    match a {
+                        Annot::Legend => f.legend = !f.legend,
+                        Annot::Colorbar => f.colorbar = !f.colorbar,
+                        Annot::Grid => {
+                            let three_d = f.kind.is_3d();
+                            let on = !(f.xgrid && f.ygrid && (!three_d || f.zgrid));
+                            f.xgrid = on;
+                            f.ygrid = on;
+                            if three_d {
+                                f.zgrid = on;
+                            }
+                        }
+                        Annot::ZGrid => f.zgrid = !f.zgrid,
+                        Annot::XGrid => f.xgrid = !f.xgrid,
+                        Annot::YGrid => f.ygrid = !f.ygrid,
+                        Annot::MinorGrid => f.minor_grid = !f.minor_grid,
+                        Annot::Box => f.box_on = !f.box_on,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+
+    fn fig_ribbon_format(&mut self, ui: &mut egui::Ui) {
+        let has = self.figwin.fig().is_some_and(|fig| fig.editable());
+        let pick = self.figwin.pick;
+        widgets::ribbon_group(ui, "Enable", |ui| {
+            let on = self.figwin.plot_edit;
+            if fig_button(ui, "Select &\nplot edit", has, on, |p, r, e| ic_cursor(p, r, e)).on_hover_text("Clique na figura para escolher os eixos, o título ou uma linha e mudar o seu formato").clicked() {
+                self.figwin.plot_edit = !on;
+                if on {
+                    self.figwin.pick = None;
+                } else if self.figwin.pick.is_none() {
+                    self.figwin.pick = Some(Pick::Axes);
+                }
+            }
+        });
+        let text_on = has && matches!(pick, Some(Pick::Axes | Pick::Title));
+        widgets::ribbon_group(ui, "Text", |ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 6.0);
+                ui.add_space(6.0);
+                ui.add_enabled_ui(text_on, |ui| {
+                    ui.horizontal(|ui| {
+                        let mut name = self.figwin.fig().map(|f| f.font_name.clone()).unwrap_or_else(|| "Helvetica".into());
+                        let before = name.clone();
+                        egui::ComboBox::from_id_salt("fig_font").width(82.0).selected_text(&name).show_ui(ui, |ui| {
+                            for n in ["Helvetica", "Arial", "Times", "Courier"] {
+                                ui.selectable_value(&mut name, n.to_string(), n);
+                            }
+                        });
+                        let mut size = self.figwin.fig().map(|f| f.font_size).unwrap_or(10.0);
+                        let size0 = size;
+                        ui.add(egui::DragValue::new(&mut size).range(6.0..=28.0).speed(0.2).max_decimals(0));
+                        let grow = ui.small_button("A+").on_hover_text("Aumentar a letra").clicked();
+                        let shrink = ui.small_button("A-").on_hover_text("Diminuir a letra").clicked();
+                        if grow {
+                            size += 1.0;
+                        }
+                        if shrink {
+                            size -= 1.0;
+                        }
+                        if name != before || size != size0 {
+                            self.figwin.checkpoint();
+                            if let Some(f) = self.figwin.fig_mut() {
+                                f.font_name = name;
+                                f.font_size = size.clamp(6.0, 28.0);
+                            }
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        let (bold, italic, align) = self.figwin.fig().map(|f| (f.title_bold, f.title_italic, f.title_align)).unwrap_or((true, false, TextAlign::Center));
+                        let b = ui.selectable_label(bold, RichText::new(" B ").strong()).on_hover_text("Negrito (título)");
+                        let i = ui.selectable_label(italic, RichText::new(" I ").italics()).on_hover_text("Itálico (título)");
+                        let mut new_align = align;
+                        for al in [TextAlign::Left, TextAlign::Center, TextAlign::Right] {
+                            if align_button(ui, al, align == al).on_hover_text("Alinhamento do título").clicked() {
+                                new_align = al;
+                            }
+                        }
+                        if b.clicked() || i.clicked() || new_align != align {
+                            self.figwin.checkpoint();
+                            if let Some(f) = self.figwin.fig_mut() {
+                                if b.clicked() {
+                                    f.title_bold = !bold;
+                                }
+                                if i.clicked() {
+                                    f.title_italic = !italic;
+                                }
+                                f.title_align = new_align;
+                            }
+                        }
+                    });
+                });
+            });
+        });
+        let color_on = has && pick.is_some();
+        widgets::ribbon_group(ui, "Color", |ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+                ui.add_space(6.0);
+                let (fill, edge) = match (self.figwin.fig(), pick) {
+                    (Some(f), Some(Pick::Line(i))) => (f.axes_color, f.lines.get(i).map(|l| l.color).unwrap_or(f.edge_color)),
+                    (Some(f), _) => (f.axes_color, f.edge_color),
+                    _ => (Color32::WHITE, Color32::BLACK),
+                };
+                for (target, label, col) in [(ColorTarget::Fill, "Fill Color", fill), (ColorTarget::Edge, "Edge Color", edge)] {
+                    let enabled = color_on && !(target == ColorTarget::Fill && matches!(pick, Some(Pick::Line(_) | Pick::Title)));
+                    let open = self.figwin.color_popup == Some(target);
+                    let (r, resp) = ui.allocate_exact_size(vec2(108.0, 24.0), if enabled { Sense::click() } else { Sense::hover() });
+                    let p = ui.painter();
+                    if open || (enabled && resp.hovered()) {
+                        p.rect(r, 2.0, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(1.0_f32, Color32::from_rgb(0xb8, 0xb8, 0xb8)), StrokeKind::Inside);
+                    }
+                    let sw = Rect::from_min_size(pos2(r.left() + 4.0, r.bottom() - 7.0), vec2(14.0, 4.0));
+                    p.rect_filled(sw, 0.0, if enabled { col } else { Color32::from_rgb(0xf0, 0xa0, 0xa0) });
+                    let pr = Rect::from_min_size(pos2(r.left() + 5.0, r.top() + 4.0), vec2(12.0, 9.0));
+                    p.rect_stroke(pr, 1.0, Stroke::new(1.0_f32, ink(enabled)), StrokeKind::Inside);
+                    p.text(pos2(r.left() + 24.0, r.center().y), Align2::LEFT_CENTER, label, FontId::proportional(11.5), if enabled { TEXT } else { DISABLED });
+                    widgets::caret(p, pos2(r.right() - 9.0, r.center().y), if enabled { TEXT } else { DISABLED });
+                    if resp.clicked() {
+                        self.figwin.color_popup = if open { None } else { Some(target) };
+                    }
+                    if open {
+                        self.color_popup(ui, r, target);
+                    }
+                }
+            });
+        });
+        let line_on = has && pick.is_some() && pick != Some(Pick::Title);
+        widgets::ribbon_group(ui, "Line", |ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+                ui.add_space(4.0);
+                ui.add_enabled_ui(line_on, |ui| {
+                    let (mut width, mut dash, mut mark, is_line) = match (self.figwin.fig(), pick) {
+                        (Some(f), Some(Pick::Line(i))) => f.lines.get(i).map(|l| (l.width, l.dash, l.marker, true)).unwrap_or((0.5, Dash::Solid, Marker::None, true)),
+                        (Some(f), _) => (f.axes_width, Dash::Solid, Marker::None, false),
+                        _ => (0.5, Dash::Solid, Marker::None, false),
+                    };
+                    let (w0, d0, m0) = (width, dash, mark);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("≡").size(16.0).color(MUTED));
+                        ui.add(egui::DragValue::new(&mut width).range(0.1..=10.0).speed(0.05).max_decimals(1)).on_hover_text("Line width");
+                    });
+                    ui.add_enabled_ui(is_line, |ui| {
+                        egui::ComboBox::from_id_salt("fig_dash").width(96.0).selected_text(format!("Style  {}", dash.spec())).show_ui(ui, |ui| {
+                            for d in Dash::ALL {
+                                ui.selectable_value(&mut dash, d, d.label());
+                            }
+                        });
+                        egui::ComboBox::from_id_salt("fig_marker").width(96.0).selected_text(format!("Marker  {}", if mark == Marker::None { "none" } else { mark.spec() })).show_ui(ui, |ui| {
+                            for m in Marker::ALL {
+                                ui.selectable_value(&mut mark, m, m.label());
+                            }
+                        });
+                    });
+                    if width != w0 || dash != d0 || mark != m0 {
+                        self.figwin.checkpoint();
+                        if let Some(f) = self.figwin.fig_mut() {
+                            match pick {
+                                Some(Pick::Line(i)) => {
+                                    if let Some(l) = f.lines.get_mut(i) {
+                                        l.width = width;
+                                        l.dash = dash;
+                                        l.marker = mark;
+                                    }
+                                }
+                                _ => f.axes_width = width,
+                            }
+                        }
+                    }
+                });
+            });
+        });
+        let mut theme_rect = None;
+        widgets::ribbon_group(ui, "Themes", |ui| {
+            let r = fig_button(ui, "Theme", has, self.figwin.theme_menu, |p, r, on| ic_sun(p, r, on));
+            widgets::caret(ui.painter(), pos2(r.rect.center().x, r.rect.bottom() - 10.0), if has { TEXT } else { DISABLED });
+            if r.clicked() {
+                self.figwin.theme_menu = !self.figwin.theme_menu;
+            }
+            theme_rect = Some(r);
+        });
+        if self.figwin.theme_menu {
+            if let Some(r) = theme_rect {
+                let mut pick_dark = None;
+                let dark = self.figwin.fig().is_some_and(|f| f.dark);
+                let area = egui::Area::new(ui.id().with("fig_theme_menu")).order(egui::Order::Foreground).fixed_pos(r.rect.left_bottom()).show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        ui.set_width(130.0);
+                        if widgets::menu_item(ui, "Light Theme", "", !dark, true, None).clicked() {
+                            pick_dark = Some(false);
+                        }
+                        if widgets::menu_item(ui, "Dark Theme", "", dark, true, None).clicked() {
+                            pick_dark = Some(true);
+                        }
+                    });
+                });
+                if let Some(d) = pick_dark {
+                    self.figwin.checkpoint();
+                    if let Some(f) = self.figwin.fig_mut() {
+                        f.dark = d;
+                    }
+                    self.figwin.theme_menu = false;
+                } else if ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !r.hovered() {
+                    self.figwin.theme_menu = false;
+                }
+            }
+        }
+        widgets::ribbon_group(ui, "Inspect", |ui| {
+            let on = has && pick.is_some();
+            if fig_button(ui, "More\nProperties", on, self.figwin.props_open, |p, r, e| ic_window(p, r, e, true)).clicked() {
+                self.figwin.props_open = !self.figwin.props_open;
+            }
+        });
+    }
+
+    fn color_popup(&mut self, ui: &mut egui::Ui, anchor: Rect, target: ColorTarget) {
+        let mut chosen = None;
+        let area = egui::Area::new(ui.id().with(("fig_color_popup", target as u8))).order(egui::Order::Foreground).fixed_pos(anchor.left_bottom() + vec2(0.0, 2.0)).show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style()).fill(Color32::WHITE).inner_margin(10).show(ui, |ui| {
+                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                ui.label(RichText::new("Standard Colors").strong().color(TEXT));
+                for row in STANDARD_COLORS.chunks(7) {
+                    ui.horizontal(|ui| {
+                        for c in row {
+                            let col = Color32::from_rgb(c[0], c[1], c[2]);
+                            let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                            ui.painter().rect_filled(r, 0.0, col);
+                            ui.painter().rect_stroke(r, 0.0, Stroke::new(if resp.hovered() { 2.0_f32 } else { 1.0 }, if resp.hovered() { Color32::from_rgb(0x40, 0x40, 0x40) } else { Color32::from_gray(0xb0) }), StrokeKind::Inside);
+                            if resp.on_hover_text(rgb01(col)).clicked() {
+                                chosen = Some(col);
+                            }
+                        }
+                    });
+                }
+                if !self.figwin.recent.is_empty() {
+                    ui.label(RichText::new("Recent Colors").strong().color(TEXT));
+                    ui.horizontal(|ui| {
+                        for col in self.figwin.recent.clone() {
+                            let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                            ui.painter().rect_filled(r, 0.0, col);
+                            ui.painter().rect_stroke(r, 0.0, Stroke::new(1.0_f32, Color32::from_gray(0xb0)), StrokeKind::Inside);
+                            if resp.on_hover_text(rgb01(col)).clicked() {
+                                chosen = Some(col);
+                            }
+                        }
+                    });
+                }
+                ui.label(RichText::new("Custom").strong().color(TEXT));
+                let mut cur = match (self.figwin.fig(), target, self.figwin.pick) {
+                    (Some(f), ColorTarget::Edge, Some(Pick::Line(i))) => f.lines.get(i).map(|l| l.color).unwrap_or(f.edge_color),
+                    (Some(f), ColorTarget::Edge, _) => f.edge_color,
+                    (Some(f), ColorTarget::Fill, _) => f.axes_color,
+                    _ => Color32::WHITE,
+                };
+                if ui.color_edit_button_srgba(&mut cur).changed() {
+                    chosen = Some(cur);
+                }
+                ui.label(RichText::new("Preview").strong().color(TEXT));
+                let (r, _) = ui.allocate_exact_size(vec2(206.0, 30.0), Sense::hover());
+                ui.painter().rect_filled(r, 0.0, cur);
+                ui.painter().rect_stroke(r, 0.0, Stroke::new(1.0_f32, Color32::from_gray(0x90)), StrokeKind::Inside);
+            });
+        });
+        if let Some(col) = chosen {
+            self.figwin.checkpoint();
+            let pick = self.figwin.pick;
+            if let Some(f) = self.figwin.fig_mut() {
+                match (target, pick) {
+                    (ColorTarget::Fill, _) => f.axes_color = col,
+                    (ColorTarget::Edge, Some(Pick::Line(i))) => {
+                        if let Some(l) = f.lines.get_mut(i) {
+                            l.color = col;
+                        }
+                    }
+                    (ColorTarget::Edge, _) => f.edge_color = col,
+                }
+            }
+            self.figwin.recent.retain(|c| *c != col);
+            self.figwin.recent.insert(0, col);
+            self.figwin.recent.truncate(7);
+        } else if ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !ui.rect_contains_pointer(anchor) {
+            self.figwin.color_popup = None;
+        }
+    }
+
+    fn fig_ribbon_tools(&mut self, ui: &mut egui::Ui) {
+        let f = self.figwin.fig();
+        let has = f.is_some();
+        let xy = f.is_some_and(|f| f.kind.xy());
+        let surf = f.is_some_and(|f| f.kind.is_3d());
+        let linked = f.is_some_and(|f| f.linked);
+        let grid = f.is_some_and(|f| f.kind.uses_grid() || f.colorbar);
+        widgets::ribbon_group(ui, "Exploration", |ui| {
+            if fig_button(ui, "Basic\nFitting", xy, self.figwin.fitting_open, ic_fitting).on_hover_text("Ajustar retas, polinómios e interpolantes aos dados").clicked() {
+                self.figwin.fitting_open = !self.figwin.fitting_open;
+            }
+            if fig_button(ui, "Data\nStatistics", has, self.figwin.stats_open, ic_stats).on_hover_text("Mínimo, máximo, média, mediana, moda, desvio e amplitude").clicked() {
+                self.figwin.stats_open = !self.figwin.stats_open;
+            }
+            if fig_button(ui, "Data\nLinking", has, linked, ic_link).on_hover_text("Atualizar a figura quando a variável muda no Workspace").clicked() {
+                self.figwin.checkpoint();
+                if let Some(f) = self.figwin.fig_mut() {
+                    f.linked = !f.linked;
+                }
+            }
+        });
+        widgets::ribbon_group(ui, "Camera", |ui| {
+            if fig_button(ui, "Camera\nTools", surf, self.figwin.camera, ic_camera).on_hover_text("Ative para arrastar e girar a superfície (surf)").clicked() {
+                self.figwin.camera = !self.figwin.camera;
+            }
+        });
+        widgets::ribbon_group(ui, "Color", |ui| {
+            if fig_button(ui, "Colormap\nEditor", has && grid, self.figwin.colormap_open, ic_colormap).clicked() {
+                self.figwin.colormap_open = !self.figwin.colormap_open;
+            }
+        });
+        widgets::ribbon_group(ui, "Export", |ui| {
+            if fig_button(ui, "Generate\nFunction", has, false, ic_arrow).on_hover_text("Escreve uma função que refaz esta figura").clicked() {
+                if let Some(f) = self.figwin.fig() {
+                    let lang = f.renderer.code_lang().unwrap_or_else(|| self.active_lang().plot_lang());
+                    self.figwin.generated = Some(figure::code(f, lang, true));
+                }
+            }
+        });
+    }
+
+    fn fig_ribbon_layout(&mut self, ui: &mut egui::Ui) {
+        let many = self.figwin.figs.len() > 1;
+        widgets::ribbon_group(ui, "Display", |ui| {
+            if fig_button(ui, "Tab All", many, many && !self.figwin.tiled, |p, r, on| ic_tiles(p, r, on, false)).clicked() {
+                self.figwin.tiled = false;
+            }
+            if fig_button(ui, "Tile All", many, many && self.figwin.tiled, |p, r, on| ic_tiles(p, r, on, true)).clicked() {
+                self.figwin.tiled = true;
+            }
+        });
+    }
+
+    fn figure_doc_tabs(&mut self, ui: &mut egui::Ui) {
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 23.0), Sense::hover());
+        let p = ui.painter().clone();
+        p.rect_filled(bar, 0.0, Color32::WHITE);
+        p.line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8)));
+        // pega (seis pontos)
+        for k in 0..3 {
+            p.circle_filled(pos2(bar.left() + 6.0, bar.top() + 7.0 + k as f32 * 4.0), 0.8, MUTED);
+        }
+        let mut x = bar.left() + 14.0;
+        let mut close = None;
+        let mut select = None;
+        for (i, f) in self.figwin.figs.iter().enumerate() {
+            let name = f.name();
+            let w = p.layout_no_wrap(name.clone(), FontId::proportional(12.0), TEXT).size().x + 30.0;
+            let r = Rect::from_min_size(pos2(x, bar.top() + 1.0), vec2(w, bar.height() - 1.0));
+            let resp = ui.interact(r, ui.id().with(("figdoc", f.number)), Sense::click());
+            let active = i == self.figwin.cur && !self.figwin.tiled;
+            if active {
+                p.rect_filled(r, 0.0, Color32::WHITE);
+                p.rect_filled(Rect::from_min_size(r.min, vec2(r.width(), 3.0)), 0.0, SEL_BLUE);
+            } else if resp.hovered() {
+                p.rect_filled(r, 0.0, HOVER);
+            }
+            p.line_segment([r.right_top(), r.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xd8, 0xd8, 0xd8)));
+            p.text(pos2(r.left() + 8.0, r.center().y + 1.0), Align2::LEFT_CENTER, &name, FontId::proportional(12.0), TEXT);
+            let cr = Rect::from_center_size(pos2(r.right() - 11.0, r.center().y + 1.0), vec2(12.0, 12.0));
+            let cresp = ui.interact(cr, ui.id().with(("figdoc_close", f.number)), Sense::click());
+            let cc = if cresp.hovered() { RED } else { Color32::from_gray(0x55) };
+            p.line_segment([cr.left_top() + vec2(3.0, 3.0), cr.right_bottom() - vec2(3.0, 3.0)], Stroke::new(1.0_f32, cc));
+            p.line_segment([cr.right_top() + vec2(-3.0, 3.0), cr.left_bottom() + vec2(3.0, -3.0)], Stroke::new(1.0_f32, cc));
+            if cresp.clicked() {
+                close = Some(i);
+            } else if resp.clicked() {
+                select = Some(i);
+            }
+            x += w;
+        }
+        // menu "⋮"
+        let mr = Rect::from_center_size(pos2(bar.right() - 14.0, bar.center().y), vec2(16.0, 18.0));
+        for k in 0..3 {
+            p.circle_filled(pos2(mr.center().x, mr.top() + 4.0 + k as f32 * 5.0), 1.2, TEXT);
+        }
+        let mresp = ui.interact(mr, ui.id().with("figdoc_menu"), Sense::click());
+        mresp.context_menu(|ui| self.fig_doc_menu(ui));
+        if mresp.clicked() {
+            self.figwin.dots_menu = !self.figwin.dots_menu;
+        }
+        if self.figwin.dots_menu {
+            let area = egui::Area::new(ui.id().with("figdoc_menu_area")).order(egui::Order::Foreground).fixed_pos(mr.left_bottom() + vec2(-150.0, 2.0)).show(ui.ctx(), |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_width(170.0);
+                    self.fig_doc_menu(ui);
+                });
+            });
+            if ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !mresp.hovered() {
+                self.figwin.dots_menu = false;
+            }
+        }
+        if let Some(i) = select {
+            self.figwin.cur = i;
+            self.figwin.pick = None;
+            self.figwin.editing = None;
+        }
+        if let Some(i) = close {
+            self.figwin.close(i);
+        }
+    }
+
+    fn fig_doc_menu(&mut self, ui: &mut egui::Ui) {
+        let has = !self.figwin.figs.is_empty();
+        if widgets::menu_item(ui, "Close Figure", "", false, has, None).clicked() {
+            let i = self.figwin.cur;
+            self.figwin.close(i);
+            self.figwin.dots_menu = false;
+        }
+        if widgets::menu_item(ui, "Close All Figures", "", false, has, None).clicked() {
+            while !self.figwin.figs.is_empty() {
+                self.figwin.close(0);
+            }
+            self.figwin.dots_menu = false;
+        }
+        ui.separator();
+        let many = self.figwin.figs.len() > 1;
+        if widgets::menu_item(ui, "Tab All", "", !self.figwin.tiled, many, None).clicked() {
+            self.figwin.tiled = false;
+            self.figwin.dots_menu = false;
+        }
+        if widgets::menu_item(ui, "Tile All", "", self.figwin.tiled, many, None).clicked() {
+            self.figwin.tiled = true;
+            self.figwin.dots_menu = false;
+        }
+    }
+
+    fn figure_tiles(&mut self, ui: &mut egui::Ui, area: Rect) {
+        let n = self.figwin.figs.len();
+        let cols = (n as f32).sqrt().ceil() as usize;
+        let rows = n.div_ceil(cols);
+        let (w, h) = (area.width() / cols as f32, area.height() / rows as f32);
+        for i in 0..n {
+            let r = Rect::from_min_size(pos2(area.left() + w * (i % cols) as f32, area.top() + h * (i / cols) as f32), vec2(w, h)).shrink(2.0);
+            let fig = self.figwin.figs[i].clone();
+            let pick = if i == self.figwin.cur { self.figwin.pick } else { None };
+            figure::paint(&fig, ui.painter(), r, pick);
+            if let Some((texture, size)) = self.figwin.render_texture_in(ui.ctx(), &fig, Some(r)) {
+                paint_rendered_image(ui.painter(), &texture, size, r);
+            }
+            ui.painter().rect_stroke(r, 0.0, Stroke::new(if i == self.figwin.cur { 2.0_f32 } else { 1.0 }, if i == self.figwin.cur { SEL_BLUE } else { BORDER }), StrokeKind::Inside);
+            ui.painter().text(r.left_top() + vec2(6.0, 4.0), Align2::LEFT_TOP, self.figwin.figs[i].name(), FontId::proportional(11.0), MUTED);
+            if ui.interact(r, ui.id().with(("tile", i)), Sense::click()).clicked() {
+                self.figwin.cur = i;
+                self.figwin.pick = None;
+            }
+        }
+    }
+
+    /// Canvas de uma figura que é só uma imagem do código do usuário: mostra a imagem ajustada à área.
+    fn external_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect, fig: &Fig) {
+        ui.painter().rect_filled(canvas, 0.0, Color32::WHITE);
+        let image_area = Rect::from_min_max(canvas.min, pos2(canvas.right(), canvas.bottom() - 22.0));
+        if let Some((texture, size)) = self.figwin.render_texture_in(ui.ctx(), fig, Some(image_area)) {
+            paint_rendered_image(ui.painter(), &texture, size, image_area);
+            ui.painter().text(
+                pos2(canvas.center().x, canvas.bottom() - 11.0),
+                Align2::CENTER_CENTER,
+                format!("Imagem gerada pelo código · {}×{} px · edite o script e rode de novo para mudá-la", size[0], size[1]),
+                FontId::proportional(11.5),
+                MUTED,
+            );
+        }
+    }
+
+    fn figure_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect) {
+        let Some(fig) = self.figwin.fig().cloned() else {
+            ui.painter().rect_filled(canvas, 0.0, Color32::from_rgb(0xf5, 0xf5, 0xf5));
+            ui.painter().text(canvas.center(), Align2::CENTER_CENTER, "Sem figuras. Escolha uma variável no Workspace e um tipo de gráfico no PLOTS.", FontId::proportional(13.0), MUTED);
+            return;
+        };
+        if self.figwin.interactive.contains_key(&fig.number) {
+            self.interactive_canvas(ui, canvas, fig.number);
+            return;
+        }
+        if !fig.editable() {
+            self.external_canvas(ui, canvas, &fig);
+            return;
+        }
+        let capturing = self.figwin.capture.is_some();
+        let pick = if capturing { None } else { self.figwin.pick };
+        let mut external_image = false;
+        let mut lay;
+        if fig.renderer == FigureRenderer::Rust {
+            lay = figure::paint(&fig, ui.painter(), canvas, pick);
+        } else {
+            lay = figure::interaction_layout(&fig, ui.painter(), canvas);
+            ui.painter().rect_filled(canvas, 0.0, fig.bg());
+            if let Some((texture, size)) = self.figwin.render_texture_in(ui.ctx(), &fig, Some(canvas)) {
+                external_image = true;
+                let image = image_rect(canvas, size);
+                paint_rendered_image(ui.painter(), &texture, size, canvas);
+                if let Some(area) = fig.last_render.as_ref().and_then(|render| render.plot_area) {
+                    lay.align_axes(plot_area_rect(image, area));
+                    lay.dots = Rect::from_center_size(pos2(lay.axes.right() - 8.0, lay.axes.top() - 12.0), vec2(22.0, 14.0));
+                }
+            } else {
+                let message = match &fig.render_state {
+                    crate::figure::FigureRenderState::Rendering { .. } => format!("Renderizando com {}…", fig.renderer.label()),
+                    crate::figure::FigureRenderState::Failed { .. } => "A renderização falhou; consulte o aviso acima.".to_owned(),
+                    _ => format!("Aguardando renderização com {}…", fig.renderer.label()),
+                };
+                let color = if fig.dark { Color32::LIGHT_GRAY } else { MUTED };
+                ui.painter().text(canvas.center(), Align2::CENTER_CENTER, message, FontId::proportional(13.0), color);
+            }
+        }
+        if external_image {
+            match pick {
+                Some(Pick::Axes) => {
+                    ui.painter().rect_stroke(lay.axes, 0.0, Stroke::new(1.5_f32, SEL_BLUE), StrokeKind::Outside);
+                }
+                Some(Pick::Title) => {
+                    ui.painter().rect_stroke(lay.title, 0.0, Stroke::new(1.5_f32, SEL_BLUE), StrokeKind::Outside);
+                }
+                Some(Pick::Line(index)) => {
+                    if let Some(points) = lay.lines.get(index) {
+                        for point in points.iter().step_by((points.len() / 12).max(1)) {
+                            ui.painter().rect_filled(Rect::from_center_size(*point, vec2(5.0, 5.0)), 0.0, SEL_BLUE);
+                        }
+                    }
+                }
+                None => {}
+            }
+        }
+        let resp = ui.interact(canvas, ui.id().with(("figcanvas", fig.number)), Sense::click_and_drag());
+
+        // "..." da barra de ferramentas dos eixos
+        let hover_axes = resp.hover_pos().is_some_and(|p| lay.axes.expand(24.0).contains(p));
+        if !capturing && (hover_axes || self.figwin.dots_menu) {
+            for k in 0..3 {
+                ui.painter().circle_filled(pos2(lay.dots.center().x - 5.0 + k as f32 * 5.0, lay.dots.center().y), 1.3, Color32::from_gray(0x40));
+            }
+        }
+        let dots = ui.interact(lay.dots, ui.id().with("figdots"), Sense::click());
+        if dots.clicked() {
+            self.figwin.axes_menu = !self.figwin.axes_menu;
+        }
+        if self.figwin.axes_menu {
+            let area = egui::Area::new(ui.id().with("fig_axes_toolbar")).order(egui::Order::Foreground).fixed_pos(lay.dots.left_bottom() + vec2(-150.0, 2.0)).show(ui.ctx(), |ui| {
+                egui::Frame::popup(ui.style()).show(ui, |ui| {
+                    ui.set_width(170.0);
+                    self.axes_toolbar_menu(ui);
+                });
+            });
+            if ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !dots.hovered() {
+                self.figwin.axes_menu = false;
+            }
+        }
+
+        // editar título / rótulos
+        if let Some((what, mut text, focus)) = self.figwin.editing.clone() {
+            let r = match what {
+                Annot::Title => lay.title,
+                Annot::Subtitle => lay.subtitle,
+                Annot::XLabel => lay.xlabel,
+                _ => Rect::from_center_size(pos2(lay.axes.left() - 40.0, lay.axes.center().y), vec2(200.0, 22.0)),
+            };
+            let r = Rect::from_center_size(r.center(), vec2(r.width().max(210.0), 22.0));
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
+            let te = child.add(
+                egui::TextEdit::singleline(&mut text)
+                    .desired_width(r.width())
+                    .horizontal_align(Align::Center)
+                    .font(FontId::proportional(14.0))
+                    .text_color(TEXT)
+                    .background_color(Color32::WHITE),
+            );
+            child.painter().rect_stroke(r, 0.0, Stroke::new(1.0_f32, SEL_BLUE), StrokeKind::Outside);
+            if focus {
+                te.request_focus();
+            }
+            let enter = ui.input(|i| i.key_pressed(Key::Enter));
+            let esc = ui.input(|i| i.key_pressed(Key::Escape));
+            if esc {
+                self.figwin.editing = None;
+            } else if (te.lost_focus() && !focus) || enter {
+                self.figwin.checkpoint();
+                if let Some(f) = self.figwin.fig_mut() {
+                    match what {
+                        Annot::Title => f.title = text,
+                        Annot::Subtitle => f.subtitle = text,
+                        Annot::XLabel => f.xlabel = text,
+                        Annot::ZLabel => f.zlabel = text,
+                        _ => f.ylabel = text,
+                    }
+                }
+                self.figwin.editing = None;
+            } else {
+                self.figwin.editing = Some((what, text, false));
+            }
+        }
+
+        // cliques: escolher (plot edit), editar com duplo clique, pan/zoom/rotação
+        if let Some(pos) = resp.interact_pointer_pos() {
+            if resp.double_clicked() {
+                let what = if lay.title.contains(pos) {
+                    Some(Annot::Title)
+                } else if lay.xlabel.contains(pos) {
+                    Some(Annot::XLabel)
+                } else if lay.ylabel.contains(pos) {
+                    Some(Annot::YLabel)
+                } else {
+                    None
+                };
+                if let Some(a) = what {
+                    self.annot_click(a);
+                }
+            } else if resp.clicked() && self.figwin.editing.is_none() && !dots.hovered() {
+                if self.figwin.plot_edit {
+                    self.figwin.pick = if lay.title.contains(pos) && !fig.title.is_empty() {
+                        Some(Pick::Title)
+                    } else if let Some(i) = lay.line_at(pos) {
+                        Some(Pick::Line(i))
+                    } else if lay.axes.contains(pos) {
+                        Some(Pick::Axes)
+                    } else {
+                        None
+                    };
+                    self.figwin.color_popup = None;
+                }
+            }
+        }
+        if resp.drag_started() {
+            self.figwin.drag_last = resp.interact_pointer_pos();
+            if !self.figwin.plot_edit && (!fig.kind.is_3d() || self.figwin.camera) {
+                self.figwin.checkpoint();
+            }
+        }
+        if resp.dragged() && !self.figwin.plot_edit {
+            if let (Some(last), Some(now)) = (self.figwin.drag_last, resp.interact_pointer_pos()) {
+                if fig.kind.is_3d() && self.figwin.camera {
+                    if let Some(f) = self.figwin.fig_mut() {
+                        f.az -= (now.x - last.x) * 0.5;
+                        f.el = (f.el + (now.y - last.y) * 0.5).clamp(-90.0, 90.0);
+                    }
+                } else if !fig.kind.is_3d() {
+                    if let (Some(a), Some(b)) = (lay.to_data(last), lay.to_data(now)) {
+                        let ([x0, x1, y0, y1], lx, ly) = fig.limits();
+                        if !lx && !ly {
+                            let (dx, dy) = (a.0 - b.0, a.1 - b.1);
+                            if let Some(f) = self.figwin.fig_mut() {
+                                f.view = Some([x0 + dx, x1 + dx, y0 + dy, y1 + dy]);
+                            }
+                        }
+                    }
+                }
+                self.figwin.drag_last = Some(now);
+            }
+        }
+        if resp.drag_stopped() {
+            self.figwin.drag_last = None;
+        }
+        if resp.hovered() && lay.map.is_some() {
+            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
+            if scroll.abs() > 0.5 && !fig.limits().1 && !fig.limits().2 {
+                if let (Some(p), Some(f)) = (resp.hover_pos(), self.figwin.fig_mut()) {
+                    if let Some((cx, cy)) = lay.to_data(p) {
+                        let ([x0, x1, y0, y1], _, _) = f.limits();
+                        let k = (1.0 - scroll as f64 * 0.002).clamp(0.5, 2.0);
+                        f.view = Some([cx - (cx - x0) * k, cx + (x1 - cx) * k, cy - (cy - y0) * k, cy + (y1 - cy) * k]);
+                    }
+                }
+            }
+            // dica de dados (datatip) ao passar sobre um ponto
+            if let Some(p) = resp.hover_pos() {
+                let mut best: Option<(f32, usize, usize)> = None;
+                for (si, pts) in lay.lines.iter().enumerate() {
+                    for (k, q) in pts.iter().enumerate() {
+                        let d = q.distance(p);
+                        if d < 7.0 && best.is_none_or(|b| d < b.0) {
+                            best = Some((d, si, k));
+                        }
+                    }
+                }
+                if let Some((_, si, k)) = best {
+                    let point = lay.lines[si][k];
+                    let values = if fig.kind.xy() || fig.kind == FigKind::Histogram {
+                        lay.to_data(point)
+                    } else {
+                        let (xs, ys) = fig.xy(si);
+                        xs.get(k).zip(ys.get(k)).map(|(x, y)| (*x, *y))
+                    };
+                    if let Some((x, y)) = values {
+                        ui.painter().circle(point, 4.0, Color32::from_rgba_unmultiplied(255, 255, 255, 200), Stroke::new(1.5_f32, Color32::BLACK));
+                        let text = format!("X {}\nY {}", figure::fmt_g(x, 5), figure::fmt_g(y, 5));
+                        let g = ui.painter().layout_no_wrap(text, FontId::proportional(12.0), Color32::BLACK);
+                        let tr = Rect::from_min_size(point + vec2(8.0, -g.size().y - 12.0), g.size() + vec2(10.0, 6.0));
+                        ui.painter().rect(tr, 0.0, Color32::from_rgb(0xff, 0xff, 0xe8), Stroke::new(1.0_f32, Color32::from_gray(0x60)), StrokeKind::Inside);
+                        ui.painter().galley(tr.min + vec2(5.0, 3.0), g, Color32::BLACK);
+                    }
+                }
+            }
+        }
+        if ui.input(|i| i.key_pressed(Key::Delete)) && self.figwin.plot_edit && self.figwin.editing.is_none() {
+            if let Some(Pick::Title) = self.figwin.pick {
+                self.figwin.checkpoint();
+                if let Some(f) = self.figwin.fig_mut() {
+                    f.title.clear();
+                }
+                self.figwin.pick = Some(Pick::Axes);
+            }
+        }
+        self.figwin.layout = lay;
+    }
+
+    fn axes_toolbar_menu(&mut self, ui: &mut egui::Ui) {
+        let has_axes = self.figwin.fig().is_some_and(|f| !(f.kind.is_pie() || f.kind.is_3d() || f.kind.is_polar()));
+        if widgets::menu_item(ui, "Zoom In", "", false, has_axes, None).clicked() {
+            self.figwin.checkpoint();
+            if let Some(f) = self.figwin.fig_mut() {
+                f.zoom(0.5);
+            }
+            self.figwin.axes_menu = false;
+        }
+        if widgets::menu_item(ui, "Zoom Out", "", false, has_axes, None).clicked() {
+            self.figwin.checkpoint();
+            if let Some(f) = self.figwin.fig_mut() {
+                f.zoom(2.0);
+            }
+            self.figwin.axes_menu = false;
+        }
+        if widgets::menu_item(ui, "Restore View", "", false, true, None).clicked() {
+            self.figwin.checkpoint();
+            if let Some(f) = self.figwin.fig_mut() {
+                f.view = None;
+                f.az = -37.5;
+                f.el = 30.0;
+            }
+            self.figwin.axes_menu = false;
+        }
+        ui.separator();
+        if widgets::menu_item(ui, "Export to PNG…", "", false, true, None).clicked() {
+            self.fig_export_dialog(Some("png"));
+            self.figwin.axes_menu = false;
+        }
+        if widgets::menu_item(ui, "Copy as Image", "", false, true, None).clicked() {
+            self.figwin.capture = Some(Capture::Clipboard);
+            self.figwin.axes_menu = false;
+        }
+    }
+
+    fn code_panel(&mut self, ui: &mut egui::Ui, r: Rect) {
+        let Some(f) = self.figwin.fig() else { return };
+        let lang = f.renderer.code_lang().unwrap_or_else(|| self.active_lang().plot_lang());
+        let code = figure::code(f, lang, false);
+        ui.painter().rect_filled(r, 0.0, Color32::WHITE);
+        ui.painter().line_segment([r.left_top(), r.left_bottom()], Stroke::new(1.0_f32, BORDER));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(8.0)));
+        child.horizontal(|ui| {
+            ui.label(RichText::new("Código da figura").strong().color(TEXT));
+            if ui.small_button("Copiar").clicked() {
+                self.platform.copy_text(ui.ctx(), &code);
+            }
+            if ui.small_button("Novo script").on_hover_text("Abre o código num script novo").clicked() {
+                self.actions.push(Action::NewScriptWith(code.clone()));
+            }
+        });
+        child.add_space(4.0);
+        egui::ScrollArea::both().id_salt("fig_code").auto_shrink([false, false]).show(&mut child, |ui| {
+            ui.add(egui::Label::new(RichText::new(&code).monospace().size(11.5).color(TEXT)).wrap_mode(egui::TextWrapMode::Extend));
+        });
+    }
+
+    /// Janelas pequenas dentro da janela Figures: Colormap Editor, More Properties, Generate Function.
+    fn figure_dialogs(&mut self, ctx: &egui::Context) {
+        if self.figwin.colormap_open {
+            let mut open = true;
+            egui::Window::new("Colormap Editor").open(&mut open).resizable(false).default_width(300.0).show(ctx, |ui| {
+                let cur = self.figwin.fig().map(|f| f.colormap).unwrap_or(Colormap::Parula);
+                for cm in Colormap::ALL {
+                    ui.horizontal(|ui| {
+                        let (r, resp) = ui.allocate_exact_size(vec2(180.0, 18.0), Sense::click());
+                        for i in 0..60 {
+                            let rr = Rect::from_min_max(pos2(r.left() + r.width() * i as f32 / 60.0, r.top()), pos2(r.left() + r.width() * (i + 1) as f32 / 60.0 + 0.5, r.bottom()));
+                            ui.painter().rect_filled(rr, 0.0, cm.at(i as f64 / 59.0));
+                        }
+                        ui.painter().rect_stroke(r, 0.0, Stroke::new(if cm == cur { 2.0_f32 } else { 1.0 }, if cm == cur { SEL_BLUE } else { BORDER }), StrokeKind::Outside);
+                        let l = ui.selectable_label(cm == cur, cm.label());
+                        if resp.clicked() || l.clicked() {
+                            self.figwin.checkpoint();
+                            if let Some(f) = self.figwin.fig_mut() {
+                                f.colormap = cm;
+                            }
+                        }
+                    });
+                }
+            });
+            self.figwin.colormap_open = open;
+        }
+        if self.figwin.props_open {
+            let mut open = true;
+            egui::Window::new("Property Inspector").open(&mut open).default_width(320.0).show(ctx, |ui| self.property_inspector(ui));
+            self.figwin.props_open = open;
+        }
+        if let Some(code) = self.figwin.generated.clone() {
+            let mut open = true;
+            egui::Window::new("Generate Function").open(&mut open).default_size([520.0, 380.0]).show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if ui.button("Copiar").clicked() {
+                        self.platform.copy_text(ui.ctx(), &code);
+                    }
+                    if ui.button("Abrir como script").clicked() {
+                        self.actions.push(Action::NewScriptWith(code.clone()));
+                    }
+                });
+                egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+                    ui.add(egui::Label::new(RichText::new(&code).monospace().size(12.0)).wrap_mode(egui::TextWrapMode::Extend));
+                });
+            });
+            if !open {
+                self.figwin.generated = None;
+            }
+        }
+        if let Some(request) = self.figure_package_pending.take() {
+            let mut keep = true;
+            egui::Modal::new(egui::Id::new("figure_package_install")).show(ctx, |ui| {
+                ui.heading(format!("Instalar {}?", request.package));
+                ui.label(self.display_name(&request.kernel));
+                ui.label("Isso altera o ambiente associado ao kernel. Após a instalação, tentaremos renderizar esta figura novamente.");
+                ui.horizontal(|ui| {
+                    if ui.button("Cancelar").clicked() {
+                        keep = false;
+                    }
+                    if ui.button("Instalar e renderizar").clicked() {
+                        self.actions.push(Action::InstallFigurePackage(request.clone()));
+                        keep = false;
+                    }
+                });
+            });
+            if keep {
+                self.figure_package_pending = Some(request);
+            }
+        }
+    }
+
+    fn property_inspector(&mut self, ui: &mut egui::Ui) {
+        let pick = self.figwin.pick;
+        let Some(mut f) = self.figwin.fig().cloned() else { return };
+        let before = figure::to_json(&f);
+        let label = match pick {
+            Some(Pick::Line(i)) => format!("Line (data{})", i + 1),
+            Some(Pick::Title) => "Text (Title)".into(),
+            _ => "Axes".into(),
+        };
+        ui.label(RichText::new(label).strong());
+        ui.separator();
+        egui::Grid::new("props").num_columns(2).spacing(vec2(10.0, 6.0)).show(ui, |ui| {
+            match pick {
+                Some(Pick::Line(i)) if i < f.lines.len() => {
+                    let l = &mut f.lines[i];
+                    ui.label("Color");
+                    ui.color_edit_button_srgba(&mut l.color);
+                    ui.end_row();
+                    ui.label("LineWidth");
+                    ui.add(egui::DragValue::new(&mut l.width).range(0.1..=10.0).speed(0.05));
+                    ui.end_row();
+                    ui.label("LineStyle");
+                    egui::ComboBox::from_id_salt("pi_dash").selected_text(l.dash.spec()).show_ui(ui, |ui| {
+                        for d in Dash::ALL {
+                            ui.selectable_value(&mut l.dash, d, d.label());
+                        }
+                    });
+                    ui.end_row();
+                    ui.label("Marker");
+                    egui::ComboBox::from_id_salt("pi_marker").selected_text(if l.marker == Marker::None { "none" } else { l.marker.spec() }).show_ui(ui, |ui| {
+                        for m in Marker::ALL {
+                            ui.selectable_value(&mut l.marker, m, m.label());
+                        }
+                    });
+                    ui.end_row();
+                }
+                _ => {
+                    ui.label("Title");
+                    ui.text_edit_singleline(&mut f.title);
+                    ui.end_row();
+                    ui.label("Subtitle");
+                    ui.text_edit_singleline(&mut f.subtitle);
+                    ui.end_row();
+                    ui.label("XLabel");
+                    ui.text_edit_singleline(&mut f.xlabel);
+                    ui.end_row();
+                    ui.label("YLabel");
+                    ui.text_edit_singleline(&mut f.ylabel);
+                    ui.end_row();
+                    let ([mut x0, mut x1, mut y0, mut y1], _, _) = f.limits();
+                    let lim0 = [x0, x1, y0, y1];
+                    ui.label("XLim");
+                    ui.horizontal(|ui| {
+                        ui.add(egui::DragValue::new(&mut x0).speed(0.1));
+                        ui.add(egui::DragValue::new(&mut x1).speed(0.1));
+                    });
+                    ui.end_row();
+                    ui.label("YLim");
+                    ui.horizontal(|ui| {
+                        ui.add(egui::DragValue::new(&mut y0).speed(0.1));
+                        ui.add(egui::DragValue::new(&mut y1).speed(0.1));
+                    });
+                    ui.end_row();
+                    if [x0, x1, y0, y1] != lim0 && x1 > x0 && y1 > y0 {
+                        f.view = Some([x0, x1, y0, y1]);
+                    }
+                    ui.label("Color");
+                    ui.color_edit_button_srgba(&mut f.axes_color);
+                    ui.end_row();
+                    ui.label("XColor/YColor");
+                    ui.color_edit_button_srgba(&mut f.edge_color);
+                    ui.end_row();
+                    ui.label("FontSize");
+                    ui.add(egui::DragValue::new(&mut f.font_size).range(6.0..=28.0).speed(0.2));
+                    ui.end_row();
+                    ui.label("LineWidth");
+                    ui.add(egui::DragValue::new(&mut f.axes_width).range(0.1..=5.0).speed(0.05));
+                    ui.end_row();
+                    ui.label("Box");
+                    ui.checkbox(&mut f.box_on, "on");
+                    ui.end_row();
+                    ui.label("XGrid / YGrid");
+                    ui.horizontal(|ui| {
+                        ui.checkbox(&mut f.xgrid, "X");
+                        ui.checkbox(&mut f.ygrid, "Y");
+                        ui.checkbox(&mut f.minor_grid, "minor");
+                    });
+                    ui.end_row();
+                    ui.label("Legend");
+                    let supports_legend = !f.renderer.is_makie()
+                        || figure::cairo_supports_annotation(f.kind, Annot::Legend);
+                    ui.add_enabled(supports_legend, egui::Checkbox::new(&mut f.legend, "visible"));
+                    ui.end_row();
+                }
+            }
+        });
+        if figure::to_json(&f) != before || f.view != self.figwin.fig().and_then(|g| g.view) {
+            self.figwin.checkpoint();
+            if let Some(slot) = self.figwin.fig_mut() {
+                *slot = f;
+            }
+        }
+    }
+
+    fn basic_fitting_ui(&mut self, ui: &mut egui::Ui) {
+        let Some(fig) = self.figwin.fig().cloned() else {
+            ui.label("Sem figura.");
+            return;
+        };
+        if !fig.kind.xy() {
+            ui.label(RichText::new("Basic Fitting funciona com gráficos de linha (plot, area, scatter, stairs, stem, semilog).").color(MUTED));
+            return;
+        }
+        let mut f = fig.clone();
+        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+        ui.horizontal(|ui| {
+            ui.label("Data:");
+            let n = f.data.series().len();
+            egui::ComboBox::from_id_salt("bf_data").width(200.0).selected_text(format!("data{}", f.fit_series + 1)).show_ui(ui, |ui| {
+                for i in 0..n {
+                    ui.selectable_value(&mut f.fit_series, i, format!("data{}", i + 1));
+                }
+            });
+            ui.checkbox(&mut f.fit_center, "Center and scale x-axis data");
+        });
+        egui::CollapsingHeader::new(RichText::new("TYPES OF FIT").strong()).default_open(true).show(ui, |ui| {
+            egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(6).show(ui, |ui| {
+                egui::Grid::new("bf_types").num_columns(2).spacing(vec2(30.0, 4.0)).show(ui, |ui| {
+                    for (k, kind) in FitKind::ALL.iter().enumerate() {
+                        let mut on = f.fits.contains(kind);
+                        if ui.checkbox(&mut on, kind.label()).changed() {
+                            if on {
+                                f.fits.push(*kind);
+                                self.figwin.fit_tab = f.fits.len() - 1;
+                            } else {
+                                f.fits.retain(|x| x != kind);
+                            }
+                        }
+                        if k % 2 == 1 {
+                            ui.end_row();
+                        }
+                    }
+                });
+            });
+        });
+        let fits = f.computed_fits();
+        egui::CollapsingHeader::new(RichText::new("FIT RESULTS").strong()).default_open(true).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label("Significant digits:");
+                egui::ComboBox::from_id_salt("bf_digits").width(50.0).selected_text(f.fit_digits.to_string()).show_ui(ui, |ui| {
+                    for d in 2..=8 {
+                        ui.selectable_value(&mut f.fit_digits, d, d.to_string());
+                    }
+                });
+            });
+            egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(6).show(ui, |ui| {
+                ui.set_min_height(110.0);
+                if fits.is_empty() {
+                    ui.label(RichText::new("Marque um tipo de ajuste acima.").color(MUTED));
+                    return;
+                }
+                let tab = self.figwin.fit_tab.min(fits.len() - 1);
+                ui.horizontal(|ui| {
+                    for (i, ft) in fits.iter().enumerate() {
+                        if ui.selectable_label(i == tab, ft.kind.label()).clicked() {
+                            self.figwin.fit_tab = i;
+                        }
+                    }
+                });
+                ui.separator();
+                let ft = &fits[tab];
+                egui::Grid::new("bf_res").num_columns(2).spacing(vec2(16.0, 6.0)).show(ui, |ui| {
+                    ui.checkbox(&mut f.show_eq, "Equation");
+                    ui.label(RichText::new(ft.equation(f.fit_digits)).italics());
+                    ui.end_row();
+                    ui.checkbox(&mut f.show_r2, "R²");
+                    ui.label(figure::fmt_g(ft.r2, f.fit_digits));
+                    ui.end_row();
+                    ui.checkbox(&mut f.show_norm, "Norm of residuals");
+                    ui.label(figure::fmt_g(ft.norm_resid, f.fit_digits));
+                    ui.end_row();
+                });
+                ui.horizontal(|ui| {
+                    if ui.button("Copiar coeficientes").clicked() {
+                        let values = ft.coef.iter().map(|c| format!("{c}")).collect::<Vec<_>>().join(", ");
+                        self.platform.copy_text(ui.ctx(), &values);
+                    }
+                    let can_export = matches!(ft.kind, FitKind::Poly(_)) && self.active.is_some();
+                    if ui.add_enabled(can_export, egui::Button::new("Export to Workspace")).on_hover_text("Cria uma variável com os coeficientes no kernel").clicked() {
+                        let name = format!("fit_{}", ft.kind.legend().replace(' ', "_").replace("th_degree", "deg"));
+                        let lang = self.active_lang();
+                        let list = ft.coef.iter().map(|c| format!("{c:e}")).collect::<Vec<_>>().join(", ");
+                        let code = match lang.plot_lang() {
+                            Lang::R => format!("{name} <- c({list})"),
+                            _ => format!("{name} = [{list}]"),
+                        };
+                        self.run_active(&code, Some(code.clone()));
+                        self.actions.push(Action::RefreshWorkspace);
+                    }
+                });
+            });
+        });
+        egui::CollapsingHeader::new(RichText::new("ERROR ESTIMATION (RESIDUALS)").strong()).default_open(false).show(ui, |ui| {
+            let (x, y) = f.xy(f.fit_series);
+            for ft in &fits {
+                let res: Vec<f64> = x.iter().zip(&y).map(|(a, b)| b - ft.eval(*a)).collect();
+                let max = res.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+                ui.label(format!("{} — maior resíduo {}, norma {}", ft.kind.label(), figure::fmt_g(max, f.fit_digits), figure::fmt_g(ft.norm_resid, f.fit_digits)));
+                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(400.0), 60.0), Sense::hover());
+                ui.painter().rect(r, 0.0, Color32::WHITE, Stroke::new(1.0_f32, BORDER), StrokeKind::Inside);
+                ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(0.6_f32, MUTED));
+                let n = res.len().max(1);
+                for (i, v) in res.iter().enumerate() {
+                    let xx = r.left() + 4.0 + (r.width() - 8.0) * (i as f32 + 0.5) / n as f32;
+                    let h = if max > 0.0 { (*v / max) as f32 * (r.height() / 2.0 - 4.0) } else { 0.0 };
+                    ui.painter().line_segment([pos2(xx, r.center().y), pos2(xx, r.center().y - h)], Stroke::new(1.5_f32, figure::ORDER[0]));
+                }
+            }
+        });
+        egui::CollapsingHeader::new(RichText::new("INTERPOLATE / EXTRAPOLATE DATA").strong()).default_open(false).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label("X =");
+                ui.add(egui::TextEdit::singleline(&mut self.figwin.interp).hint_text("ex.: 45, 50  ou  41:2:49").desired_width(200.0));
+            });
+            let xs = parse_numbers(&self.figwin.interp);
+            if !xs.is_empty() && !fits.is_empty() {
+                egui::Grid::new("bf_interp").striped(true).show(ui, |ui| {
+                    ui.label(RichText::new("X").strong());
+                    for ft in &fits {
+                        ui.label(RichText::new(ft.kind.legend()).strong());
+                    }
+                    ui.end_row();
+                    for x in xs.iter().take(50) {
+                        ui.label(figure::fmt_g(*x, f.fit_digits));
+                        for ft in &fits {
+                            ui.label(figure::fmt_g(ft.eval(*x), f.fit_digits));
+                        }
+                        ui.end_row();
+                    }
+                });
+            }
+        });
+        if figure::to_json(&f) != figure::to_json(&fig) || f.fit_series != fig.fit_series || f.fit_center != fig.fit_center {
+            self.figwin.checkpoint();
+            if !f.fits.is_empty() && !fig.legend && fig.fits.is_empty() {
+                f.legend = true;
+            }
+            if let Some(slot) = self.figwin.fig_mut() {
+                *slot = f;
+            }
+        }
+    }
+
+    fn data_stats_ui(&mut self, ui: &mut egui::Ui) {
+        let Some(fig) = self.figwin.fig().cloned() else {
+            ui.label("Sem figura.");
+            return;
+        };
+        let n = fig.data.series().len();
+        let mut f = fig.clone();
+        ui.horizontal(|ui| {
+            ui.label("Statistics for");
+            egui::ComboBox::from_id_salt("ds_series").selected_text(format!("data{}", f.fit_series + 1)).show_ui(ui, |ui| {
+                for i in 0..n {
+                    ui.selectable_value(&mut f.fit_series, i, format!("data{}", i + 1));
+                }
+            });
+        });
+        ui.add_space(6.0);
+        let (x, y) = if fig.kind.xy() || fig.kind.is_bar_like() { f.xy(f.fit_series) } else { (vec![], fig.data.values()) };
+        let sx = figure::stats(&x);
+        let sy = figure::stats(&y);
+        let mut lines = f.stat_lines.clone();
+        egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(8).show(ui, |ui| {
+            egui::Grid::new("ds_grid").num_columns(4).striped(true).spacing(vec2(18.0, 5.0)).show(ui, |ui| {
+                ui.label("");
+                ui.label(RichText::new("X").strong());
+                ui.label(RichText::new("Y").strong());
+                ui.label(RichText::new("Plot Y").strong());
+                ui.end_row();
+                for (i, name) in figure::STAT_NAMES.iter().enumerate() {
+                    ui.label(*name);
+                    ui.label(if x.is_empty() { "—".into() } else { figure::fmt_g(sx[i], 5) });
+                    ui.label(figure::fmt_g(sy[i], 5));
+                    if i < 6 && fig.kind.xy() {
+                        let mut on = lines.contains(&i);
+                        if ui.checkbox(&mut on, "").changed() {
+                            if on {
+                                lines.push(i);
+                            } else {
+                                lines.retain(|k| *k != i);
+                            }
+                        }
+                    } else {
+                        ui.label("");
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+        ui.add_space(6.0);
+        if ui.button("Copiar tabela").clicked() {
+            let mut s = String::from("stat\tX\tY\n");
+            for (i, name) in figure::STAT_NAMES.iter().enumerate() {
+                s.push_str(&format!("{name}\t{}\t{}\n", sx[i], sy[i]));
+            }
+            self.platform.copy_text(ui.ctx(), &s);
+        }
+        if lines != fig.stat_lines || f.fit_series != fig.fit_series {
+            self.figwin.checkpoint();
+            f.stat_lines = lines;
+            if let Some(slot) = self.figwin.fig_mut() {
+                *slot = f;
+            }
+        }
+    }
+
+    // ───────────── salvar / exportar ─────────────
+
+    fn fig_save_fig(&mut self) {
+        let Some(f) = self.figwin.fig() else { return };
+        let number = f.number;
+        let bytes = serde_json::to_vec_pretty(&figure::to_json(f)).unwrap_or_default();
+        let name = format!("figure{number}.fig");
+        if self.platform.is_web() {
+            self.download(&name, "application/json", &bytes);
+            return;
+        }
+        // O diálogo é o mesmo seletor dos outros arquivos (nativo no desktop, página na web).
+        let request = DialogRequest::save()
+            .directory(self.cwd.clone())
+            .file_name(name)
+            .filter("Figura (FIG)", &["fig"]);
+        let payload = String::from_utf8_lossy(&bytes).into_owned();
+        self.file_dialog(request, move |app, p| {
+            let saved = p.clone();
+            app.write_text_async(p, payload, move |app| {
+                app.info(&format!("Figura guardada em {}", saved.display()));
+                app.refresh_files();
+            });
+        });
+    }
+
+    /// No navegador o arquivo sai pela pasta de downloads do usuário, não pelo disco do servidor.
+    fn download(&mut self, name: &str, mime: &str, bytes: &[u8]) {
+        match crate::platform::download(name, mime, bytes) {
+            Ok(()) => {
+                self.info(&format!("Exportação iniciada: {name}"));
+                self.toast(format!("Baixando {name}"));
+            }
+            Err(error) => {
+                self.err(&format!("Exportar: {error}"));
+                self.toast("Falha ao exportar a figura.".into());
+            }
+        }
+    }
+
+    fn fig_export_dialog(&mut self, ext: Option<&str>) {
+        let Some(f) = self.figwin.fig().cloned() else { return };
+        let base = format!("figure{}", f.number);
+        if self.platform.is_web() {
+            let ext = match ext {
+                Some(ext) => ext,
+                None if f.current_render().is_some_and(|render| render.svg.is_some()) => "svg",
+                None => "png",
+            };
+            match ext {
+                "svg" => match f.current_render().and_then(|render| render.svg.as_ref()) {
+                    Some(svg) => self.download(&format!("{base}.svg"), "image/svg+xml", &svg.bytes),
+                    None => self.err("A figura atual não tem SVG pronto."),
+                },
+                "fig" => {
+                    let bytes = serde_json::to_vec_pretty(&figure::to_json(&f)).unwrap_or_default();
+                    self.download(&format!("{base}.fig"), "application/json", &bytes);
+                }
+                "pdf" => self.figwin.capture = Some(Capture::PdfDownload(format!("{base}.pdf"))),
+                _ => self.figwin.capture = Some(Capture::PngDownload(format!("{base}.png"))),
+            }
+            return;
+        }
+        let mut request = DialogRequest::save().directory(self.cwd.clone());
+        request = match ext {
+            Some("png") => request.file_name(format!("{base}.png")).filter("PNG", &["png"]),
+            Some("svg") => request.file_name(format!("{base}.svg")).filter("SVG", &["svg"]),
+            Some("pdf") => request.file_name(format!("{base}.pdf")).filter("PDF", &["pdf"]),
+            _ => request
+                .file_name(format!("{base}.png"))
+                .filter("PNG", &["png"])
+                .filter("PDF", &["pdf"])
+                .filter("Figura (FIG)", &["fig"]),
+        };
+        if ext.is_none() && f.current_render().is_some_and(|render| render.svg.is_some()) {
+            request = request.filter("SVG", &["svg"]);
+        }
+        self.file_dialog(request, move |app, p| {
+            let e = p.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+            match e.as_str() {
+                "svg" => {
+                    let svg = f.current_render().and_then(|render| render.svg.as_ref()).map(|svg| svg.bytes.clone());
+                    match svg {
+                        Some(bytes) => {
+                            let saved = p.clone();
+                            app.write_text_async(p, String::from_utf8_lossy(&bytes).into_owned(), move |app| {
+                                app.info(&format!("SVG salvo em {}", saved.display()));
+                                app.refresh_files();
+                            });
+                        }
+                        None => app.err("A figura atual não tem SVG pronto."),
+                    }
+                }
+                "pdf" => app.figwin.capture = Some(Capture::Pdf(p)),
+                "fig" => {
+                    let text = serde_json::to_string_pretty(&figure::to_json(&f)).unwrap_or_default();
+                    let saved = p.clone();
+                    app.write_text_async(p, text, move |app| {
+                        app.info(&format!("Figura guardada em {}", saved.display()));
+                        app.refresh_files();
+                    });
+                }
+                _ => app.figwin.capture = Some(Capture::Png(p)),
+            }
+        });
+    }
+
+    /// Exportar: pede a imagem da janela, recorta a figura e grava (PNG/PDF), copia ou imprime.
+    fn figure_capture(&mut self, ui: &mut egui::Ui, canvas: Rect) {
+        let Some(goal) = self.figwin.capture.clone() else { return };
+        let ctx = ui.ctx().clone();
+        self.figwin.collect_capture_screenshot(&ctx);
+        if self.figwin.fig().is_some_and(|fig| fig.renderer == FigureRenderer::WGLMakie) {
+            self.figwin.capture = None;
+            self.figwin.reset_capture_request();
+            self.info("Para exportar uma imagem do 3D, selecione Rust no menu de renderizadores.");
+            return;
+        }
+        let render_status = self.figwin.fig().and_then(|fig| {
+            if fig.renderer == FigureRenderer::Rust || fig.current_render().is_some() {
+                None
+            } else {
+                let failure = match &fig.render_state {
+                    crate::figure::FigureRenderState::Failed { message, .. } => Some(message.clone()),
+                    _ => None,
+                };
+                Some((fig.renderer.label(), failure))
+            }
+        });
+        if let Some((renderer, failure)) = render_status {
+            self.figwin.reset_capture_request();
+            if let Some(message) = failure {
+                self.figwin.capture = None;
+                self.err(&format!("Não foi possível exportar: a renderização por {renderer} falhou: {message}"));
+                self.toast("Falha ao exportar a figura.".into());
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+            return;
+        }
+        let rendered_png = self.figwin.fig().and_then(|fig| {
+            if fig.renderer != FigureRenderer::Rust { fig.current_render().map(|render| render.png.clone()) } else { None }
+        });
+        if let (Capture::Png(path), Some(png)) = (&goal, rendered_png) {
+            let path = path.clone();
+            self.figwin.capture = None;
+            self.figwin.reset_capture_request();
+            match std::fs::write(&path, png.as_slice()) {
+                Ok(()) => {
+                    self.info(&format!("Figura exportada para {}", path.display()));
+                    self.toast(format!("PNG salvo: {}", path.display()));
+                    self.refresh_files();
+                }
+                Err(error) => {
+                    self.err(&format!("Exportar PNG: {error}"));
+                    self.toast(format!("Falha ao salvar PNG: {error}"));
+                }
+            }
+            return;
+        }
+        let rendered_png = self.figwin.fig().and_then(|fig| {
+            if fig.renderer != FigureRenderer::Rust { fig.current_render().map(|render| render.png.clone()) } else { None }
+        });
+        if let (Capture::PngDownload(name), Some(png)) = (&goal, rendered_png) {
+            let name = name.clone();
+            self.figwin.capture = None;
+            self.figwin.reset_capture_request();
+            self.download(&name, "image/png", png.as_slice());
+            return;
+        }
+        if !self.figwin.capture_sent {
+            let request = egui::UserData::new(());
+            self.figwin.capture_user_data = Some(request.clone());
+            self.figwin.capture_image = None;
+            self.figwin.capture_started = Some(Instant::now());
+            self.figwin.capture_sent = true;
+            self.toast("Capturando figura…".into());
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(request));
+            ctx.request_repaint();
+            return;
+        }
+        let Some(img) = self.figwin.capture_image.take() else {
+            let timed_out = self.figwin.capture_started.is_some_and(|started| started.elapsed() > std::time::Duration::from_secs(10));
+            if timed_out {
+                self.figwin.capture = None;
+                self.figwin.reset_capture_request();
+                self.err("Não foi possível receber a captura da janela Figures; tente exportar novamente.");
+                self.toast("Falha ao capturar a figura.".into());
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(50));
+            }
+            return;
+        };
+        self.figwin.capture = None;
+        self.figwin.reset_capture_request();
+        let ppp = ctx.pixels_per_point();
+        let [iw, ih] = img.size;
+        let x0 = ((canvas.left() * ppp).round().max(0.0) as usize).min(iw);
+        let y0 = ((canvas.top() * ppp).round().max(0.0) as usize).min(ih);
+        let x1 = ((canvas.right() * ppp).round() as usize).clamp(x0, iw);
+        let y1 = ((canvas.bottom() * ppp).round() as usize).clamp(y0, ih);
+        let (w, h) = (x1 - x0, y1 - y0);
+        if w == 0 || h == 0 {
+            self.err("Exportar: a figura não está visível.");
+            self.toast("A figura não está visível para exportação.".into());
+            return;
+        }
+        let mut rgb = Vec::with_capacity(w * h * 3);
+        let mut rgba = Vec::with_capacity(w * h);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let p = img.pixels[y * iw + x];
+                rgb.extend_from_slice(&[p.r(), p.g(), p.b()]);
+                rgba.push(Color32::from_rgb(p.r(), p.g(), p.b()));
+            }
+        }
+        match goal {
+            Capture::Png(path) => match image::save_buffer_with_format(
+                &path,
+                &rgb,
+                w as u32,
+                h as u32,
+                image::ExtendedColorType::Rgb8,
+                image::ImageFormat::Png,
+            ) {
+                Ok(()) => {
+                    self.info(&format!("Figura exportada para {}", path.display()));
+                    self.toast(format!("PNG salvo: {}", path.display()));
+                    self.refresh_files();
+                }
+                Err(e) => {
+                    self.err(&format!("Exportar PNG: {e}"));
+                    self.toast(format!("Falha ao salvar PNG: {e}"));
+                }
+            },
+            Capture::Pdf(path) => match std::fs::write(&path, figure::pdf_from_rgb(&rgb, w, h)) {
+                Ok(()) => {
+                    self.info(&format!("Figura exportada para {}", path.display()));
+                    self.refresh_files();
+                }
+                Err(e) => self.err(&format!("Exportar PDF: {e}")),
+            },
+            Capture::PngDownload(name) => match encode_png(&rgb, w, h) {
+                Ok(bytes) => self.download(&name, "image/png", &bytes),
+                Err(e) => self.err(&format!("Exportar PNG: {e}")),
+            },
+            Capture::PdfDownload(name) => {
+                let pdf = figure::pdf_from_rgb(&rgb, w, h);
+                self.download(&name, "application/pdf", &pdf);
+            }
+            Capture::Clipboard => {
+                self.platform.copy_image(&ctx, egui::ColorImage::new([w, h], rgba));
+                self.toast("Figura copiada para a área de transferência.".into());
+            }
+            Capture::Print => {
+                let pdf = figure::pdf_from_rgb(&rgb, w, h);
+                if self.platform.is_web() {
+                    self.download("figure.pdf", "application/pdf", &pdf);
+                } else {
+                    let path = std::env::temp_dir().join(format!("matcraft-figure-{}.pdf", std::process::id()));
+                    match std::fs::write(&path, pdf) {
+                        Ok(()) => self.open_file_external(&path, false),
+                        Err(e) => self.err(&format!("Imprimir: {e}")),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// PNG em memória, para o download da página não precisar de um caminho no servidor.
+fn encode_png(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>, String> {
+    use image::ImageEncoder;
+    let mut bytes = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut bytes)
+        .write_image(rgb, w as u32, h as u32, image::ExtendedColorType::Rgb8)
+        .map_err(|error| error.to_string())?;
+    Ok(bytes)
+}
+
+impl MATCraft {
+    /// Janelas auxiliares quando a janela Figures é desenhada dentro da principal (conferência).
+    pub(super) fn figure_dialogs_embedded(&mut self, ctx: &egui::Context) {
+        self.figure_dialogs(ctx);
+        if self.figwin.fitting_open {
+            let title = format!("{}: Basic Fitting", self.figwin.fig().map(|f| f.name()).unwrap_or_default());
+            let mut open = true;
+            egui::Window::new(title).open(&mut open).default_pos([330.0, 190.0]).default_width(440.0).show(ctx, |ui| self.basic_fitting_ui(ui));
+            self.figwin.fitting_open = open;
+        }
+        if self.figwin.stats_open {
+            let title = format!("{}: Data Statistics", self.figwin.fig().map(|f| f.name()).unwrap_or_default());
+            let mut open = true;
+            egui::Window::new(title).open(&mut open).default_pos([360.0, 220.0]).show(ctx, |ui| self.data_stats_ui(ui));
+            self.figwin.stats_open = open;
+        }
+    }
+
+    /// `MATCRAFT_DEMO=plots|figure[:title,format,fill,tools,layout,fit,stats,surf,heatmap,save,code]`: variáveis de
+    /// exemplo no Workspace (sem kernel) e, com `figure`, a janela Figures desenhada dentro da janela principal,
+    /// para conferir o visual com --screenshot.
+    pub(super) fn demo_setup(&mut self) {
+        let Ok(demo) = crate::app_env::var("MATCRAFT_DEMO") else { return };
+        let (head, opts) = demo.split_once(':').unwrap_or((demo.as_str(), ""));
+        let opts: Vec<&str> = opts.split(',').map(str::trim).collect();
+        let x: Vec<f64> = (0..40).map(|i| 5.0 + 5.0 * i as f64 / 39.0).collect();
+        let m: Vec<Vec<Option<f64>>> = (0..25)
+            .map(|r| {
+                (0..25)
+                    .map(|c| {
+                        let (u, v) = (c as f64 / 4.0 - 3.0, r as f64 / 4.0 - 3.0);
+                        Some(3.0 * (1.0 - u).powi(2) * (-u * u - (v + 1.0).powi(2)).exp() - 10.0 * (u / 5.0 - u.powi(3) - v.powi(5)) * (-u * u - v * v).exp() - (-(u + 1.0).powi(2) - v * v).exp() / 3.0)
+                    })
+                    .collect()
+            })
+            .collect();
+        self.demo_data.insert("x".into(), FigData::from_vec(&x));
+        self.demo_data.insert("M".into(), FigData { grid: m });
+        let helix: Vec<Vec<Option<f64>>> = (0..80).map(|i| { let t = i as f64 / 6.0; vec![Some(t.cos() * (1.0 + t / 20.0)), Some(t.sin() * (1.0 + t / 20.0)), Some(t / 4.0)] }).collect();
+        self.demo_data.insert("T".into(), FigData { grid: helix });
+        let var = |name: &str, t: &str, shape: Option<Vec<u64>>, kind: wire::Kind, summary: &str| Variable { name: name.into(), type_name: t.into(), size_bytes: 320, summary: summary.into(), shape, kind };
+        self.vars = vec![
+            var("M", "numpy.ndarray", Some(vec![25, 25]), wire::Kind::Matrix, "[[ 0.  0. ...]]"),
+            var("nome", "str", Some(vec![5]), wire::Kind::Scalar, "'teste'"),
+            var("x", "numpy.ndarray", Some(vec![40]), wire::Kind::Vector, "[ 5.  5.128 ...  9.872 10. ]"),
+            var("T", "numpy.ndarray", Some(vec![80, 3]), wire::Kind::Matrix, "[[ 1.  0.  0.]...]"),
+        ];
+        if head != "plots-none" {
+            self.var_sel = Some(if opts.contains(&"surf") || opts.contains(&"heatmap") { "M".into() } else { "x".into() });
+        }
+        self.tab = Tab::Plots;
+        self.plots_gallery = opts.contains(&"gallery");
+        if let Some(q) = opts.iter().find_map(|o| o.strip_prefix("search=")) {
+            self.plots_search = q.to_string();
+        }
+        if head == "figure" {
+            // `kind=<rótulo>` (com `_` no lugar de espaço) desenha esse tipo: matriz se ele só existe para matrizes
+            let wanted = opts.iter().find_map(|o| o.strip_prefix("kind=")).and_then(|l| FigKind::from_label(&l.replace('_', " ")));
+            let (name, kind) = if let Some(kind) = wanted {
+                (match kind.data_shape() { figure::DataShape::Matrix => "M", figure::DataShape::Xyz => "T", figure::DataShape::Vector => "x" }, kind)
+            } else if opts.contains(&"surf") {
+                ("M", FigKind::Surf)
+            } else if opts.contains(&"heatmap") {
+                ("M", FigKind::Heatmap)
+            } else {
+                ("x", FigKind::Plot)
+            };
+            let data = self.demo_data[name].clone();
+            self.figwin.place(name, kind, data, None);
+            self.figwin.open = true;
+            self.figwin.embedded = self.screenshot.is_some() || crate::app_env::var_os("MATCRAFT_DEMO_EMBED").is_some();
+            let f = self.figwin.fig_mut().expect("figura de demonstração");
+            if opts.contains(&"title") || opts.contains(&"fit") || opts.contains(&"fill") {
+                f.title = "Posso colocar titulo aqui".into();
+            }
+            if opts.contains(&"fit") || opts.contains(&"fill") {
+                f.fits = vec![FitKind::Poly(1)];
+                f.legend = true;
+            }
+            if opts.contains(&"fill") {
+                f.axes_color = Color32::from_rgb(0x2e, 0xbf, 0xf0);
+            }
+            self.figwin.fitting_open = opts.contains(&"fit");
+            if opts.contains(&"fill") {
+                self.figwin.tab = FigTab::Format;
+                self.figwin.plot_edit = true;
+                self.figwin.pick = Some(Pick::Axes);
+                self.figwin.color_popup = Some(ColorTarget::Fill);
+            }
+            if opts.contains(&"format") {
+                self.figwin.tab = FigTab::Format;
+            }
+            if opts.contains(&"tools") {
+                self.figwin.tab = FigTab::Tools;
+            }
+            if opts.contains(&"layout") {
+                self.figwin.tab = FigTab::Layout;
+            }
+            if opts.contains(&"stats") {
+                self.figwin.stats_open = true;
+            }
+            if opts.contains(&"save") {
+                self.figwin.save_menu = true;
+            }
+            if opts.contains(&"code") {
+                self.figwin.show_code = true;
+            }
+        }
+    }
+}
+
+/// "45, 50", "1 2 3", "41:49" e "41:2:49" viram listas de números (no máximo 1000).
+pub(super) fn parse_numbers(s: &str) -> Vec<f64> {
+    let mut out = vec![];
+    for part in s.split([',', ';', ' ']).filter(|p| !p.trim().is_empty()) {
+        let nums: Vec<f64> = part.split(':').filter_map(|t| t.trim().parse::<f64>().ok()).collect();
+        match nums.as_slice() {
+            [a] => out.push(*a),
+            [a, b] if b >= a => {
+                let mut v = *a;
+                while v <= *b + 1e-9 && out.len() < 1000 {
+                    out.push(v);
+                    v += 1.0;
+                }
+            }
+            [a, st, b] if *st != 0.0 && (b - a) / st >= 0.0 => {
+                let mut v = *a;
+                while ((*st > 0.0 && v <= *b + 1e-9) || (*st < 0.0 && v >= *b - 1e-9)) && out.len() < 1000 {
+                    out.push(v);
+                    v += st;
+                }
+            }
+            _ => {}
+        }
+        if out.len() >= 1000 {
+            break;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_screenshot_matches_its_request_even_when_delivered_to_another_viewport() {
+        let ctx = egui::Context::default();
+        let mut w = FigWin::default();
+        let request = egui::UserData::new(1_u8);
+        let unrelated = egui::UserData::new(2_u8);
+        let image = std::sync::Arc::new(egui::ColorImage::new([2, 1], vec![Color32::WHITE; 2]));
+        w.capture_user_data = Some(request.clone());
+
+        ctx.run(
+            egui::RawInput {
+                events: vec![egui::Event::Screenshot {
+                    viewport_id: egui::ViewportId::from_hash_of("matcraft-figures"),
+                    user_data: unrelated,
+                    image: image.clone(),
+                }],
+                ..Default::default()
+            },
+            |ctx| w.collect_capture_screenshot(ctx),
+        );
+        assert!(w.capture_image.is_none());
+
+        ctx.run(
+            egui::RawInput {
+                events: vec![egui::Event::Screenshot {
+                    viewport_id: egui::ViewportId::from_hash_of("matcraft-figures"),
+                    user_data: request,
+                    image,
+                }],
+                ..Default::default()
+            },
+            |ctx| w.collect_capture_screenshot(ctx),
+        );
+        assert_eq!(w.capture_image.as_ref().map(|image| image.size), Some([2, 1]));
+    }
+
+    #[test]
+    fn rust_renderer_draws_figures_without_kernel_render_jobs() {
+        let mut w = FigWin::default();
+        let index = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 3.0, 2.0]), None);
+        let number = w.figs[index].number;
+        assert_eq!(w.figs[index].renderer, FigureRenderer::Rust);
+
+        w.figs[index].title = "Local Rust rendering".into();
+        w.detect_render_changes();
+        assert!(w.take_render_requests().is_empty());
+
+        let figure = w.figs[index].clone();
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(640.0, 480.0));
+        let ctx = egui::Context::default();
+        let output = ctx.run(
+            egui::RawInput { screen_rect: Some(rect), ..Default::default() },
+            |ctx| {
+                let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("rust_figure")));
+                crate::figure::paint(&figure, &painter, rect, None);
+                assert!(w.render_texture(ctx, &figure).is_none());
+            },
+        );
+        assert!(!output.shapes.is_empty());
+        assert_eq!(w.figs[index].number, number);
+        assert_eq!(w.figs[index].renderer, FigureRenderer::Rust);
+    }
+
+    #[test]
+    fn interpolation_input() {
+        assert_eq!(parse_numbers("45, 50"), vec![45.0, 50.0]);
+        assert_eq!(parse_numbers("1:3"), vec![1.0, 2.0, 3.0]);
+        assert_eq!(parse_numbers("0:0.5:1"), vec![0.0, 0.5, 1.0]);
+        assert!(parse_numbers("abc").is_empty());
+    }
+
+    #[test]
+    fn kernel_image_is_cached_and_fitted_without_distortion() {
+        let mut w = FigWin::default();
+        let index = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), None);
+        let revision = w.figs[index].begin_render(FigureRenderer::PlotsJl);
+        let png = image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(4, 3, image::Rgba([1, 2, 3, 255])));
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        png.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+        assert_eq!(w.figs[index].complete_render(revision, bytes.into_inner()), Ok(true));
+
+        let fig = w.figs[index].clone();
+        let ctx = egui::Context::default();
+        let (texture, size) = w.render_texture(&ctx, &fig).unwrap();
+        assert_eq!(size, [4, 3]);
+        let (cached, cached_size) = w.render_texture(&ctx, &fig).unwrap();
+        assert_eq!(cached.id(), texture.id());
+        assert_eq!(cached_size, size);
+
+        let fitted = image_rect(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 200.0)), size);
+        assert!((fitted.width() / fitted.height() - 4.0 / 3.0).abs() < 0.001);
+        assert!(fitted.width() <= 400.0 && fitted.height() <= 200.0);
+    }
+
+    #[test]
+    fn kernel_plot_area_is_mapped_to_the_fitted_image_rect() {
+        let image = image_rect(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 200.0)), [4, 3]);
+        let axes = plot_area_rect(image, [0.1, 0.2, 0.7, 0.6]);
+        assert!((axes.left() - 93.3333).abs() < 0.01);
+        assert!((axes.top() - 40.0).abs() < 0.01);
+        assert!((axes.right() - 280.0).abs() < 0.01);
+        assert!((axes.bottom() - 160.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn render_changes_are_detected_once_and_coalesced_per_figure() {
+        let mut w = FigWin::default();
+        let index = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), None);
+        let number = w.figs[index].number;
+
+        w.figs[index].title = "Internal only".into();
+        w.detect_render_changes();
+        assert!(w.take_render_requests().is_empty());
+
+        w.figs[index].renderer = FigureRenderer::PlotsJl;
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+
+        let in_flight = w.figs[index].begin_render(FigureRenderer::PlotsJl);
+        w.figs[index].title = "Title".into();
+        w.figs[index].xlabel = "time".into();
+        w.detect_render_changes();
+        assert_eq!(w.figs[index].complete_render(in_flight, vec![]), Ok(false));
+        w.figs[index].legend = true;
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+        w.detect_render_changes();
+        assert!(w.take_render_requests().is_empty());
+
+        w.figs[index].set_data("y", FigKind::Plot, FigData::from_vec(&[3.0, 4.0]));
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+
+        w.figs[index].title = "Debounced".into();
+        w.detect_render_changes();
+        assert_eq!(w.ready_render_request(Instant::now(), Duration::from_secs(1)), None);
+        assert_eq!(
+            w.ready_render_request(Instant::now() + Duration::from_secs(1), Duration::from_secs(1)),
+            Some(number)
+        );
+        assert_eq!(w.take_render_requests(), vec![number]);
+
+    }
+
+    #[test]
+    fn surface_camera_changes_and_undo_redo_enqueue_kernel_renders() {
+        let mut w = FigWin::default();
+        let index = w.place(
+            "z",
+            FigKind::Surf,
+            FigData { grid: vec![vec![Some(1.0), Some(2.0)], vec![Some(3.0), Some(4.0)]] },
+            None,
+        );
+        let number = w.figs[index].number;
+        w.select_renderer(number, FigureRenderer::PlotsJl);
+        assert_eq!(w.take_render_requests(), vec![number]);
+
+        w.checkpoint();
+        w.figs[index].az += 12.0;
+        w.figs[index].el -= 4.0;
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+
+        w.undo_step(true);
+        assert_eq!((w.figs[index].az, w.figs[index].el), (-37.5, 30.0));
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+
+        w.undo_step(false);
+        assert_eq!((w.figs[index].az, w.figs[index].el), (-25.5, 26.0));
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+    }
+
+    #[test]
+    fn explicitly_switching_renderers_queues_kernel_and_invalidates_old_jobs() {
+        let mut w = FigWin::default();
+        let index = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0, 3.0]), None);
+        let number = w.figs[index].number;
+
+        w.checkpoint();
+        w.select_renderer(number, FigureRenderer::PlotsJl);
+        assert_eq!(w.figs[index].renderer, FigureRenderer::PlotsJl);
+        assert_eq!(w.take_render_requests(), vec![number]);
+        let in_flight = w.figs[index].begin_render(FigureRenderer::PlotsJl);
+
+        w.checkpoint();
+        w.select_renderer(number, FigureRenderer::Rust);
+        assert_eq!(w.figs[index].renderer, FigureRenderer::Rust);
+        assert_eq!(w.figs[index].complete_render(in_flight, vec![]), Ok(false));
+        assert!(w.take_render_requests().is_empty());
+
+        w.undo_step(true);
+        assert_eq!(w.figs[index].renderer, FigureRenderer::PlotsJl);
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+        w.undo_step(false);
+        assert_eq!(w.figs[index].renderer, FigureRenderer::Rust);
+        w.detect_render_changes();
+        assert!(w.take_render_requests().is_empty());
+
+        w.select_renderer(number, FigureRenderer::Matplotlib);
+        assert_eq!(w.figs[index].renderer, FigureRenderer::Matplotlib);
+        assert_eq!(w.take_render_requests(), vec![number]);
+    }
+
+    #[test]
+    fn reuse_and_new_figure() {
+        let mut w = FigWin::default();
+        let i = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), None);
+        assert_eq!(w.figs[i].number, 1);
+        assert_eq!(w.plot_target(), Some(1));
+        w.figs[i].title = "mantido".into();
+        // Reuse Figure: mesmos números, formatação mantida, dados trocados
+        let j = w.place("y", FigKind::Bar, FigData::from_vec(&[3.0, 4.0, 5.0]), w.plot_target());
+        assert_eq!((i, j, w.figs.len()), (0, 0, 1));
+        assert_eq!(w.figs[0].title, "mantido");
+        assert_eq!(w.figs[0].var, "y");
+        // New Figure
+        w.reuse = false;
+        assert_eq!(w.plot_target(), None);
+        let k = w.place("y", FigKind::Plot, FigData::from_vec(&[3.0, 4.0]), w.plot_target());
+        assert_eq!((k, w.figs[k].number), (1, 2));
+        // desfazer a troca de dados devolve "x"
+        w.cur = 0;
+        w.undo_step(true);
+        assert_eq!(w.figs[0].var, "x");
+        w.close(0);
+        w.close(0);
+        assert!(!w.open && w.figs.is_empty());
+    }
+
+    #[test]
+    fn an_image_only_figure_is_not_reused_for_a_new_plot() {
+        let png = {
+            let pixel = image::RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255]));
+            let mut bytes = std::io::Cursor::new(Vec::new());
+            image::DynamicImage::ImageRgba8(pixel).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+            bytes.into_inner()
+        };
+        let mut w = FigWin::default();
+        let number = w.add_image("imagem do kernel", png).unwrap();
+        assert_eq!(w.figs[0].number, number);
+        assert!(w.figs[0].external && !w.figs[0].editable());
+        assert_eq!(w.plot_target(), None);
+        // a figura nova é do renderizador interno, não a imagem antiga reaproveitada
+        let j = w.place("sinal", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), w.plot_target());
+        assert_eq!(j, 1);
+        assert_eq!(w.figs[j].number, number + 1);
+        assert!(!w.figs[j].external && w.figs[j].renderer == FigureRenderer::Rust);
+    }
+
+    #[test]
+    fn reusing_a_kernel_rendered_figure_queues_a_new_render() {
+        let mut w = FigWin::default();
+        let i = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), None);
+        let number = w.figs[i].number;
+        w.select_renderer(number, FigureRenderer::Matplotlib);
+        let _ = w.take_render_requests();
+        w.detect_render_changes();
+        w.place("x", FigKind::Bar, FigData::from_vec(&[1.0, 2.0]), w.plot_target());
+        w.detect_render_changes();
+        assert_eq!(w.take_render_requests(), vec![number]);
+    }
+
+    #[test]
+    fn a_reopened_figure_with_a_recycled_number_never_shares_revisions_with_the_old_one() {
+        let mut w = FigWin::default();
+        let i = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), None);
+        let old = w.figs[i].begin_render(FigureRenderer::Matplotlib);
+        w.clear_all();
+        assert!(w.figs.is_empty() && w.undo.is_empty() && !w.open);
+        let j = w.place("x", FigKind::Plot, FigData::from_vec(&[1.0, 2.0]), None);
+        assert_eq!(w.figs[j].number, 1);
+        let new = w.figs[j].begin_render(FigureRenderer::Matplotlib);
+        assert_ne!(old, new);
+    }
+
+    #[test]
+    fn code_images_are_added_numbered_selected_and_never_re_rendered() {
+        let png = {
+            let pixel = image::RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255]));
+            let mut bytes = std::io::Cursor::new(Vec::new());
+            image::DynamicImage::ImageRgba8(pixel).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+            bytes.into_inner()
+        };
+        let mut w = FigWin::default();
+        let first = w.add_image("imagem do kernel", png.clone()).unwrap();
+        let second = w.add_image("imagem do kernel", png).unwrap();
+        assert_eq!((first, second), (1, 2));
+        assert!(w.open && w.figs.len() == 2 && w.cur == 1);
+        // mudar propriedades de uma imagem não enfileira renderização no kernel
+        w.figs[0].title = "novo".into();
+        w.detect_render_changes();
+        assert!(w.take_render_requests().is_empty());
+        // o link do Command Window seleciona a figura; uma fechada avisa
+        w.open = false;
+        assert!(w.show_number(1) && w.cur == 0 && w.open);
+        w.close(0);
+        assert!(!w.show_number(1));
+        assert!(add_image_rejects_bad_png());
+    }
+
+    fn add_image_rejects_bad_png() -> bool {
+        FigWin::default().add_image("x", vec![0, 1, 2]).is_err()
+    }
+}

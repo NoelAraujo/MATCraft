@@ -1,0 +1,308 @@
+{
+  "id": "ev_bcca65a15beb57827858c45b42dd82cfa44557e6f69fa447ab899cb956a8c68c",
+  "subject": {
+    "kind": "elf",
+    "sha256": "65c14851fcf1b43a0dc505567c110acd0c8bb68f8294678a1cef8ca25a244460",
+    "name": "MATLAB"
+  },
+  "operation": "native_functions_list",
+  "params": {
+    "limit": 200,
+    "offset": 0
+  },
+  "result": {
+    "functions": [
+      {
+        "address": "0x1f10",
+        "blocks": 3,
+        "found_by": "call",
+        "instructions": 7,
+        "name": "sub_1f10",
+        "name_source": "generated",
+        "size": 23,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1f50",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "dlsym@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1f60",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZN9MathWorks6matlab14getCmdLineArgsB5cxx11EiPPc@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1f70",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1f80",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZN8safe_env6detail11getenv_implEPKc@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1f90",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZN8safe_env6detail11setenv_implEPKcS2_i@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1fa0",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZN8safe_env6detail11putenv_implEPc@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1fb0",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZN8safe_env6detail13unsetenv_implEPKc@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1fc0",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_ZdlPvm@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1fd0",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "_Unwind_Resume@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1fe0",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 2,
+        "name": "signal@plt",
+        "name_source": "import_thunk",
+        "size": 12,
+        "thunk_of": null
+      },
+      {
+        "address": "0x1ff0",
+        "blocks": 1,
+        "found_by": "stub",
+        "instructions": 1,
+        "name": "__cxa_finalize@plt",
+        "name_source": "import_thunk",
+        "size": 6,
+        "thunk_of": "__cxa_finalize"
+      },
+      {
+        "address": "0x2000",
+        "blocks": 1,
+        "found_by": "entry_point",
+        "instructions": 11,
+        "name": "entry",
+        "name_source": "entry_point",
+        "size": 42,
+        "thunk_of": null
+      },
+      {
+        "address": "0x2030",
+        "blocks": 4,
+        "found_by": "call",
+        "instructions": 9,
+        "name": "sub_2030",
+        "name_source": "generated",
+        "size": 34,
+        "thunk_of": null
+      },
+      {
+        "address": "0x2060",
+        "blocks": 4,
+        "found_by": "call",
+        "instructions": 14,
+        "name": "sub_2060",
+        "name_source": "generated",
+        "size": 51,
+        "thunk_of": null
+      },
+      {
+        "address": "0x20a0",
+        "blocks": 5,
+        "found_by": "prologue",
+        "instructions": 14,
+        "name": "sub_20a0",
+        "name_source": "generated",
+        "size": 54,
+        "thunk_of": null
+      },
+      {
+        "address": "0x20e0",
+        "blocks": 1,
+        "found_by": "prologue",
+        "instructions": 2,
+        "name": "sub_20e0",
+        "name_source": "generated",
+        "size": 9,
+        "thunk_of": null
+      },
+      {
+        "address": "0x20f0",
+        "blocks": 1,
+        "found_by": "symbol",
+        "instructions": 3,
+        "name": "env_intercept_dlsym_helper",
+        "name_source": "symbol",
+        "size": 15,
+        "thunk_of": null
+      },
+      {
+        "address": "0x2100",
+        "blocks": 1,
+        "found_by": "symbol",
+        "instructions": 1,
+        "name": "getenv",
+        "name_source": "symbol",
+        "size": 5,
+        "thunk_of": "_ZN8safe_env6detail11getenv_implEPKc"
+      },
+      {
+        "address": "0x2110",
+        "blocks": 1,
+        "found_by": "symbol",
+        "instructions": 1,
+        "name": "setenv",
+        "name_source": "symbol",
+        "size": 5,
+        "thunk_of": "_ZN8safe_env6detail11setenv_implEPKcS2_i"
+      },
+      {
+        "address": "0x2120",
+        "blocks": 1,
+        "found_by": "symbol",
+        "instructions": 1,
+        "name": "unsetenv",
+        "name_source": "symbol",
+        "size": 5,
+        "thunk_of": "_ZN8safe_env6detail13unsetenv_implEPKc"
+      },
+      {
+        "address": "0x2130",
+        "blocks": 1,
+        "found_by": "symbol",
+        "instructions": 1,
+        "name": "putenv",
+        "name_source": "symbol",
+        "size": 5,
+        "thunk_of": "_ZN8safe_env6detail11putenv_implEPc"
+      },
+      {
+        "address": "0x2140",
+        "blocks": 9,
+        "found_by": "symbol",
+        "instructions": 40,
+        "name": "_ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED1Ev",
+        "name_source": "symbol",
+        "size": 111,
+        "thunk_of": null
+      },
+      {
+        "address": "0x21d0",
+        "blocks": 1,
+        "found_by": "code_pointer",
+        "instructions": 28,
+        "name": "main",
+        "name_source": "heuristic",
+        "size": 85,
+        "thunk_of": null
+      },
+      {
+        "address": "0x2230",
+        "blocks": 4,
+        "found_by": "code_pointer",
+        "instructions": 35,
+        "name": "sub_2230",
+        "name_source": "generated",
+        "size": 100,
+        "thunk_of": null
+      },
+      {
+        "address": "0x22a0",
+        "blocks": 1,
+        "found_by": "code_pointer",
+        "instructions": 1,
+        "name": "sub_22a0",
+        "name_source": "generated",
+        "size": 1,
+        "thunk_of": null
+      }
+    ],
+    "total": 26
+  },
+  "summary": "26 functions (showing 26).",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "indirect_jumps_unresolved",
+      "message": "2 indirect jumps could not be resolved; code they reach may be missing"
+    },
+    {
+      "code": "stripped_binary",
+      "message": "no local symbols: most function names are generated (sub_…)"
+    },
+    {
+      "code": "static_analysis_only",
+      "message": "functions reached only through computed pointers or at run time may be missing; absence is not proof"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 26,
+    "total": 26
+  },
+  "locations": [],
+  "links": []
+}

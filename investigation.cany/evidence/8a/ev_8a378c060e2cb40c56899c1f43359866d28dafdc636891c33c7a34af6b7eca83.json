@@ -1,0 +1,54 @@
+{
+  "id": "ev_8a378c060e2cb40c56899c1f43359866d28dafdc636891c33c7a34af6b7eca83",
+  "subject": {
+    "kind": "text",
+    "sha256": "6e8a7aa2e740f4ada31a3d15d51ee8e1f024424f61689d478cd6aad307af6d4e",
+    "name": "main.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 75,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/main.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 7256,
+    "lines": 75,
+    "more": true,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/main.rs",
+    "replaced_sequences": 0,
+    "text": "// SPDX-License-Identifier: AGPL-3.0-or-later\n//! Sci Desk: interface de desktop no estilo MATLAB sobre kernels Jupyter.\n\nmod app;\nmod batch;\nmod chart;\n#[allow(dead_code)]\nmod dock;\nmod editor;\nmod icons;\nmod kernel;\nmod lang;\nmod selftest;\nmod shot;\nmod widgets;\n\n/// Opções de inicialização no estilo do lançador do MATLAB (`-sd pasta`, `-r comando`, `-batch comando`,\n/// `-logfile arquivo`, `-lang linguagem`).\n#[derive(Default)]\npub struct Startup {\n    pub folder: Option<std::path::PathBuf>,\n    pub run: Option<String>,\n    /// `-batch`: corre um comando, mostra a saída no terminal e sai (sem janela).\n    pub batch: Option<String>,\n    /// `-lang`: a linguagem do kernel para `-batch` (python, julia, r).\n    pub lang: Option<String>,\n    /// `-logfile`: cópia da Command Window (ou da saída de `-batch`) para este arquivo.\n    pub logfile: Option<std::path::PathBuf>,\n}\n\nstatic STARTUP: std::sync::OnceLock<Startup> = std::sync::OnceLock::new();\n\npub fn startup() -> &'static Startup {\n    STARTUP.get_or_init(Startup::default)\n}\n\nfn parse_startup(args: &[String]) -> Startup {\n    let mut s = Startup::default();\n    let mut i = 1;\n    while i < args.len() {\n        match args[i].as_str() {\n            \"-sd\" => {\n                s.folder = args.get(i + 1).map(std::path::PathBuf::from);\n                i += 1;\n            }\n            \"-r\" => {\n                s.run = args.get(i + 1).cloned().filter(|c| !c.trim().is_empty());\n                i += 1;\n            }\n            \"-batch\" => {\n                s.batch = args.get(i + 1).cloned().filter(|c| !c.trim().is_empty());\n                i += 1;\n            }\n            \"-lang\" => {\n                s.lang = args.get(i + 1).cloned().filter(|c| !c.trim().is_empty());\n                i += 1;\n            }\n            \"-logfile\" => {\n                s.logfile = args.get(i + 1).cloned().filter(|c| !c.trim().is_empty()).map(std::path::PathBuf::from);\n                i += 1;\n            }\n            _ => {}\n        }\n        i += 1;\n    }\n    s\n}\n\nfn selftest_exit_code(args: &[String]) -> Option<i32> {\n    let index = args.iter().position(|arg| arg == \"--selftest\")?;\n    let mode = args.get(index + 1).map(String::as_str).unwrap_or(\"python\");\n\n    Some(match mode {\n        \"chart\" => selftest::chart(),\n        \"shot\" => shot::shot(args.get(index + 2).map(String::as_str).unwrap_or(\"shots/now.png\")),\n",
+    "total_lines": 226
+  },
+  "summary": "main.rs: lines 1–75 of 226 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 75,
+    "total": 226,
+    "next_offset": 75
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/main.rs"
+    }
+  ],
+  "links": []
+}

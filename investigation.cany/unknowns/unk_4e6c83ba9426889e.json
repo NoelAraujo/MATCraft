@@ -1,0 +1,17 @@
+{
+  "id": "unk_4e6c83ba9426889e",
+  "revision": 3,
+  "question": "What exactly does the original MATLAB window look like (no screenshot in reference/ or capture/)?",
+  "severity": "medium",
+  "domain": "ui",
+  "status": "blocked",
+  "probes": [
+    "The person drops 2-3 screenshots of the real MATLAB R2026b desktop into reference/ (Home tab, Editor tab, a figure)",
+    "Or the person grants access to /usr/local/MATLAB/R2026b/ui (webgui resources) so the toolstrip definitions can be read"
+  ],
+  "evidence_for": [
+    "ev_fbab7f9143ef0e6e52d16f24540465ea9fbb92c75a7150dfbc5144cffcefffa4"
+  ],
+  "evidence_against": [],
+  "resolution": "Clean room is now off, but the target Craft Anything received is only MATLAB's launcher shell script (evidence ev_fbab7f91…): it has no UI. MATLAB R2026b is installed on the host at /usr/local/MATLAB/R2026b, but that folder is outside the sandbox. native_window_capture only works on Windows and macOS, so the real window can't be photographed here. The layout is still an estimate based on the person's julialab prototype."
+}

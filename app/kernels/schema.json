@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "sci-ide/workspace.schema.json",
+  "title": "Workspace de um kernel (ADR-005)",
+  "description": "Saída ÚNICA dos scripts kernels/<linguagem>/introspect.*. O script imprime UMA linha: o marcador `@@sci-ide:workspace@@` seguido deste JSON. O host procura a linha pelo marcador e não a mostra no Console.",
+  "type": "object",
+  "required": ["schema", "language", "variables"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1, "description": "Versão do esquema; muda só em alteração incompatível." },
+    "language": { "type": "string", "description": "julia | python | r (| octave | scilab | sage no futuro)" },
+    "variables": {
+      "type": "array",
+      "description": "Variáveis do espaço de trabalho do usuário, em ordem alfabética. Sem módulos, funções, tipos nem nomes internos (começados por _ ou .).",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "size_bytes", "summary", "shape", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string", "description": "Tipo na linguagem (Vector{Float64}, numpy.ndarray, data.frame...). Fora de builtins/base, com o pacote de origem em Python." },
+          "size_bytes": { "type": "integer", "minimum": 0, "description": "Estimativa de memória; 0 se não for possível medir." },
+          "summary": { "type": "string", "description": "Uma linha (sem quebras), até 120 caracteres." },
+          "shape": { "type": ["array", "null"], "items": { "type": "integer", "minimum": 0 }, "description": "Dimensões; [n] para vetores, coleções e textos longos; null para escalares." },
+          "kind": { "enum": ["scalar", "vector", "matrix", "table", "other"] }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "ev_406ab1d89584d1c2803922d2b4b8ca86d667197897998dce78fd184f227eac95",
+  "subject": {
+    "kind": "elf",
+    "sha256": "c923026729892dd9d33a66c746676e5cc6abc78b054e30c146b20a20066a2ff3",
+    "name": "libmwmatlab_main_lib.so"
+  },
+  "operation": "native_offered_symbols_list",
+  "params": {
+    "contains": "matlab",
+    "limit": 60,
+    "offset": 0,
+    "path": null
+  },
+  "result": {
+    "details": {},
+    "exports": [
+      {
+        "address": "0x2e8c0",
+        "binding": "global",
+        "kind": "function",
+        "name": "_ZN9MathWorks6matlab14getCmdLineArgsB5cxx11EiPPc",
+        "size": 1561
+      },
+      {
+        "address": "0x3c8e0",
+        "binding": "global",
+        "kind": "function",
+        "name": "_ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE",
+        "size": 1665
+      }
+    ],
+    "format": "elf",
+    "forwarded": 0,
+    "matching": 2,
+    "ordinal_only": 0,
+    "path": "/tmp/matlab-orig-lib/libmwmatlab_main_lib.so",
+    "total": 275
+  },
+  "summary": "275 export(s).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 2,
+    "total": 2
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/tmp/matlab-orig-lib/libmwmatlab_main_lib.so"
+    }
+  ],
+  "links": [],
+  "carries_target_content": true
+}

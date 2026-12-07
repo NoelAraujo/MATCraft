@@ -1,0 +1,50 @@
+{
+  "id": "ev_56c998d2efedbdf2d973d37670b76bbb973146f0e652876e8534e1e3061235a6",
+  "subject": {
+    "kind": "elf",
+    "sha256": "c923026729892dd9d33a66c746676e5cc6abc78b054e30c146b20a20066a2ff3",
+    "name": "libmwmatlab_main_lib.so"
+  },
+  "operation": "native_function_pseudocode",
+  "params": {
+    "function": "0x1c680"
+  },
+  "result": {
+    "engine": "ghidra",
+    "engine_entry": "0x11c680",
+    "entry": "0x1c680",
+    "function": "FUN_0011c680",
+    "pseudo_code": "\nvoid FUN_0011c680(void)\n\n{\n  long *plVar1;\n  int *piVar2;\n  code *pcVar3;\n  undefined8 uVar4;\n  undefined8 uVar5;\n  long lVar6;\n  char cVar7;\n  char cVar8;\n  int iVar9;\n  long local_a8;\n  long *local_a0;\n  long *local_98;\n  undefined8 local_90;\n  long local_88 [2];\n  long *local_78;\n  undefined8 local_70;\n  long local_68 [2];\n  undefined1 *local_58;\n  long local_50;\n  undefined1 local_48;\n  undefined2 uStack_47;\n  undefined4 uStack_45;\n  undefined1 uStack_41;\n  \n  FUN_0011c500(&local_a8);\n  if (local_a8 != 0) {\n    local_98 = local_88;\n    local_98 = (long *)FUN_0011c160(0x13);\n    *(char *)((long)local_98 + 0x12) = '\\0';\n    uVar5 = s_MATLAB_BOOTSTRAP5657585960616263_00119310._168_8_;\n    uVar4 = s_MATLAB_BOOTSTRAP5657585960616263_00119310._160_8_;\n    *(undefined2 *)(local_98 + 2) = 0x6174;\n    *local_98 = uVar4;\n    local_98[1] = uVar5;\n    local_48 = 0x66;\n    uStack_47 = 0x6361;\n    local_88[0] = 0x12;\n    local_90 = 0x12;\n    uStack_45 = 0x79726f74;\n    local_50 = 7;\n    uStack_41 = 0;\n    local_58 = &local_48;\n    cVar7 = FUN_0011b9a0(local_a8,&local_98,&local_58);\n    if (local_58 != &local_48) {\n      FUN_0011be50(local_58,CONCAT17(uStack_41,CONCAT43(uStack_45,CONCAT21(uStack_47,local_48))) + 1\n                  );\n    }\n    local_50 = 0;\n    local_48 = 0;\n    local_58 = &local_48;\n    cVar8 = FUN_0011b9a0(local_a8,&local_98,&local_58);\n    if (local_58 != &local_48) {\n      FUN_0011be50(local_58,CONCAT17(uStack_41,CONCAT43(uStack_45,CONCAT21(uStack_47,local_48))) + 1\n                  );\n    }\n    local_78 = local_68;\n    local_78 = (long *)FUN_0011c160(0x25);\n    uVar5 = s_MATLAB_BOOTSTRAP5657585960616263_00119310._8_8_;\n    uVar4 = s_MATLAB_BOOTSTRAP5657585960616263_00119310._0_8_;\n    *(undefined4 *)(local_78 + 4) = 0x474e4954;\n    *(char *)((long)local_78 + 0x24) = '\\0';\n    *local_78 = uVar4;\n    local_78[1] = uVar5;\n    uVar4 = s_MATLAB_BOOTSTRAP5657585960616263_00119310._104_8_;\n    local_78[2] = s_MATLAB_BOOTSTRAP5657585960616263_00119310._96_8_;\n    local_78[3] = uVar4;\n    local_68[0] = 0x24;\n    local_70 = 0x24;\n    FUN_0011b8b0(&local_58,&local_78);\n    lVar6 = local_50;\n    if (local_58 != &local_48) {\n      FUN_0011be50(local_58,CONCAT17(uStack_41,CONCAT43(uStack_45,CONCAT21(uStack_47,local_48))) * 2\n                            + 2);\n    }\n    if (local_78 != local_68) {\n      FUN_0011be50(local_78,local_68[0] + 1);\n    }\n    if (lVar6 == 0) {\n      cVar7 = cVar8;\n    }\n    if (cVar7 != '\\0') {\n      if (DAT_00145788 == '\\0') {\n        iVar9 = FUN_0011bec0(&DAT_00145788);\n        if (iVar9 != 0) {\n          FUN_0011c320(PTR__Feature_00143c40,&PTR_PTR_00144ec0,&PTR_LOOP_00144ea0);\n          FUN_0011c020(&DAT_00145788);\n        }\n      }\n      FUN_0011b7c0(&PTR_PTR_00144ec0,1,8,\"software\");\n    }\n    if (local_98 != local_88) {\n      FUN_0011be50(local_98,local_88[0] + 1);\n    }\n  }\n  if (local_a0 != (long *)0x0) {\n    LOCK();\n    plVar1 = local_a0 + 1;\n    *(int *)plVar1 = (int)*plVar1 + -1;\n    UNLOCK();\n    if ((int)*plVar1 == 0) {\n      (**(code **)(*local_a0 + 0x10))(local_a0);\n      LOCK();\n      piVar2 = (int *)((long)local_a0 + 0xc);\n      *piVar2 = *piVar2 + -1;\n      UNLOCK();\n      if (*piVar2 == 0) {\n        pcVar3 = *(code **)(*local_a0 + 0x18);\n        if (pcVar3 == (code *)PTR_destroy_00143c30) {\n                    /* WARNING: Could not recover jumptable at 0x0011c8c2. Too many branches */\n                    /* WARNING: Treating indirect jump as call */\n          (**(code **)(*local_a0 + 8))(local_a0);\n          return;\n        }\n        (*pcVar3)(local_a0);\n      }\n    }\n  }\n  return;\n}\n\n",
+    "signature": "void FUN_0011c680(void);"
+  },
+  "summary": "Pseudo-C for FUN_0011c680 from the Deep engine (124 lines).",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "ghidra",
+    "engine_version": "12.1.4",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "deep_engine",
+      "message": "the pseudo-C comes from the external Deep engine (Ghidra), not the original source"
+    },
+    {
+      "code": "engine_rebased",
+      "message": "Ghidra loaded this program at 0x100000, not where the built-in engine reads it (0x0); entry is the built-in address, engine_entry Ghidra's, and the addresses in Ghidra's names inside the pseudo-C (FUN_…, DAT_…) are Ghidra's"
+    }
+  ],
+  "coverage": {
+    "status": "unknown"
+  },
+  "locations": [
+    {
+      "kind": "address",
+      "value": "0x1c680"
+    }
+  ],
+  "links": [],
+  "carries_target_content": true
+}

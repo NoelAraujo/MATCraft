@@ -1,0 +1,102 @@
+recurso_instalado	toolset	controle	funcao	categorias
+toolbox/classdiagram/app/mcos/resources/DesktopToolset.xml	classdiagramviewer_toolset	classDiagramViewer		matlab_products
+toolbox/experiments/experiments/resources/DesktopToolset.xml	ml_experiments_toolset	ml_experimentManager		matlab_products
+toolbox/matlab/codeanalysis/analyzerrpt/backend/resources/DesktopToolset.xml	codeAnalyzer_toolset	codeAnalyzer		matlab_products
+toolbox/matlab/codeanalysis/reports/analysis/resources/DesktopToolset.xml	codeCompatibilityanalyzer_toolset	codeCompatibilityAnalyzer		matlab_products
+toolbox/matlab/datatools/preprocessing/resources/DesktopToolset.xml	datacleaner_toolset	dataCleaner		matlab_products
+toolbox/matlab/dependency/app/resources/DesktopToolset.xml	app_toolset	dependencyAnalyzer		matlab_products
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	plot	plot	category_line, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	plot_multiseries	plot	category_line, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	plot_multiseriesfirst	plot	category_line, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	semilogx	semilogx	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	semilogy	semilogy	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	loglog	loglog	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	area	area	category_line, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	errorbar	errorbar	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	errorbarhorz	errorbar	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	plot3	plot3	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	comet	comet	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	stem	stem	category_stemstair
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	stairs	stairs	category_stemstair
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	stem3	stem3	category_stemstair
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	bar	bar	category_bar, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	barh	barh	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	bar3	bar3	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	bar3h	bar3h	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	barstacked	bar	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	barhstacked	barh	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	histogram	histogram	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	pareto	pareto	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	plotmatrix	plotmatrix	category_bar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	scatter	scatter	category_scatter, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	scatter3	scatter3	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	spy	spy	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	bubblechart	bubblechart	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	bubblechart3	bubblechart3	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	polarbubblechart	polarbubblechart	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	polarplot	polarplot	category_polar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	polarscatter	polarscatter	category_polar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	polarhistogram	polarhistogram	category_polar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	swarmchart	swarmchart	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	swarmchart3	swarmchart3	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	plotmatrix	plotmatrix	category_scatter
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	graph	graph	category_graph
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	digraph	digraph	category_graph
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	piechart	piechart	category_pie, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	pie3	pie3	category_pie
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	donutchart	donutchart	category_pie
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	histogram	histogram	category_histogram, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	histogram2	histogram2	category_histogram
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	compassplot	compassplot	category_polar
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	compassplot	compassplot	category_vector
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	geoplot	geoplot	category_geographic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	geoscatter	geoscatter	category_geographic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	geobubble	geobubble	category_geographic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	geodensityplot	geodensityplot	category_geographic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	contour	contour	category_contour, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	contourf	contourf	category_contour
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	contour3	contour3	category_contour
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	image	image	category_image
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	imagesc	imagesc	category_image
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	pcolor	pcolor	category_image
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	imshow	imshow	category_image
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	heatmap	heatmap	category_image
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	surf	surf	category_3dsurf, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	surfc	surfc	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	surfl	surfl	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	mesh	mesh	category_3dsurf, favorites
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	meshc	meshc	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	meshz	meshz	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	waterfall	waterfall	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	ribbon	ribbon	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	contour3	contour3	category_3dsurf
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	slice	slice	category_volumetrics
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	feather	feather	category_vector
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	quiver	quiver	category_vector
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	quiver3	quiver3	category_vector
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	streamslice	streamslice	category_vector
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	streamline	streamline	category_vector
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fplot	fplot	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fplot3	fplot3	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fpolarplot	fpolarplot	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fcontour	fcontour	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fsurf	fsurf	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fmesh	fmesh	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fimplicit	fimplicit	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	fimplicit3	fimplicit3	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	wordcloud	wordcloud	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	bubblecloud	bubblecloud	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	stackedplot	stackedplot	category_line
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	scatterhistogram	scatterhistogram	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	parallelplot	parallelplot	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	boxchart	boxchart	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	violinplot	violinplot	category_analytic
+toolbox/matlab/graphics/plottools/resources/DesktopToolset.xml	coreplots_toolset	raincloudplot	raincloudplot	category_analytic
+toolbox/matlab/hardware/stubs/resources/DesktopToolset.xml	hwspkg_toolset	raspiMonitorApp		test_products
+toolbox/matlab/hardware/stubs/resources/DesktopToolset.xml	hwspkg_toolset	arduinoExplorerApp		test_products
+toolbox/matlab/networklib/apps/tcpclientapp/resources/DesktopToolset.xml	tcpclientapp_toolset	tcpipExplorer		test_products
+toolbox/matlab/profileviewer/resources/DesktopToolset.xml	profileviewer_toolset	profiler		matlab_products
+toolbox/matlab/serialport/apps/serialportapp/resources/DesktopToolset.xml	serialportapp_toolset	serialExplorer		test_products
+toolbox/matlab/testframework/testbrowser/testbrowser-mi/resources/DesktopToolset.xml	testbrowser_toolset	testBrowser		matlab_products
+toolbox/shared/hwmanager/hwmanagerapp/resources/DesktopToolset.xml	hwmanagerapp_toolset	hardwareManager		test_products
+toolbox/shared/hwmanager/hwmanagerapp/resources/DesktopToolset.xml	hwmanagerapp_toolset	hardwareManager		matlab_products

@@ -1,0 +1,14 @@
+{
+  "id": "unk_6eea6c618ed71941",
+  "revision": 1,
+  "question": "Em `-batch`, uma figura (imagem PNG ou HTML que o kernel devolve) é só anunciada com uma frase: deve passar a ser gravada num arquivo quando o comando não a mostra?",
+  "severity": "low",
+  "domain": "app",
+  "status": "open",
+  "probes": [
+    "Run `sci-desk -batch \"fig = ...\"` with a kernel that returns image/png and see which text appears; then decide whether to save a PNG named after -logfile",
+    "Compare with the real matlab -batch: it writes figure files only when the script says saveas/exportgraphics"
+  ],
+  "evidence_for": [],
+  "evidence_against": []
+}

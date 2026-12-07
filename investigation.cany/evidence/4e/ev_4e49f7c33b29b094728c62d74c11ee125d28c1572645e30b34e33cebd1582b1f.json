@@ -1,0 +1,200 @@
+{
+  "id": "ev_4e49f7c33b29b094728c62d74c11ee125d28c1572645e30b34e33cebd1582b1f",
+  "subject": {
+    "kind": "elf",
+    "sha256": "c923026729892dd9d33a66c746676e5cc6abc78b054e30c146b20a20066a2ff3",
+    "name": "libmwmatlab_main_lib.so"
+  },
+  "operation": "core_evidence_browse",
+  "params": {
+    "show": {
+      "kind": "rows",
+      "limit": 20,
+      "list": "matches"
+    },
+    "source": {
+      "evidence_id": "ev_51900f6a9e2aa66ea1afdcdef5c9b93dc81ea9b824657cd483e8706fb1b4ed7a",
+      "kind": "saved"
+    }
+  },
+  "result": {
+    "coverage": {
+      "at_end": true,
+      "examined": 12,
+      "next_offset": null,
+      "status": "page",
+      "total": 12
+    },
+    "from_evidence": "ev_51900f6a9e2aa66ea1afdcdef5c9b93dc81ea9b824657cd483e8706fb1b4ed7a",
+    "from_tool": "native_strings_find",
+    "shown": {
+      "items": [
+        {
+          "address": "0x5896",
+          "references": [],
+          "section": ".dynstr",
+          "text": "_ZN5webui6opt_in9isEnabledERKSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE"
+        },
+        {
+          "address": "0x193b0",
+          "references": [
+            {
+              "from": "0x1c6d5",
+              "function": "sub_1c680"
+            }
+          ],
+          "section": ".rodata.cst16",
+          "text": "CombinedEditorBe"
+        },
+        {
+          "address": "0x19420",
+          "references": [
+            {
+              "from": "0x2a7a5",
+              "function": "sub_2a590"
+            },
+            {
+              "from": "0x2abaa",
+              "function": "sub_2a590"
+            }
+          ],
+          "section": ".rodata.cst16",
+          "text": "matlab.desktop.w"
+        },
+        {
+          "address": "0x1950c",
+          "references": [
+            {
+              "from": "0xe000",
+              "function": null
+            },
+            {
+              "from": "0x44ed0",
+              "function": null
+            }
+          ],
+          "section": ".rodata.str1.1",
+          "text": "CombinedEditor"
+        },
+        {
+          "address": "0x19695",
+          "references": [
+            {
+              "from": "0x3cbdc",
+              "function": "_ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE"
+            },
+            {
+              "from": "0x401c6",
+              "function": "sub_3f790"
+            }
+          ],
+          "section": ".rodata.str1.1",
+          "text": "webui"
+        },
+        {
+          "address": "0x196c2",
+          "references": [
+            {
+              "from": "0x2a0ab",
+              "function": "sub_29420"
+            }
+          ],
+          "section": ".rodata.str1.1",
+          "text": "-feature argument: \""
+        },
+        {
+          "address": "0x197bc",
+          "references": [
+            {
+              "from": "0x3cc2b",
+              "function": "_ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE"
+            }
+          ],
+          "section": ".rodata.str1.1",
+          "text": "desktopOnly"
+        },
+        {
+          "address": "0x1982d",
+          "references": [
+            {
+              "from": "0x2a1c4",
+              "function": "sub_29420"
+            }
+          ],
+          "section": ".rodata.str1.1",
+          "text": "-feature Argument: Feature: \""
+        },
+        {
+          "address": "0x19a18",
+          "references": [
+            {
+              "from": "0x2a060",
+              "function": "sub_29420"
+            }
+          ],
+          "section": ".rodata.str1.8",
+          "text": "-feature argument is missing the Feature Name"
+        },
+        {
+          "address": "0x19e58",
+          "references": [
+            {
+              "from": "0x1fa04",
+              "function": "sub_1f9b0"
+            }
+          ],
+          "section": ".rodata.str1.8",
+          "text": "std::pair<std::__cxx11::basic_string<char>, std::vector<std::__cxx11::basic_string<char> > > MathWorks::matlab::debugger::buildCommand(std::string, std::vector<std::__cxx11::basic_string<char> >)"
+        },
+        {
+          "address": "0x1a370",
+          "references": [
+            {
+              "from": "0x209ad",
+              "function": "sub_1f9b0"
+            }
+          ],
+          "section": ".rodata.str1.8",
+          "text": " boost::algorithm::join(commands, \" \")="
+        },
+        {
+          "address": "0x44f30",
+          "references": [
+            {
+              "from": "0xe018",
+              "function": null
+            },
+            {
+              "from": "0x44f20",
+              "function": null
+            }
+          ],
+          "section": ".data",
+          "text": "-rcf="
+        }
+      ],
+      "list": "matches",
+      "offset": 0,
+      "total": 12
+    }
+  },
+  "summary": "Part of native_strings_find evidence (page).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 12,
+    "total": 12
+  },
+  "locations": [],
+  "links": [
+    "ev_51900f6a9e2aa66ea1afdcdef5c9b93dc81ea9b824657cd483e8706fb1b4ed7a"
+  ]
+}

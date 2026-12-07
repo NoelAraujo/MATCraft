@@ -1,0 +1,16 @@
+{
+  "id": "unk_990f2dc9e4037a4d",
+  "revision": 1,
+  "question": "A janela Figures abre como janela própria do sistema (segundo viewport do egui) neste ambiente Wayland/Flatpak quando a pessoa clica num tipo de gráfico? As fotografias de conferência desenharam-na dentro da janela principal (SCI_DESK_DEMO=figure), porque o --screenshot só fotografa a janela principal.",
+  "severity": "medium",
+  "domain": "ui",
+  "status": "open",
+  "probes": [
+    "Abrir o app com um kernel Python, correr x = linspace(5,10,40) (numpy), clicar em x no Workspace, PLOTS ▸ plot, e ver se aparece a janela 'Figures'",
+    "Se o sistema não suportar várias janelas, o egui mostra-a como janela interna: confirmar que continua utilizável"
+  ],
+  "evidence_for": [
+    "ev_1d8d1146827a04dae41247d48f5c1a878eb9d95c0b3fdd17e618cbc1074f5616"
+  ],
+  "evidence_against": []
+}

@@ -1,0 +1,14 @@
+{
+  "id": "unk_42890bc804254170",
+  "revision": 1,
+  "question": "Does pressing a plot button in the running window (Action::Plot dispatch to a Figure tab) work end to end, now that the kernel really has matplotlib?",
+  "severity": "low",
+  "domain": "app",
+  "status": "open",
+  "probes": [
+    "Open the window, select y in the Workspace, press Plot, and confirm a Figure tab appears with a matplotlib PNG",
+    "Or add a headless click path that drives the same Action::Plot dispatch and records the resulting tab"
+  ],
+  "evidence_for": [],
+  "evidence_against": []
+}

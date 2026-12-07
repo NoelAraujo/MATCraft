@@ -1,0 +1,54 @@
+{
+  "id": "ev_1be5840ce7027d52fd83b8f448c14435aa6e30b476701d4a5a66adedee299ad1",
+  "subject": {
+    "kind": "text",
+    "sha256": "6410f261f4a31011ef767412a3541f94e1900cec158951a5e400a6cd776d710f",
+    "name": "matlab"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 60,
+    "offset": 118,
+    "path": "/run/user/1000/doc/8W0Rs0kd5xvNe7_xLSxPcw/matlab"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 61224,
+    "lines": 60,
+    "more": true,
+    "offset": 118,
+    "path": "/run/user/1000/doc/8W0Rs0kd5xvNe7_xLSxPcw/matlab",
+    "replaced_sequences": 0,
+    "text": "#           command line argument when attempting to start MATLAB\n#           from a window manager menu or desktop icon.\n#\n#     -nodesktop\n#\n#       Do not start the MATLAB desktop. Use the current window\n#       for commands. The Java virtual machine will be started.\n#\n#     -nojvm\n#\n#       Shut off all Java support by not starting the Java virtual\n#       machine. \n#\n#     -jdb [port]\n#\n#           Enable remote Java debugger on port (default 4444)\n#\n#     -batch MATLAB_command\n#\n#       Start MATLAB and execute the MATLAB command(s) with no desktop\n#       and certain interactive capabilities disabled. Terminates\n#       upon successful completion of the command and returns exit\n#       code 0. Upon failure, MATLAB terminates with a non-zero exit.\n#       Cannot be combined with -r.\n#\n#     -r MATLAB_command\n#\n#       Start MATLAB and execute the MATLAB command.\n#       Cannot be combined with -batch.\n#\n#     -sd folder\n#\n#       Set the MATLAB startup folder to folder, specified as a string.\n#       Cannot be combined with -useStartupFolderPref.\n#\n#     -useStartupFolderPref\n#\n#       Set the MATLAB startup folder to the value specified by\n#       the Initial working folder option in the General Preferences panel.\n#       Cannot be combined with -sd.\n#\n#     -logfile log\n#\n#       Make a copy of any output to the command window in file log.\n#       This includes all crash reports.\n#\n#     -Ddebugger [options]\n#\n#       Start MATLAB with debugger (e.g. gdb, lldb).\n#       A full path can be specified for debugger. The options\n#       cover ONLY those that go after the executable to be debugged\n#       in the syntax of the actual debug command and for most\n#       debuggers this is very limited. To customize your debugging\n#       session use a startup file. See your debugger documentation\n#       for details. Options above that would normally be passed to\n#       the MATLAB executable should be used as parameters of\n#       a command inside the debugger like 'run' and not used\n#       when running the matlab script. If any of the options are\n#       placed before the -Ddebugger argument they will be\n#       handled as if they were part of the options after the\n",
+    "total_lines": 1756
+  },
+  "summary": "matlab: lines 119–178 of 1756 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 60,
+    "total": 1756,
+    "next_offset": 178
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/run/user/1000/doc/8W0Rs0kd5xvNe7_xLSxPcw/matlab"
+    }
+  ],
+  "links": []
+}

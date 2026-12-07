@@ -1,0 +1,53 @@
+{
+  "id": "ev_2212ccf4d7e0b08b1331bd0423475a05e6493a587cc83c1a45a6a1e0d38e85e5",
+  "subject": {
+    "kind": "text",
+    "sha256": "72d827964999ef6c4032aab166c3f787b390a3d3a54b12a0e9c67034abce0598",
+    "name": "shot.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 100,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/shot.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 3540,
+    "lines": 93,
+    "more": false,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/shot.rs",
+    "replaced_sequences": 0,
+    "text": "// SPDX-License-Identifier: AGPL-3.0-or-later\n//! Confere uma captura de tela do próprio app: tamanho e cor média em regiões conhecidas.\n//!\n//! Uso: `sci-desk --selftest shot shots/now.png`\n//!\n//! Serve para provar, sem olhos humanos, que cada zona do layout do MATLAB realmente apareceu\n//! (coluna da esquerda, área de documentos, faixa de baixo, ribbon e barra de status).\n\nuse image::GenericImageView;\n\npub fn shot(path: &str) -> i32 {\n    let Ok(img) = image::open(path) else {\n        println!(\"shot: não consegui abrir {path}\");\n        return 1;\n    };\n    let (w, h) = img.dimensions();\n    let rgba = img.to_rgba8();\n    println!(\"shot: {path} {w}x{h}\");\n\n    // (nome, x0, y0, x1, y1) em frações da largura/altura.\n    let regioes: [(&str, f32, f32, f32, f32); 6] = [\n        (\"ribbon\", 0.02, 0.03, 0.98, 0.12),\n        (\"coluna esquerda\", 0.01, 0.13, 0.18, 0.30),\n        (\"documentos\", 0.35, 0.30, 0.62, 0.70),\n        (\"faixa de baixo\", 0.30, 0.652, 0.70, 0.75),\n        (\"barra de status\", 0.02, 0.975, 0.98, 0.995),\n        (\"coluna direita\", 0.84, 0.13, 0.98, 0.30),\n    ];\n    // Perfil vertical da coluna central: diz em que faixas de altura há tinta.\n    println!(\"shot: perfil (centro, 5% por linha):\");\n    for band in 0..20 {\n        let y0 = (h as f32 * band as f32 * 0.05) as u32;\n        let y1 = ((h as f32 * (band as f32 + 1.0) * 0.05) as u32).min(h);\n        let (x0, x1) = ((0.30 * w as f32) as u32, (0.70 * w as f32) as u32);\n        let mut n = 0u64;\n        let mut tinta = 0u64;\n        for y in y0..y1 {\n            for x in x0..x1 {\n                let p = rgba.get_pixel(x, y);\n                n += 1;\n                if !(p[0] > 240 && p[1] > 240 && p[2] > 240) {\n                    tinta += 1;\n                }\n            }\n        }\n        let pct = if n == 0 { 0.0 } else { tinta as f64 * 100.0 / n as f64 };\n        println!(\"shot:   {:>3}%..{:>3}%  {:>5.1}% com tinta\", band * 5, (band + 1) * 5, pct);\n    }\n\n    let mut problemas = 0;\n    for (nome, x0, y0, x1, y1) in regioes {\n        let (px0, py0) = ((x0 * w as f32) as u32, (y0 * h as f32) as u32);\n        let (px1, py1) = ((x1 * w as f32) as u32, (y1 * h as f32) as u32);\n        let (mut r, mut g, mut b, mut n) = (0u64, 0u64, 0u64, 0u64);\n        let mut brancos = 0u64;\n        let mut escuros = 0u64;\n        for y in py0..py1.min(h) {\n            for x in px0..px1.min(w) {\n                let p = rgba.get_pixel(x, y);\n                r += p[0] as u64;\n                g += p[1] as u64;\n                b += p[2] as u64;\n                n += 1;\n                if p[0] > 240 && p[1] > 240 && p[2] > 240 {\n                    brancos += 1;\n                }\n                if (p[0] as u32 + p[1] as u32 + p[2] as u32) < 420 {\n                    escuros += 1;\n                }\n            }\n        }\n        if n == 0 {\n            println!(\"shot: {nome}: região vazia\");\n            problemas += 1;\n            continue;\n        }\n        let (ar, ag, ab) = (r / n, g / n, b / n);\n        let br = brancos as f64 * 100.0 / n as f64;\n        let es = escuros as f64 * 100.0 / n as f64;\n        println!(\"shot: {nome}: média #{ar:02x}{ag:02x}{ab:02x}, branco {br:.1}%, escuro {es:.1}%\");\n        if br > 99.5 {\n            println!(\"shot: {nome}: está toda branca (nada foi desenhado)\");\n            problemas += 1;\n        }\n    }\n    if problemas == 0 {\n        println!(\"shot: todas as zonas têm conteúdo\");\n        0\n    } else {\n        println!(\"shot: {problemas} zona(s) sem conteúdo\");\n        1\n    }\n}\n",
+    "total_lines": 93
+  },
+  "summary": "shot.rs: lines 1–93 of 93 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 93,
+    "total": 93
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/shot.rs"
+    }
+  ],
+  "links": []
+}

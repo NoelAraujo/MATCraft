@@ -1,0 +1,338 @@
+{
+  "id": "ev_1c1a5528ab07294bb3958e0380f5cb22573ca975e890626460962c3d4c966aa4",
+  "subject": {
+    "kind": "elf",
+    "sha256": "65c14851fcf1b43a0dc505567c110acd0c8bb68f8294678a1cef8ca25a244460",
+    "name": "MATLAB"
+  },
+  "operation": "native_strings_browse",
+  "params": {
+    "address": null,
+    "limit": 200,
+    "offset": 0,
+    "section": null
+  },
+  "result": {
+    "strings": [
+      {
+        "address": "0x2e0",
+        "encoding": "ascii",
+        "file_offset": 736,
+        "references": 0,
+        "section": ".interp",
+        "text": "/lib64/ld-linux-x86-64.so.2"
+      },
+      {
+        "address": "0x6a9",
+        "encoding": "ascii",
+        "file_offset": 1705,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libdl.so.2"
+      },
+      {
+        "address": "0x6b4",
+        "encoding": "ascii",
+        "file_offset": 1716,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libmwmatlab_main_lib.so"
+      },
+      {
+        "address": "0x6cc",
+        "encoding": "ascii",
+        "file_offset": 1740,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libmwsafe_env.so"
+      },
+      {
+        "address": "0x6dd",
+        "encoding": "ascii",
+        "file_offset": 1757,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libpthread.so.0"
+      },
+      {
+        "address": "0x6ed",
+        "encoding": "ascii",
+        "file_offset": 1773,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libstdc++.so.6"
+      },
+      {
+        "address": "0x6fc",
+        "encoding": "ascii",
+        "file_offset": 1788,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libgcc_s.so.1"
+      },
+      {
+        "address": "0x70a",
+        "encoding": "ascii",
+        "file_offset": 1802,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "libc.so.6"
+      },
+      {
+        "address": "0x714",
+        "encoding": "ascii",
+        "file_offset": 1812,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "$ORIGIN:$ORIGIN/../../sys/os/glnxa64"
+      },
+      {
+        "address": "0x739",
+        "encoding": "ascii",
+        "file_offset": 1849,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "__gmon_start__"
+      },
+      {
+        "address": "0x748",
+        "encoding": "ascii",
+        "file_offset": 1864,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ITM_deregisterTMCloneTable"
+      },
+      {
+        "address": "0x764",
+        "encoding": "ascii",
+        "file_offset": 1892,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ITM_registerTMCloneTable"
+      },
+      {
+        "address": "0x77e",
+        "encoding": "ascii",
+        "file_offset": 1918,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "dlsym"
+      },
+      {
+        "address": "0x784",
+        "encoding": "ascii",
+        "file_offset": 1924,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZN9MathWorks6matlab14getCmdLineArgsB5cxx11EiPPc"
+      },
+      {
+        "address": "0x7b5",
+        "encoding": "ascii",
+        "file_offset": 1973,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE"
+      },
+      {
+        "address": "0x816",
+        "encoding": "ascii",
+        "file_offset": 2070,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZN8safe_env6detail11getenv_implEPKc"
+      },
+      {
+        "address": "0x83b",
+        "encoding": "ascii",
+        "file_offset": 2107,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZN8safe_env6detail11setenv_implEPKcS2_i"
+      },
+      {
+        "address": "0x864",
+        "encoding": "ascii",
+        "file_offset": 2148,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZN8safe_env6detail11putenv_implEPc"
+      },
+      {
+        "address": "0x888",
+        "encoding": "ascii",
+        "file_offset": 2184,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZN8safe_env6detail13unsetenv_implEPKc"
+      },
+      {
+        "address": "0x8af",
+        "encoding": "ascii",
+        "file_offset": 2223,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZdlPvm"
+      },
+      {
+        "address": "0x8b7",
+        "encoding": "ascii",
+        "file_offset": 2231,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "__gxx_personality_v0"
+      },
+      {
+        "address": "0x8cc",
+        "encoding": "ascii",
+        "file_offset": 2252,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_Unwind_Resume"
+      },
+      {
+        "address": "0x8db",
+        "encoding": "ascii",
+        "file_offset": 2267,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "signal"
+      },
+      {
+        "address": "0x8e2",
+        "encoding": "ascii",
+        "file_offset": 2274,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "__cxa_finalize"
+      },
+      {
+        "address": "0x8f1",
+        "encoding": "ascii",
+        "file_offset": 2289,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "__libc_start_main"
+      },
+      {
+        "address": "0x903",
+        "encoding": "ascii",
+        "file_offset": 2307,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED1Ev"
+      },
+      {
+        "address": "0x951",
+        "encoding": "ascii",
+        "file_offset": 2385,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "_ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED2Ev"
+      },
+      {
+        "address": "0x99f",
+        "encoding": "ascii",
+        "file_offset": 2463,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "env_intercept_dlsym_helper"
+      },
+      {
+        "address": "0x9ba",
+        "encoding": "ascii",
+        "file_offset": 2490,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "getenv"
+      },
+      {
+        "address": "0x9c1",
+        "encoding": "ascii",
+        "file_offset": 2497,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "putenv"
+      },
+      {
+        "address": "0x9c8",
+        "encoding": "ascii",
+        "file_offset": 2504,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "setenv"
+      },
+      {
+        "address": "0x9cf",
+        "encoding": "ascii",
+        "file_offset": 2511,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "unsetenv"
+      },
+      {
+        "address": "0x9d8",
+        "encoding": "ascii",
+        "file_offset": 2520,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "GLIBC_2.2.5"
+      },
+      {
+        "address": "0x9e4",
+        "encoding": "ascii",
+        "file_offset": 2532,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "GCC_3.0"
+      },
+      {
+        "address": "0x9ec",
+        "encoding": "ascii",
+        "file_offset": 2540,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "CXXABI_1.3"
+      },
+      {
+        "address": "0x9f7",
+        "encoding": "ascii",
+        "file_offset": 2551,
+        "references": 0,
+        "section": ".dynstr",
+        "text": "CXXABI_1.3.9"
+      },
+      {
+        "address": "0xd11",
+        "encoding": "ascii",
+        "file_offset": 3345,
+        "references": 0,
+        "section": ".eh_frame",
+        "text": "zPLR"
+      }
+    ],
+    "total": 37
+  },
+  "summary": "37 strings (showing 37).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "data_sections_only",
+      "message": "strings are read from data sections; text built at run time or stored compressed isn't listed"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 37,
+    "total": 37
+  },
+  "locations": [],
+  "links": []
+}

@@ -1,0 +1,54 @@
+{
+  "id": "ev_df9714a151231f90227b2a541f3e9dcc9840fe880831804f4cda85be7a7d126f",
+  "subject": {
+    "kind": "text",
+    "sha256": "6fe4810be1c6b783b0535348a45419c0e166d1350e563034a5d808eb6289b727",
+    "name": "panels.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 90,
+    "offset": 165,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/app/panels.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 21408,
+    "lines": 90,
+    "more": true,
+    "offset": 165,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/app/panels.rs",
+    "replaced_sequences": 0,
+    "text": "        }\n    }\n\n    /// Cabeçalho de painel com o ícone, o hábito de arrastar, o menu de encaixe e o × de fechar.\n    /// Devolve o retângulo do cabeçalho, para quem quiser escrever algo à direita.\n    pub(super) fn dock_header(&mut self, ui: &mut egui::Ui, panel: Panel) -> egui::Rect {\n        let (rect, resp) = widgets::panel_header_with_icon(ui, panel.icon(), panel.label());\n        if resp.drag_started() {\n            self.drag = Some(panel);\n        }\n        let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(16.0, 16.0));\n        let cr = ui.interact(close, ui.id().with((\"dock_close\", panel)), Sense::click());\n        ui.painter().text(close.center(), Align2::CENTER_CENTER, \"×\", FontId::proportional(15.0), if cr.hovered() { RED } else { MUTED });\n        if cr.on_hover_text(\"Ocultar painel (View ▸ Panels traz de volta)\").clicked() {\n            self.dock.hide(panel);\n        }\n\n        let mut move_to = None;\n        resp.context_menu(|ui| {\n            ui.label(RichText::new(format!(\"Mover {} para…\", panel.label())).strong());\n            ui.separator();\n            for z in Zone::ALL {\n                let here = self.dock.zone_of(panel) == Some(z);\n                if ui.add_enabled(!here, egui::Button::new(z.short())).clicked() {\n                    move_to = Some(z);\n                    ui.close();\n                }\n            }\n            ui.separator();\n            if ui.button(\"Ocultar\").clicked() {\n                self.dock.hide(panel);\n                ui.close();\n            }\n        });\n        if let Some(z) = move_to {\n            self.act(Action::DockTo(panel, z));\n        }\n        rect\n    }\n\n    /// Enquanto se arrasta um painel: realça o sítio debaixo do rato e larga lá o painel.\n    pub(super) fn dock_drag_finish(&mut self, ctx: &egui::Context) {\n        let Some(panel) = self.drag else { return };\n        let pos = ctx.input(|i| i.pointer.latest_pos());\n        let released = ctx.input(|i| i.pointer.any_released());\n        let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new(\"dock_drag\")));\n        if let Some(pos) = pos {\n            let hit = self.drops.iter().find(|(_, r)| r.contains(pos)).map(|(z, r)| (*z, *r));\n            if let Some((zone, rect)) = hit {\n                painter.rect_filled(rect, 2.0, Color32::from_rgba_unmultiplied(0x00, 0x72, 0xbd, 26));\n                painter.rect_stroke(rect, 2.0, Stroke::new(2.0, BLUE), egui::StrokeKind::Inside);\n                let tag = format!(\"{} → {}\", panel.label(), zone.label());\n                let font = FontId::proportional(13.0);\n                let galley = painter.layout_no_wrap(tag, font, Color32::WHITE);\n                let box_ = egui::Rect::from_min_size(pos2(pos.x + 12.0, pos.y + 12.0), galley.size() + vec2(12.0, 6.0));\n                painter.rect_filled(box_, 3.0, Color32::from_rgb(0x33, 0x3a, 0x42));\n                painter.galley(box_.min + vec2(6.0, 3.0), galley, Color32::WHITE);\n                if released {\n                    self.dock.place(panel, zone);\n                    if zone == Zone::Center {\n                        self.doc = Doc::Panel(panel);\n                    } else if matches!(self.doc, Doc::Panel(q) if q == panel) {\n                        self.doc = Doc::Script(0);\n                    }\n                }\n            } else {\n                let galley = painter.layout_no_wrap(panel.label().to_string(), FontId::proportional(13.0), Color32::WHITE);\n                let box_ = egui::Rect::from_min_size(pos2(pos.x + 12.0, pos.y + 12.0), galley.size() + vec2(12.0, 6.0));\n                painter.rect_filled(box_, 3.0, Color32::from_rgb(0x5b, 0x63, 0x6b));\n                painter.galley(box_.min + vec2(6.0, 3.0), galley, Color32::WHITE);\n            }\n        }\n        if released {\n            self.drag = None;\n        }\n    }\n\n    fn files_panel(&mut self, ui: &mut egui::Ui) {\n        self.dock_header(ui, Panel::Files);\n        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());\n        ui.painter().rect_filled(r, 0.0, Color32::from_rgb(0xf7, 0xf9, 0xfb));\n        ui.painter().text(pos2(r.left() + 26.0, r.center().y), Align2::LEFT_CENTER, \"Name\", FontId::proportional(11.5), MUTED);\n        ui.painter().text(pos2(r.right() - 10.0, r.center().y), Align2::RIGHT_CENTER, \"Size\", FontId::proportional(11.5), MUTED);\n        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0, Color32::from_rgb(0xe5, 0xe9, 0xef)));\n        let mut acts = vec![];\n        let mut new_sel = None;\n        egui::ScrollArea::vertical().id_salt(\"files\").auto_shrink([false, false]).show(ui, |ui| {\n            ui.spacing_mut().item_spacing.y = 0.0;\n            if self.files.is_empty() {\n                ui.add_space(8.0);\n",
+    "total_lines": 408
+  },
+  "summary": "panels.rs: lines 166–255 of 408 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 90,
+    "total": 408,
+    "next_offset": 255
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/app/panels.rs"
+    }
+  ],
+  "links": []
+}

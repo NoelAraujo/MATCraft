@@ -1,0 +1,54 @@
+{
+  "id": "ev_9ca09e46f213ff82d6d33dd4813e944743728b4d1fe920506beb35eb0e9cb27e",
+  "subject": {
+    "kind": "text",
+    "sha256": "cf10cfbb48c6ccee1250f6f277eb5b500b3de2613832ba58af0a377b05ccaff7",
+    "name": "look.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 50,
+    "offset": 150,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/look.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 12890,
+    "lines": 50,
+    "more": true,
+    "offset": 150,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/look.rs",
+    "replaced_sequences": 0,
+    "text": "        vistos.push(dir.clone());\n        let mut ler = |d: &Path| {\n            if let Ok(entradas) = std::fs::read_dir(d) {\n                for entrada in entradas.flatten() {\n                    let caminho = entrada.path();\n                    if caminho.is_dir() {\n                        continue;\n                    }\n                    let nome = caminho.file_name().unwrap_or_default().to_string_lossy().to_lowercase();\n                    if nome.ends_with(\".png\") {\n                        encontrados.push(caminho);\n                    }\n                }\n            }\n        };\n        ler(&dir);\n        if let Ok(entradas) = std::fs::read_dir(&dir) {\n            for entrada in entradas.flatten() {\n                let sub = entrada.path();\n                if sub.is_dir() {\n                    ler(&sub);\n                }\n            }\n        }\n    }\n    encontrados.sort();\n    (encontrados, vistos)\n}\n\npub fn run(ours: &str) -> i32 {\n    let (capturas, pastas) = reference_shots();\n    let onde: Vec<String> = pastas.iter().map(|p| p.display().to_string()).collect();\n    println!(\"look: capturei o nosso aspeto em {ours}\");\n    if capturas.is_empty() {\n        println!(\"look: não há capturas do MATLAB em {}.\", onde.join(\" nem \"));\n        println!(\"look: procura ficheiros PNG em reference/ — nada foi comparado.\");\n        println!(\"look: (para teres o que comparar, põe lá 2-3 capturas do MATLAB em PNG:\");\n        println!(\"look:  1) a janela inteira no layout Two Column;\");\n        println!(\"look:  2) só o ribbon, no separador Home;\");\n        println!(\"look:  3) a área de documentos com um script aberto.)\");\n        return 2;\n    }\n    let nosso = match grid_of(Path::new(ours)) {\n        Ok(g) => g,\n        Err(e) => {\n            println!(\"look: {e}\");\n            return 1;\n        }\n    };\n    let (nw, nh) = match image::open(ours) {\n",
+    "total_lines": 348
+  },
+  "summary": "look.rs: lines 151–200 of 348 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 50,
+    "total": 348,
+    "next_offset": 200
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/look.rs"
+    }
+  ],
+  "links": []
+}

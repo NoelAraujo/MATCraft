@@ -1,0 +1,50 @@
+{
+  "id": "ev_6f7b4410657dc81105befbb939c4312f5c12941c6183cc7b394c37e0ed869c4c",
+  "subject": {
+    "kind": "elf",
+    "sha256": "c923026729892dd9d33a66c746676e5cc6abc78b054e30c146b20a20066a2ff3",
+    "name": "libmwmatlab_main_lib.so"
+  },
+  "operation": "native_function_pseudocode",
+  "params": {
+    "function": "0x3c8e0"
+  },
+  "result": {
+    "engine": "ghidra",
+    "engine_entry": "0x13c8e0",
+    "entry": "0x3c8e0",
+    "function": "main",
+    "pseudo_code": "\n/* MathWorks::matlab::main(std::vector<std::__cxx11::string, std::allocator<std::__cxx11::string >\n   >) */\n\nundefined4 MathWorks::matlab::main(undefined8 param_1)\n\n{\n  code *pcVar1;\n  undefined *puVar2;\n  undefined4 uVar3;\n  long *plVar4;\n  char cVar5;\n  int iVar6;\n  undefined8 uVar7;\n  long lVar8;\n  undefined8 *puVar9;\n  undefined4 local_3dc;\n  ulong local_3d8 [2];\n  undefined1 local_3c8 [32];\n  long *local_3a8;\n  long local_3a0;\n  char *local_388;\n  undefined8 local_380 [3];\n  long *local_368;\n  long local_360;\n  char *local_358;\n  undefined8 local_350;\n  undefined1 local_348 [32];\n  undefined8 local_328 [7];\n  undefined4 *local_2f0;\n  char *pcStack_2e8;\n  undefined8 local_2e0;\n  char local_2d8;\n  undefined *local_2c8;\n  undefined8 local_2c0;\n  char *local_2b8;\n  undefined8 local_2b0 [80];\n  \n  puVar9 = local_328;\n  for (lVar8 = 0xb; lVar8 != 0; lVar8 = lVar8 + -1) {\n    *puVar9 = 0;\n    puVar9 = puVar9 + 1;\n  }\n  local_3dc = 1;\n  if ((DAT_00145a40 & 0xe0) != 0) {\n    FUN_0011bed0(&local_2c8);\n    if ((DAT_00145a40 & 2) != 0) {\n      uVar7 = FUN_0011c140(&local_2b8,\" formatArguments(args)=\");\n      FUN_0012ef50(&local_368,param_1);\n      FUN_0011c0b0(uVar7,local_368,local_360);\n      FUN_0011b3f0(&local_368);\n    }\n    FUN_0011bdc0(&local_368,local_2b0);\n    if (local_2d8 != '\\0') {\n      local_2d8 = '\\0';\n      FUN_00138dc0(local_328);\n    }\n    local_3a8 = (long *)0x119540;\n    local_3a0 = 10;\n    local_388 = \"int MathWorks::matlab::main(std::vector<std::__cxx11::basic_string<char> >)\";\n    local_380[0] = 0x4b;\n    FUN_00128520(local_328,&DAT_001459c0,&local_388,&local_3a8,0x76,&local_368);\n    local_2e0 = 5;\n    local_2d8 = '\\x01';\n    pcStack_2e8 = \"(ret)\";\n    local_2f0 = &local_3dc;\n    FUN_0011b3f0(&local_368);\n    FUN_0011c220(&local_2c8);\n  }\n  puVar2 = PTR_vtable_00143c38;\n  local_2c0 = 0x10;\n  local_2b8 = \"PrintArgsAndExit\";\n  local_2b0[0] = 0;\n  local_2c8 = PTR_vtable_00143c38 + 0x10;\n  cVar5 = FUN_0011b7e0(&local_2c8);\n  local_2c8 = puVar2 + 0x10;\n  FUN_0011b7d0(&local_2c8);\n  if (cVar5 == '\\0') {\n    FUN_00129420(param_1);\n    FUN_0011c3b0(7,local_3d8);\n    if (local_3d8[0] < 0x400) {\n      local_3d8[0] = 0x400;\n      FUN_0011c380(7,local_3d8);\n    }\n    lVar8 = FUN_0011c370(\"PRE_LD_PRELOAD\");\n    if (lVar8 != 0) {\n      FUN_0011c3e0(\"LD_PRELOAD\",lVar8,1);\n    }\n    FUN_0012e3a0(&local_2c8,\"MW_RCF_CONFIG\");\n    FUN_0011b8b0(&local_368,&local_2c8);\n    FUN_0011b3f0(&local_2c8);\n    if (local_360 != 0) {\n      FUN_0011b900(&local_2c8,&local_368);\n      FUN_0013ee20(&local_2c8,param_1);\n      FUN_0011b3f0(&local_2c8);\n      FUN_0012e3a0(&local_2c8,\"MW_RCF_CONFIG\");\n      FUN_0011b910(&local_2c8);\n      FUN_0011b3f0(&local_2c8);\n    }\n    FUN_0011b9c0(&local_368);\n    FUN_0011b8f0();\n    iVar6 = FUN_0011c300(0);\n    FUN_0011b640(&local_368,param_1);\n    FUN_0011b950(&local_2c8,1,0,&local_368,4 - (uint)(iVar6 == 0));\n    FUN_0011b570(&local_368);\n    FUN_0012bd50();\n    local_368 = (long *)(puVar2 + 0x10);\n    local_360 = 5;\n    local_358 = \"webui\";\n    local_350 = 0;\n    iVar6 = FUN_0011b930(param_1);\n    if (iVar6 == 0) {\n      FUN_0011b7c0(&local_368,1,8,\"software\");\n    }\n    else {\n      FUN_0011b7c0(&local_368,0,8,\"software\");\n    }\n    local_368 = (long *)(puVar2 + 0x10);\n    FUN_0011b7d0(&local_368);\n    FUN_0012e3a0(&local_368,\"desktopOnly\");\n    FUN_0011b7f0(&local_368);\n    FUN_0011b3f0(&local_368);\n    FUN_0013f790(&local_368,&local_2c8,param_1);\n    cVar5 = FUN_0011ec20();\n    if (cVar5 != '\\0') {\n      FUN_00122020(param_1);\n    }\n    local_388 = (char *)((ulong)local_388 & 0xffffffffffffff00);\n    FUN_0011b450(local_380,param_1);\n    local_388 = (char *)CONCAT71(local_388._1_7_,1);\n    FUN_0011b450(local_3c8,local_348);\n    FUN_0011b5a0(&local_3a8,&local_368);\n    FUN_0011b940(&local_3a8,local_3c8);\n    FUN_0011b3f0(&local_3a8);\n    FUN_0011b420(local_3c8);\n    if ((char)local_388 != '\\0') {\n      FUN_0011b420(local_380);\n    }\n    FUN_0011b970();\n    FUN_0011c680();\n    FUN_0012a590();\n    FUN_0013a2e0(&local_3a8);\n    plVar4 = local_3a8;\n    pcVar1 = *(code **)(*local_3a8 + 0x10);\n    FUN_0011b450(&local_388,param_1);\n    local_3dc = (*pcVar1)(plVar4,&local_388);\n    FUN_0011b420(&local_388);\n    if (local_3a0 != 0) {\n      FUN_0011b590();\n    }\n    FUN_0011b420(local_348);\n    FUN_0011b3f0(&local_368);\n    FUN_0011b860(&local_368);\n    (**(code **)(*local_368 + 0x80))();\n    uVar3 = local_3dc;\n    if (local_360 != 0) {\n      FUN_0011b3e0();\n    }\n    FUN_0011b5e0(&local_2c8);\n    if (local_2d8 != '\\0') {\n      local_2d8 = 0;\n      FUN_00138dc0(local_328);\n    }\n    return uVar3;\n  }\n  uVar7 = FUN_0011c140(PTR_cout_00143e90,\"BEGIN ARGS\\n\");\n  FUN_0012ef50(&local_2c8,param_1);\n  uVar7 = FUN_0011c0b0(uVar7,local_2c8,local_2c0);\n  uVar7 = FUN_0011c140(uVar7,\"END ARGS\\n\");\n  FUN_0011c130(uVar7);\n  FUN_0011b3f0(&local_2c8);\n  uVar7 = FUN_0011c2e0(0);\n  FUN_0011c220(&local_2c8);\n  if (local_2d8 != '\\0') {\n    local_2d8 = '\\0';\n    FUN_00138dc0(local_328);\n  }\n                    /* WARNING: Subroutine does not return */\n  FUN_0011c2a0(uVar7);\n}\n\n",
+    "signature": "undefined4 MathWorks::matlab::main(undefined8 param_1);"
+  },
+  "summary": "Pseudo-C for main from the Deep engine (181 lines).",
+  "confidence": "derived",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "ghidra",
+    "engine_version": "12.1.4",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "deep_engine",
+      "message": "the pseudo-C comes from the external Deep engine (Ghidra), not the original source"
+    },
+    {
+      "code": "engine_rebased",
+      "message": "Ghidra loaded this program at 0x100000, not where the built-in engine reads it (0x0); entry is the built-in address, engine_entry Ghidra's, and the addresses in Ghidra's names inside the pseudo-C (FUN_…, DAT_…) are Ghidra's"
+    }
+  ],
+  "coverage": {
+    "status": "unknown"
+  },
+  "locations": [
+    {
+      "kind": "address",
+      "value": "0x3c8e0"
+    }
+  ],
+  "links": [],
+  "carries_target_content": true
+}

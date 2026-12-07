@@ -1,0 +1,96 @@
+{
+  "id": "ev_0114b3a178d91f441800beadf72841d984f723c56736e14c7e82790f55110e07",
+  "subject": {
+    "kind": "elf",
+    "sha256": "65c14851fcf1b43a0dc505567c110acd0c8bb68f8294678a1cef8ca25a244460",
+    "name": "MATLAB"
+  },
+  "operation": "native_functions_decompile",
+  "params": {
+    "addresses": [
+      "main",
+      "sub_2230",
+      "entry"
+    ]
+  },
+  "result": {
+    "failed": 0,
+    "items": [
+      {
+        "entry": "0x21d0",
+        "input": "main",
+        "limitations": [
+          "register_level",
+          "calling_convention_assumed",
+          "conditions_from_flags"
+        ],
+        "ok": true,
+        "pseudo_code": "int32_t main(int64_t rdi, int64_t rsi)\n{\n    r13 = rsi;\n    r12d = edi;\n    rbx = &var_40;\n    signal@plt(13, 1);\n    _ZN9MathWorks6matlab14getCmdLineArgsB5cxx11EiPPc@plt(rbx, r12d, r13);\n    eax = _ZN9MathWorks6matlab4mainESt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS7_EE@plt(rbx);\n    r12d = eax;\n    _ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EED1Ev(rbx);\n    eax = r12d;\n    return eax;\n}\n",
+        "signature": "int32_t main(int64_t rdi, int64_t rsi)",
+        "structured": true
+      },
+      {
+        "entry": "0x2230",
+        "input": "sub_2230",
+        "limitations": [
+          "register_level",
+          "calling_convention_assumed",
+          "conditions_from_flags"
+        ],
+        "ok": true,
+        "pseudo_code": "int64_t sub_2230(int64_t rdi, int64_t rsi, int64_t rdx)\n{\n    r15 = &data_3510;\n    r14 = &data_3518;\n    r14 -= r15;\n    r13 = rdx;\n    r12 = rsi;\n    r14 >>= 3;\n    sub_1f10();\n    rax = &data_3518;\n    if (rax != r15) {\n        ebx = 0;\n        while (true) {\n            (**(uint64_t*)(r15 + rbx * 8))(ebp, r12, r13);\n            rbx += 1;\n            if (rbx >= r14 /* unsigned */) break;\n        }\n    }\n    return rax;\n}\n",
+        "signature": "int64_t sub_2230(int64_t rdi, int64_t rsi, int64_t rdx)",
+        "structured": true
+      },
+      {
+        "entry": "0x2000",
+        "input": "entry",
+        "limitations": [
+          "register_level",
+          "calling_convention_assumed",
+          "conditions_from_flags"
+        ],
+        "ok": true,
+        "pseudo_code": "int64_t entry(int64_t rdx)\n{\n    ebp = 0;\n    rsp &= -16;\n    __libc_start_main(&main, rsi, rsp, &sub_2230, &sub_22a0, rdx);\n}\n",
+        "signature": "int64_t entry(int64_t rdx)",
+        "structured": true
+      }
+    ],
+    "succeeded": 3
+  },
+  "summary": "Decompiled 3 of 3 functions.",
+  "confidence": "inferred",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "pseudo_code_inferred",
+      "message": "pseudo-C from the clean-room lifter is register-level and approximate"
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 3,
+    "total": 3
+  },
+  "locations": [
+    {
+      "kind": "address",
+      "value": "0x21d0"
+    },
+    {
+      "kind": "address",
+      "value": "0x2230"
+    },
+    {
+      "kind": "address",
+      "value": "0x2000"
+    }
+  ],
+  "links": []
+}

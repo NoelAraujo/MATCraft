@@ -1,0 +1,54 @@
+{
+  "id": "ev_34161165c5873ef5cf1de31998cb1c26683481a89b6a1e0f8a9b26428a1f8dbd",
+  "subject": {
+    "kind": "text",
+    "sha256": "63a0482cc406b014283d54871fc5c7412b65da4efeacccf293e59dcb94a463a7",
+    "name": "batch.rs"
+  },
+  "operation": "core_text_read",
+  "params": {
+    "limit": 60,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/batch.rs"
+  },
+  "result": {
+    "cut_lines": [],
+    "encoding": "utf8",
+    "file_size": 11035,
+    "lines": 60,
+    "more": true,
+    "offset": 0,
+    "path": "/home/noel/Documents/Craft Anything/matlab/app/src/batch.rs",
+    "replaced_sequences": 0,
+    "text": "// SPDX-License-Identifier: AGPL-3.0-or-later\n//! `-batch \"código\"`: executa um comando sem abrir janela e sai, como `matlab -batch`.\n//!\n//! O comando vai para o kernel da linguagem pedida (`-lang python|julia|r`; sem ela, Python) e a\n//! saída do programa aparece no terminal tal como sairia na Command Window. Se houver `-logfile`,\n//! a mesma saída é copiada para esse arquivo.\n//!\n//! Códigos de saída: 0 correu sem erro, 1 o kernel devolveu erro, 2 não há kernel para a\n//! linguagem, 3 o kernel não iniciou, 4 o tempo acabou.\n\nuse crate::kernel::{strip_ansi, Bridge, UiEvent};\nuse std::io::Write;\nuse std::path::Path;\nuse std::time::{Duration, Instant};\n\n/// Escrita da saída: terminal e, quando pedido, um arquivo (`-logfile`).\nstruct Out {\n    file: Option<std::fs::File>,\n}\n\nimpl Out {\n    fn new(path: Option<&Path>) -> Out {\n        let file = path.and_then(|p| match std::fs::File::create(p) {\n            Ok(file) => Some(file),\n            Err(error) => {\n                eprintln!(\"não consegui escrever o -logfile {}: {error}\", p.display());\n                None\n            }\n        });\n        Out { file }\n    }\n\n    fn text(&mut self, text: &str, err: bool) {\n        if err {\n            eprint!(\"{text}\");\n            let _ = std::io::stderr().flush();\n        } else {\n            print!(\"{text}\");\n            let _ = std::io::stdout().flush();\n        }\n        if let Some(file) = self.file.as_mut() {\n            let _ = file.write_all(text.as_bytes());\n            let _ = file.flush();\n        }\n    }\n\n    fn line(&mut self, text: &str, err: bool) {\n        let mut out = String::with_capacity(text.len() + 1);\n        out.push_str(text);\n        if !out.ends_with('\\n') {\n            out.push('\\n');\n        }\n        self.text(&out, err);\n    }\n}\n\n/// Escolhe o kernel: a linguagem pedida; sem ela, Python; sem Python, o primeiro que existir.\nfn choose<'a>(kernels: &'a [host_core::KernelInfo], lang: Option<&str>) -> Option<&'a host_core::KernelInfo> {\n    let usable: Vec<&host_core::KernelInfo> = kernels.iter().filter(|k| k.available).collect();\n    match lang {\n",
+    "total_lines": 289
+  },
+  "summary": "batch.rs: lines 1–60 of 289 (UTF-8).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "linux-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "text_as_stored",
+      "message": "The file is read as text as it is stored: nothing is run, rendered or formatted, and text a program builds or downloads while it runs isn't here."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 60,
+    "total": 289,
+    "next_offset": 60
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "/home/noel/Documents/Craft Anything/matlab/app/src/batch.rs"
+    }
+  ],
+  "links": []
+}
