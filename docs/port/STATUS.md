@@ -13,7 +13,8 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
 | P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
-| P1.2 | `port-P1.2` | (este) | paleta lida do tema + 346 usos convertidos; 11 const apagadas; 207 testes verdes |
+| P1.5 | `port-P1.5b` | (este) | catálogo no app (498 traduções), `I18n` no `Host`, `crate::tr()` e uma palavra real da UI traduzida por ele |
+| P1.2 | `port-P1.2` | paleta lida do tema + 346 usos convertidos; 11 const apagadas; 207 testes verdes |
 | P1.1 | `port-P1.1b` | tema e tamanhos embutidos e ligados ao `Env` raiz; 2 testes provam os pins e a ausência de aviso de contraste; 206 testes verdes |
 | P0.3b | `port-P0.3b` | `Host` + `embed::{install,before_input,logic,before_ui}`; fontes via `UiFonts`; wasm instala só o `Host` |
 | P0.3a | `port-P0.3` | `8a5283f` | `craft` (craft-libs `main`, rev `bd74360`, feature `ui`); 85 crates no grafo; desktop+wasm+testes verdes |
@@ -54,7 +55,7 @@ começar: **B1** (dock), **C1** (preferências), **P1.2** (tokens), **P1.5** (i1
 (keymap), **F1** (modelo da figura), **G6** (remoção do `host-core` morto).
 
 P1.1 está em andamento em `port-P1.1b` (dados prontos; falta ligar os `Tokens` ao `Env` raiz).
-P1.5 tem os dados prontos em `port-P1.5b` (catálogo de 1120 chaves) e falta o tradutor no `Host`.
+P1.5 está fechada: o catálogo do app está instalado no `Host`; cada área troca as suas strings por `crate::tr(...)`.
 
 ## Registro de ondas
 

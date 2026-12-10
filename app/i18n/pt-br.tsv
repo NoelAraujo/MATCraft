@@ -1,0 +1,500 @@
+# pt-BR do MATCraft. Coluna 1: contexto (vazio = palavra do app); 2: ingles (fonte);
+# 3: traducao. Formato do craft-i18n (docs/craft-framework.md 5.5).
+	About / Help	Sobre / Ajuda
+	Back to previous folder	Voltar à pasta anterior
+	Browse for folder	Procurar pasta
+	In the browser, browse folders in the Files panel	No navegador, navegue pelas pastas no painel Files
+	Download the selected file or the current document	Baixar o arquivo selecionado ou o documento atual
+	Forward in folder history	Avançar no histórico de pastas
+	Open MATLAB Drive	Abrir MATLAB Drive
+	Local MATLAB Drive folder unavailable	Pasta local MATLAB Drive indisponível
+	Up one level	Subir um nível
+	Upload a file from outside the folder	Enviar arquivo de fora da pasta
+	Runs the selected code several times in the Julia kernel.	Executa o trecho selecionado várias vezes no kernel Julia.
+	In the browser, files open from the Files panel.	No navegador, os arquivos abrem pelo painel Files.
+	About MATCraft	Sobre o MATCraft
+	Kernel diagnostics	Diagnóstico de kernels
+	Kernel diagnostics...	Diagnóstico de kernels...
+	How to enable Octave…	Como habilitar o Octave…
+	Jupyter Kernels	Kernels Jupyter
+	MATLAB: Jupyter kernel not found	MATLAB: kernel Jupyter não encontrado
+	(no kernel found)	(nenhum kernel encontrado)
+	(stopped)	(parado)
+	(unavailable)	(indisponível)
+	Script in the language	Script na linguagem
+	Use the Files panel in the browser	Use o painel Files no navegador
+	The browser does not open system dialogs.	O navegador não abre os diálogos do sistema.
+	No environment available	Nenhum ambiente disponível
+	Breakpoint debugging is not available yet	Depuração por breakpoints ainda indisponível
+	Automatic pause is not available yet	Pausa automática ainda indisponível
+	Saving under a new name uses the browser picker (phase 6)	Salvar com nome novo usa o seletor do navegador (fase 6)
+	In the browser, open the file from the Files panel and use Save.	No navegador, abra o arquivo pelo painel Files e use Save.
+	(nothing found)	(nada encontrado)
+	Send selection to terminal (Shift+F9)	Enviar seleção ao terminal (Shift+F9)
+	All chart types	Todos os tipos de gráfico
+	Collapse	Recolher
+	Expand	Expandir
+	No chart found.	Nenhum gráfico encontrado.
+	not plottable	não é plotável
+	{label} — not implemented yet	{label} — ainda não implementado
+	Save (Ctrl+S)	Salvar (Ctrl+S)
+	Choose a kernel	Escolha um kernel
+	Kernel / language	Kernel / linguagem
+	Kernel stopped	Kernel parado
+	Starting kernel...	Iniciando kernel...
+	No kernel	Sem kernel
+	Looking for kernels...	Procurando kernels...
+	Cancel	Cancelar
+	Copy	Copiar
+	Run	Executar
+	Loading…	Carregando…
+	Name	Nome
+	New script	Novo script
+	Refresh	Atualizar
+	Remove	Remove…
+	Size	Tamanho
+	BenchmarkTools is not installed in the active Julia environment. In the console, run: import Pkg; Pkg.add("BenchmarkTools")	BenchmarkTools não está instalado no ambiente Julia ativo. No console, execute: import Pkg; Pkg.add("BenchmarkTools")
+	Looking for installed Jupyter kernels...	Procurando kernels Jupyter instalados...
+	Session	Sessão
+	A variable with the _clean suffix already exists.	Já existe uma variável com o sufixo _clean.
+	Clear	Limpar
+	Don't ask again	Não perguntar novamente
+	Clear Command Window?	Limpar Command Window?
+	Mutable variables will become nothing.	Variáveis mutáveis passarão a valer nothing.
+	This option restarts the Julia kernel and discards its state.	Essa opção reinicia o kernel Julia e descarta seu estado.
+	Clear functions and variables?	Limpar funções e variáveis?
+	Clear variables?	Limpar variáveis?
+	Connection restored; recovering the kernel state.	Conexão restabelecida; recuperando o estado do kernel.
+	Connection restored.	Conexão restabelecida.
+	Could not copy: {message}	Não foi possível copiar: {message}
+	Copy saved to {path}	Cópia salva em {path}
+	Downloading {path}.	Baixando {path}.
+	Environment unavailable: {error}	Ambiente indisponível: {error}
+	Figure {number} has already been closed.	A Figure {number} já foi fechada.
+	The figure or the kernel changed before installation; try again.	A figura ou o kernel mudou antes da instalação; tente novamente.
+	Figure {number} was closed before rendering finished.	A Figure {number} foi fechada antes de concluir a renderização.
+	Figure {number} created	Figure {number} criada
+	No kernel is associated with the figure. Select a compatible kernel or use Rust.	Não há um kernel associado à figura. Selecione um kernel compatível ou use Rust.
+	Figure {number} rendered by {renderer} ({var}).	Figure {number} renderizada por {renderer} ({var}).
+	Figure {number} updated by {renderer} ({var}).	Figure {number} atualizada por {renderer} ({var}).
+	Select a variable in the Workspace: the PLOTS gallery is only active with a plottable variable.	Selecione uma variável no Workspace: a galeria do PLOTS só fica ativa com uma variável plotável.
+	(HTML output: not shown in this version yet)	(saída HTML: ainda não exibida nesta versão)
+	The kernel returned an image that could not be decoded.	O kernel retornou uma imagem que não pôde ser decodificada.
+	Could not start the package installation.	Não foi possível iniciar a instalação do pacote.
+	Install Plots.jl in this Julia kernel to use the interactive view.	Instale Plots.jl neste kernel Julia para usar a visualização interativa.
+	Interactive figure {number} was not generated: the kernel returned no HTML (Plots.jl with the plotly backend).	A figura interativa {number} não foi gerada: o kernel não devolveu HTML (Plots.jl com backend plotly).
+	Operation interrupted by the user.	Operação interrompida pelo usuário.
+	Active kernel: {name} ({language})	Kernel ativo: {name} ({language})
+	Kernel busy; could not render the figure. Try again or select Rust.	Kernel ocupado; não foi possível renderizar a figura. Tente novamente ou selecione Rust.
+	Kernel {name} stopped.	Kernel {name} encerrado.
+	Kernel {name} ended before finishing profiling.	O kernel {name} foi encerrado antes de concluir o profiling.
+	The associated kernel offers no compatible renderer. Select the renderer again or use Rust.	O kernel associado não oferece um renderer compatível. Selecione novamente o renderer ou use Rust.
+	The selected kernel must be ready.	O kernel selecionado precisa estar pronto.
+	Kernel {name} is not responding.	O kernel {name} não está respondendo.
+	{name} {version} ready (pid {pid}).	{name} {version} pronto (pid {pid}).
+	Could not start {name}: {error}	Não foi possível iniciar {name}: {error}
+	Starting {name}...	Iniciando {name}...
+	Kernel {kernel} is stopped. Restart it and try again or select Rust.	O kernel {kernel} está parado. Reinicie-o e tente novamente ou selecione Rust.
+	Kernels found: {names}	Kernels encontrados: {names}
+	This kernel has no chart generation; using the internal renderer.	Este kernel não tem geração de gráficos; usando o renderizador interno.
+	No compatible kernel available to render this figure.	Não há kernel compatível disponível para renderizar esta figura.
+	The kernel returned no SVG or PNG image for the figure.	O kernel não retornou uma imagem SVG ou PNG para a figura.
+	Could not build the install command for this package.	Não foi possível montar o comando de instalação para este pacote.
+	No Jupyter kernel available. Install one (IJulia, ipykernel or IRkernel) and use Apps ▸ Kernel Manager.	Nenhum kernel Jupyter disponível. Instale um (IJulia, ipykernel ou IRkernel) e use Apps ▸ Kernel Manager.
+	No Jupyter kernel found (jupyter kernelspec list). See Apps ▸ Kernel Manager.	Nenhum kernel Jupyter encontrado (jupyter kernelspec list). Veja Apps ▸ Kernel Manager.
+	No kernel available; using the internal renderer.	Sem kernel disponível; usando o renderizador interno.
+	No active kernel to read the variable.	Sem kernel ativo para ler a variável.
+	{name} has no numbers to draw.	{name} não tem números para desenhar.
+	The kernel returned no WGLMakie HTML scene.	O kernel não retornou a cena HTML do WGLMakie.
+	{name} is not plottable: choose a numeric vector or matrix.	{name} não é plotável: escolha um vetor ou uma matriz de números.
+	Call {name}({required}). The arguments {required} are required.	Chame {name}({required}). Os argumentos {required} são obrigatórios.
+	Call {name}({required}). The arguments {required} are required; {optional} are optional.	Chame {name}({required}). Os argumentos {required} são obrigatórios; {optional} são opcionais.
+	{display} is a class file ({name}). It is not a script: create an object with {name}(...). The file folder was added to the search path.	{display} é um arquivo de classe ({name}). Não é um script: crie um objeto com {name}(...). A pasta do arquivo foi adicionada ao caminho de busca.
+	{name} looks like a class file ({class}). Save it with the class name so Octave can build it. The text was not run.	{name} parece um arquivo de classe ({class_name}). Salve-o com o nome da classe para o Octave conseguir construí-la. O texto não foi executado.
+	Octave imports csv, tsv and txt here. Not this format.	O Octave importa csv, tsv e txt por aqui. Este formato não.
+	The file {display} defines the function {name}. Octave uses that declared name, bound to this file, not the file name.	O arquivo {display} define a função {name}. O Octave usa esse nome declarado, ligado a este arquivo, e não o nome do arquivo.
+	{display} is a function file. Octave resolves it by the name {name}, from this file.	{display} é um arquivo de função. O Octave a resolve pelo nome {name}, a partir deste arquivo.
+	The text defines the function {name}. Without a saved file with that name, Octave does not resolve it by the file name.	O texto define a função {name}. Sem um arquivo salvo com esse nome, o Octave não a resolve pelo nome do arquivo.
+	Invalid Octave variable name. Nothing was deleted.	Nome de variável Octave inválido. Nada foi apagado.
+	Invalid Octave variable name. Nothing was sent.	Nome de variável Octave inválido. Nada foi enviado.
+	Invalid Octave variable name. Nothing was written.	Nome de variável Octave inválido. Nada foi gravado.
+	Running {name}() because it takes no arguments.	Executando {name}() porque ela não pede argumentos.
+	Running {name}() without arguments. Optional: {names}.	Executando {name}() sem argumentos. Opcionais: {names}.
+	{display} looks like a function file, but the signature was not recognized.	{display} parece um arquivo de função, mas a assinatura não foi reconhecida.
+	{display} looks like a function file, but the signature was not recognized. Call the function by the name declared in the file, with its arguments.	{display} parece um arquivo de função, mas a assinatura não foi reconhecida. Chame a função pelo nome declarado no arquivo, com os argumentos dela.
+	{name} was run from the editor text, without file context. Save the script so Octave can use source, the file path and the helper functions in the same folder.	{name} foi executado a partir do texto do editor, sem contexto de arquivo. Salve o script para o Octave usar source, o caminho do arquivo e as funções auxiliares da mesma pasta.
+	This type has no Octave command yet. When the figure exists, it appears as an image; interactive editing is a separate step.	Este tipo ainda não tem comando no Octave. A figura, quando existe, entra como imagem; a edição interativa fica para uma etapa própria.
+	Opening in the system does not exist in the browser.	Abrir no sistema não existe no navegador.
+	Could not open {path}: {error}	Não foi possível abrir {path}: {error}
+	{package} installed; rendering Figure {figure} again.	{package} instalado; renderizando novamente a Figure {figure}.
+	Installing {package} in kernel {kernel}; Figure {figure} will be rendered again if the installation completes.	Instalando {package} no kernel {kernel}; a Figure {figure} será renderizada novamente se a instalação concluir.
+	The requested package does not match the figure renderer.	O pacote solicitado não corresponde ao renderer da figura.
+	Invalid base64 PNG: {error}	PNG em base64 inválido: {error}
+	Measurement interrupted.	Medição interrompida.
+	Could not start kernel {name} to run profiling.	Não foi possível iniciar o kernel {name} para executar o profiling.
+	Could not read {path}: {error}	Não foi possível ler {path}: {error}
+	Reading the values of {name}: {error}	Ler os valores de {name}: {error}
+	Rendering failed; see the warning above.	A renderização falhou; consulte o aviso acima.
+	Rendering interrupted.	Renderização interrompida.
+	Could not start rendering in the kernel. Select Rust or try again.	Não foi possível iniciar a renderização no kernel. Selecione Rust ou tente novamente.
+	{renderer} is not installed in this kernel. Install {package} or choose Rust.	{renderer} não está instalado neste kernel. Instale {package} ou escolha Rust.
+	{renderer} is not installed in this kernel. Choose Rust or install the dependency manually.	{renderer} não está instalado neste kernel. Escolha Rust ou instale a dependência manualmente.
+	This renderer has no known installable dependency.	Este renderer não tem uma dependência instalável conhecida.
+	Figure {number}: internal Rust renderer selected.	Figure {number}: renderizador interno Rust selecionado.
+	Figure {number}: rendering by {renderer} selected.	Figure {number}: renderização por {renderer} selecionada.
+	Select a kernel to open the REPL.	Selecione um kernel para abrir o REPL.
+	Looking for Jupyter kernels…	Procurando kernels Jupyter…
+	The open scripts are in separate windows.	Os scripts abertos estão em janelas separadas.
+	Start kernel	Iniciar kernel
+	Starting the kernel…	Iniciando o kernel…
+	Error saving: {error}	Erro ao salvar: {error}
+	Select a variable in the Workspace and click the chart type again.	Selecione uma variável no Workspace e clique de novo no tipo de gráfico.
+	Saved state unavailable: {error}	Estado guardado indisponível: {error}
+	Saved state unreadable: {error}	Estado guardado ilegível: {error}
+	Could not open the terminal: {error}	Não foi possível abrir o terminal: {error}
+	The system terminal does not exist in the browser; use the Command Window.	O terminal do sistema não existe no navegador; use o Command Window.
+	unexpected reply while querying the item	resposta inesperada ao consultar o item
+	{n} file(s) uploaded to the folder.	{n} arquivo(s) enviado(s) para a pasta.
+	{n} file(s) uploaded; failed: {names}	{n} arquivo(s) enviado(s); falharam: {names}
+	{name} is large: the figure shows the first {rows} × {cols} positions.	{name} é grande: a figura mostra as primeiras {rows} × {cols} posições.
+	Wait for the kernel to be idle before installing the package.	Aguarde o kernel ficar ocioso antes de instalar o pacote.
+	Could not write {path}: {error}	Não foi possível gravar {path}: {error}
+	MATCraft is an interface inspired by MATLAB that uses Jupyter kernels to run code. MATLAB is an independent program and does not depend on Jupyter.	O MATCraft é uma interface inspirada no MATLAB que usa kernels Jupyter para executar código. O MATLAB é um programa independente e não depende do Jupyter.
+	License: GNU AGPL v3 or later.	Licença: GNU AGPL v3 ou posterior.
+	Shortcuts: F5 runs the script · F9 runs the selection · Ctrl+Enter runs the section · Ctrl+Shift+Enter runs and advances · Ctrl+R comments · Ctrl+C (Command Window) interrupts · clc clears the console.	Atalhos: F5 executa o script · F9 executa a seleção · Ctrl+Enter executa a seção · Ctrl+Shift+Enter executa e avança · Ctrl+R comenta · Ctrl+C (Command Window) interrompe · clc limpa o console.
+	version {version}	versão {version}
+	Category	Categoria
+	Kernel command	Comando do kernel
+	This changes the environment associated with the kernel. After installing, we will try to render this figure again.	Isso altera o ambiente associado ao kernel. Após a instalação, tentaremos renderizar esta figura novamente.
+	Install and render	Instalar e renderizar
+	Install {package}?	Instalar {package}?
+	Choose	Escolher
+	Choose folder	Escolher pasta
+	Empty folder	Pasta vazia
+	Choose a file.	Escolha um arquivo.
+	Enter only the file name.	Informe apenas o nome do arquivo.
+	Enter a name.	Informe um nome.
+	Open	Abrir
+	Save	Salvar
+	Save as	Salvar como
+	Folder above	Pasta acima
+	Close the open scripts in this item before continuing.	Feche os scripts abertos nesse item antes de continuar.
+	Confirm	Confirmar
+	Confirm replacement	Confirmar substituição
+	Could not create folder: {message}	Falha ao criar pasta: {message}
+	Could not create folder: an item with this name already exists.	Falha ao criar pasta: já existe um item com esse nome.
+	Delete	Excluir
+	Delete permanently	Excluir permanentemente
+	Permanently delete {n} item(s), including folder contents?	Excluir permanentemente {n} item(ns), incluindo o conteúdo das pastas?
+	Could not download {path}: {error}	Falha ao baixar {path}: {error}
+	A folder with this name already exists.	Já existe uma pasta com esse nome.
+	Enter only the item name.	Informe apenas o nome do item.
+	New file	Novo arquivo
+	New folder	Nova pasta
+	Replacement only accepts regular files.	A substituição só aceita arquivos comuns.
+	Could not {action} {n} item(s): {error}	Falha ao {action} {n} item(ns): {error}
+	Could not open the item: {error}	Não foi possível abrir o item: {error}
+	Could not open the folder: {error}	Falha ao abrir a pasta: {error}
+	Rename	Renomear
+	Could not rename folder: {message}	Falha ao renomear pasta: {message}
+	Could not rename folder: enter only the item name.	Falha ao renomear pasta: informe apenas o nome do item.
+	Replace	Substituir
+	Replace the existing file?\n{path}	Substituir o arquivo existente?\n{path}
+	{path}: choose a destination different from the source.	{path}: escolha um destino diferente da origem.
+	Could not upload files: {error}	Falha ao enviar arquivos: {error}
+	Line number	Número da linha
+	These variables are already in the Workspace and will be replaced: {names}.	Estas variáveis já estão no Workspace e serão substituídas: {names}.
+	Clear selection	Limpar seleção
+	{path} already exists. Replace the file?	{path} já existe. Substituir o arquivo?
+	Import	Importar
+	Import variables from {path}	Importar variáveis de {path}
+	Variables: {names}.	Variáveis: {names}.
+	Checking installed kernels...	Verificando os kernels instalados...
+	Kernelspec folders: {dirs}	Pastas de kernelspecs: {dirs}
+	MATLAB works independently and does not need Jupyter. MATCraft, however, uses Jupyter kernels to run code; to run MATLAB here, you must install and register a compatible MATLAB kernel.	O MATLAB funciona de forma independente e não precisa do Jupyter. O MATCraft, porém, usa kernels Jupyter para executar código; para executar MATLAB aqui, é necessário instalar e registrar um kernel MATLAB compatível.
+	Kernel Manager — diagnostics	Kernel Manager — diagnóstico
+	Create	Criar
+	A variable with this name already exists.	Já existe uma variável com esse nome.
+	Expression in {lang}	Expressão em {lang}
+	New variable	Nova variável
+	{step}. Check the registry:	{step}. Confira o registro:
+	{step}. In MATCraft, open the Kernel menu and choose Octave.	{step}. No MATCraft, abra o menu Kernel e escolha Octave.
+	Close	Fechar
+	Kernel ▸ Kernel diagnostics lists the folders consulted. For a kernelspec outside the standard place, start MATCraft with JUPYTER_PATH pointing to the folder that contains kernels.	Kernel ▸ Diagnóstico de kernels lista as pastas consultadas. Para um kernelspec fora do lugar padrão, inicie o MATCraft com JUPYTER_PATH apontando para a pasta que contém kernels.
+	To enable running .m files:	Para habilitar a execução de arquivos .m:
+	{step}. Install and register the Jupyter kernel with the same Python:	{step}. Instale e registre o kernel Jupyter, com o mesmo Python:
+	{step}. Install GNU Octave from the package manager and check with:	{step}. Instale o GNU Octave pelo gerenciador de pacotes e confira com:
+	GNU Octave is installed, but there is no Jupyter Octave kernel to run this .m file.	O GNU Octave está instalado, mas não há um kernel Jupyter Octave para executar este arquivo .m.
+	The Octave kernel is registered, but the executable named in the kernelspec does not exist. GNU Octave appears on PATH.	O kernel Octave está registrado, mas o executável indicado no kernelspec não existe. O GNU Octave aparece no PATH.
+	The Octave kernel is registered, but neither the kernelspec executable nor GNU Octave on PATH was found.	O kernel Octave está registrado, mas nem o executável do kernelspec nem o GNU Octave no PATH foram encontrados.
+	There is no Octave kernel to run this .m file, and the GNU Octave executable was not found on PATH.	Não há kernel Octave para executar este arquivo .m, e o executável do GNU Octave não foi encontrado no PATH.
+	If kernel.json uses only `python` in argv, replace that argument with the absolute path of the Python that imports octave_kernel.	Se o kernel.json usar só `python` no argv, troque esse argumento pelo caminho absoluto do Python que importa octave_kernel.
+	The list must show octave.	A lista deve mostrar octave.
+	Enable Octave	Habilitar o Octave
+	Active kernel	Kernel ativo
+	Code font size	Tamanho da fonte do código
+	Line numbers	Números de linha
+	(none)	(nenhum)
+	{name} has unsaved changes. Saving runs the file. Without saving, the editor text is sent and the file on disk stays as it is.	{name} tem alterações não salvas. Salvar executa o arquivo. Sem salvar, o texto do editor é enviado e o arquivo em disco permanece como está.
+	Run the text	Executar o texto
+	Run without saving	Executar sem salvar
+	Save and run	Salvar e executar
+	Run Octave file	Executar arquivo Octave
+	{name} has not been saved yet. Saving runs the file with source, in its path, and allows finding helper functions in the same folder.	{name} ainda não foi salvo. Salvar executa o arquivo com source, no caminho dele, e permite achar funções auxiliares na mesma pasta.
+	A layout with this name already exists.	Já existe um layout com esse nome.
+	Layout name	Nome do layout
+	Asking the kernel...	Perguntando ao kernel...
+	(current folder)	(pasta atual)
+	Folders where the kernel looks for modules and packages, in order:	Pastas onde o kernel procura módulos e pacotes, em ordem:
+	Set Path — search path ({lang})	Set Path — caminho de busca ({lang})
+	Close current file	Fechar o arquivo atual
+	Send selection to terminal	Enviar seleção ao terminal
+	In the browser, Ctrl+N/Ctrl+T/Ctrl+W belong to the browser:	No navegador, Ctrl+N/Ctrl+T/Ctrl+W são do próprio navegador:
+	{name} has unsaved changes.	{name} tem alterações não salvas.
+	Don't save	Não salvar
+	Save changes?	Salvar alterações?
+	code image	imagem do código
+	{n} figure(s)	{n} figura(s)
+	No figures	Nenhuma figura
+	The Workspace charts and the images the code produces (plt.show, Plots.jl…) appear in the Figures window.	Os gráficos do Workspace e as imagens que o código produz (plt.show, Plots.jl…) aparecem na janela Figures.
+	Open the Figures window	Abrir a janela Figures
+	No document open. Click + to create a script.	Nenhum documento aberto. Clique em + para criar um script.
+	New script (Ctrl+N)	Novo script (Ctrl+N)
+	showing the first {n} rows	mostrando as primeiras {n} linhas
+	Reading the variable from the kernel...	Lendo a variável do kernel...
+	Awaiting rendering with {renderer}…	Aguardando renderização com {renderer}…
+	Copy coefficients	Copiar coeficientes
+	Creates a variable with the coefficients in the kernel	Cria uma variável com os coeficientes no kernel
+	Basic Fitting works with line charts (plot, area, scatter, stairs, stem, semilog).	Basic Fitting funciona com gráficos de linha (plot, area, scatter, stairs, stem, semilog).
+	Check a fit type above.	Marque um tipo de ajuste acima.
+	{fit} — largest residual {max}, norm {norm}	{fit} — maior resíduo {max}, norma {norm}
+	e.g.: 45, 50  or  41:2:49	ex.: 45, 50  ou  41:2:49
+	More annotations	Mais anotações
+	Open the code in a new script	Abre o código num script novo
+	Figure code	Código da figura
+	Subtitle	Subtítulo
+	Title	Título
+	X-axis label	Rótulo do eixo X
+	Y-axis label	Rótulo do eixo Y
+	Z-axis label	Rótulo do eixo Z
+	No figures. Choose a variable in the Workspace and a chart type in PLOTS.	Sem figuras. Escolha uma variável no Workspace e um tipo de gráfico no PLOTS.
+	Click the figure to choose the axes, the title or a line and change its format	Clique na figura para escolher os eixos, o título ou uma linha e mudar o seu formato
+	To export a 3D image, select Rust in the renderer menu.	Para exportar uma imagem do 3D, selecione Rust no menu de renderizadores.
+	Failed to capture the figure.	Falha ao capturar a figura.
+	Capturing figure…	Capturando figura…
+	Figure copied to the clipboard.	Figura copiada para a área de transferência.
+	Figure exported to {path}	Figura exportada para {path}
+	Downloading {name}	Baixando {name}
+	Export: {error}	Exportar: {error}
+	Export PNG: {error}	Exportar PNG: {error}
+	Failed to export the figure.	Falha ao exportar a figura.
+	Could not receive the Figures window capture; try exporting again.	Não foi possível receber a captura da janela Figures; tente exportar novamente.
+	The current figure has no ready SVG.	A figura atual não tem SVG pronto.
+	The figure is not visible for export.	A figura não está visível para exportação.
+	Failed to save PNG: {error}	Falha ao salvar PNG: {error}
+	PNG saved: {path}	PNG salvo: {path}
+	Could not export: rendering by {renderer} failed: {message}	Não foi possível exportar: a renderização por {renderer} falhou: {message}
+	Figure saved to {path}	Figura guardada em {path}
+	Export started: {name}	Exportação iniciada: {name}
+	SVG saved to {path}	SVG salvo em {path}
+	Export: the figure is not visible.	Exportar: a figura não está visível.
+	Copies the figure image to the clipboard	Copia a imagem da figura para a área de transferência
+	Generates a PDF and opens it in the system viewer to print	Gera um PDF e abre-o no visualizador do sistema para imprimir
+	Shows the code that recreates this figure in the kernel	Mostra o código que refaz esta figura no kernel
+	Open as script	Abrir como script
+	Image generated by the code · {width}×{height} px · edit the script and run again to change it	Imagem gerada pelo código · {width}×{height} px · edite o script e rode de novo para mudá-la
+	Back to image	Voltar à imagem
+	Could not open the browser: {error}	Não consegui abrir o navegador: {error}
+	Interactive figure: {error}	Figura interativa: {error}
+	The kernel is busy with another figure; try again in a moment.	O kernel está ocupado com outra figura; tente de novo em instantes.
+	The figure no longer exists.	A figura não existe mais.
+	The interactive view (Plotly) uses Plots.jl: enable a Julia kernel.	A visualização interativa (Plotly) usa o Plots.jl: ative um kernel Julia.
+	{reason}\nUse "Open in browser".	{reason}\nUse "Abrir no navegador".
+	· this type has no color scale	· este tipo não tem escala de cores
+	The chart did not load (no internet access for plotly.js?). Connect and use Refresh.	O gráfico não carregou (sem acesso à internet para o plotly.js?). Conecte-se e use Atualizar.
+	Open in browser	Abrir no navegador
+	Figure {number}: opened in the browser ({path}).	Figure {number}: aberta no navegador ({path}).
+	Figure {number}: interactive figure (Plotly) opened in the Figures window.	Figure {number}: figura interativa (Plotly) aberta na janela Figures.
+	Plotly: drag to rotate, scroll to zoom	Plotly: arraste para girar, role para ampliar
+	Could not start the interactive figure in the kernel.	Não foi possível iniciar a figura interativa no kernel.
+	Embedded webview unavailable: {reason}.	Webview embutido indisponível: {reason}.
+	Embedded webview unavailable on this platform.	Webview embutido indisponível nesta plataforma.
+	WGLMakie: drag to rotate, scroll to zoom	WGLMakie: arraste para girar, role para ampliar
+	No figure.	Sem figura.
+	Renderer failure: {message}	Falha no renderer: {message}
+	Install {package}	Instalar {package}
+	Installing {package}…	Instalando {package}…
+	Interactive (Plotly)	Interativo (Plotly)
+	Opens an optional interactive view. Requires Plots.jl in the Julia kernel and internet to load Plotly.js.	Abre uma visualização interativa opcional. Requer Plots.jl no kernel Julia e internet para carregar o Plotly.js.
+	Kernel library	Biblioteca do kernel
+	Kernel (unavailable)	Kernel (indisponível)
+	Renderer:	Renderizador:
+	Plots.jl (environment backend)	Plots.jl (backend do ambiente)
+	Internal MATCraft renderer (Rust)	Renderizador interno do MATCraft (Rust)
+	Rust (internal)	Rust (interno)
+	Use Rust	Usar Rust
+	Start and wait for the kernel to install.	Inicie e aguarde o kernel para instalar.
+	Rendering with {renderer}…	Renderizando com {renderer}…
+	Help	Ajuda
+	Redo	Refazer
+	Undo	Desfazer
+	Copy table	Copiar tabela
+	Title alignment	Alinhamento do título
+	Bold (title)	Negrito (título)
+	Decrease font size	Diminuir a letra
+	Increase font size	Aumentar a letra
+	Italic (title)	Itálico (título)
+	Fit lines, polynomials and interpolants to the data	Ajustar retas, polinómios e interpolantes aos dados
+	Turn on to drag and rotate the surface (surf)	Ative para arrastar e girar a superfície (surf)
+	Update the figure when the variable changes in the Workspace	Atualizar a figura quando a variável muda no Workspace
+	Minimum, maximum, mean, median, mode, standard deviation and range	Mínimo, máximo, média, mediana, moda, desvio e amplitude
+	Writes a function that recreates this figure	Escreve uma função que refaz esta figura
+	Figures: pick a type in PLOTS; FIGURE sets title/labels/legend, FORMAT changes colors and lines (turn on 'Select & plot edit' and click the figure), TOOLS has Basic Fitting and Data Statistics.	Figures: escolha um tipo no PLOTS; FIGURE põe título/rótulos/legenda, FORMAT muda cores e linhas (ligue 'Select & plot edit' e clique na figura), TOOLS tem Basic Fitting e Data Statistics.
+	All	Todos
+	Data	Dados
+	Figure (FIG)	Figura (FIG)
+	MATLAB files	Arquivos MATLAB
+	Source Control	Controle de versão
+	No grouping	Sem agrupamento
+	Type	Tipo
+	Available with a ready Python or Julia kernel.	Disponível com um kernel Python ou Julia pronto.
+	Git is not available on this platform.	Git não está disponível nesta plataforma.
+	Hidden files	Arquivos ocultos
+	Size column	Coluna de tamanho
+	Upload file…	Enviar arquivo…
+	Bring a file from outside the folder into the project	Trazer um arquivo de fora da pasta para o projeto
+	create	criar
+	delete	excluir
+	paste	colar
+	rename	renomear
+	replace	substituir
+	Ascending	Crescente
+	Descending	Decrescente
+	Names ignored in the .mat: {names}.	Nomes ignorados no .mat: {names}.
+	Import .mat with an active Octave kernel.	Importe .mat com um kernel Octave ativo.
+	The .mat variable list came back incomplete.	A lista de variáveis do .mat veio incompleta.
+	This .mat operation needs an active Octave kernel.	Esta operação de .mat precisa de um kernel Octave ativo.
+	The .mat file has no variables Octave can load here.	O arquivo .mat não tem variáveis que o Octave possa carregar por aqui.
+	Octave did not list the .mat variables.	O Octave não listou as variáveis do .mat.
+	MAT v7.3 detected. The import depends on the HDF5 types this Octave installation can read.	MAT v7.3 detectado. A importação depende dos tipos HDF5 que esta instalação do Octave consegue ler.
+	Wait for the Octave kernel to be idle.	Aguarde o kernel Octave ficar ocioso.
+	Wait for the Octave kernel to be idle to read the .mat.	Aguarde o kernel Octave ficar ocioso para ler o .mat.
+	The operation changes the environment associated with the kernel. The output appears in the console.	A operação altera o ambiente associado ao kernel. A saída aparece no console.
+	Install	Instalar
+	Install package?	Instalar pacote?
+	Package name	Nome do pacote
+	Remove package?	Remover pacote?
+	Select package for installation	Selecionar pacote para instalação
+	Start a Python, Julia or R kernel.	Inicie um kernel Python, Julia ou R.
+	Hide panel	Ocultar painel
+	Hide panel (View ▸ Panels brings it back)	Ocultar painel (View ▸ Panels traz de volta)
+	Move panel	Mover painel
+	Copy path	Copiar caminho
+	Cut	Recortar
+	Delete…	Excluir…
+	Download	Baixar
+	(empty folder)	(pasta vazia)
+	Folders	Pastas
+	Files	Arquivos
+	Open externally	Abrir externamente
+	Open folder	Abrir pasta
+	Open in editor	Abrir no editor
+	Rename…	Renomear…
+	Show in File Manager	Mostrar no gerenciador de arquivos
+	{changed} file(s) changed in the editor, {skipped} skipped.	{changed} arquivo(s) alterado(s) no editor, {skipped} ignorado(s).
+	Apply {total} occurrence(s) in the editor	Aplicar {total} ocorrência(s) no editor
+	Match case	Diferenciar maiúsculas e minúsculas
+	Deselect All	Desmarcar todas
+	Search filters	Filtros de busca
+	Search file names and contents in the current folder.	Busque nos nomes e no conteúdo dos arquivos da pasta atual.
+	Could not list files: {error}	Falha ao listar arquivos: {error}
+	No text occurrences in the searched files.	Nenhuma ocorrência de texto nos arquivos da busca.
+	The searched text does not appear in the document.	O texto buscado não aparece no documento.
+	Open file folder	Abrir pasta do arquivo
+	Could not read or save the search file: {error}	Falha ao ler ou salvar o arquivo de busca: {error}
+	Unreadable search preset: {error}	Preset de busca ilegível: {error}
+	The preview exceeds 16 MB. Narrow the search.	A prévia excede 16 MB. Restrinja a busca.
+	Replace all occurrences in the selected file	Substituir todas as ocorrências no arquivo selecionado
+	Replace the first occurrence in the selected file	Substituir a primeira ocorrência no arquivo selecionado
+	Replacement made in the editor. Save the file to write it.	Substituição feita no editor. Salve o arquivo para gravar.
+	{n} result(s)	{n} resultado(s)
+	The changes will open in the editor. Review and save the files to write them.	As alterações serão abertas no editor. Revise e salve os arquivos para gravá-las.
+	Search failed: {error}	Falha na busca: {error}
+	Select All	Selecionar todas
+	Show or hide Replace	Mostrar ou recolher substituição
+	More than 10,000 occurrences in one file. Narrow the search.	Há mais de 10.000 ocorrências em um arquivo. Restrinja a busca.
+	Whole word	Buscar palavras inteiras
+	File name	Nome do arquivo
+	Double-click to run again	Clique duplo para executar de novo
+	Mark	Marcação
+	No active kernel.	Sem kernel ativo.
+	No variables yet.	Nenhuma variável ainda.
+	The Workspace appears when the kernel is ready.	O Workspace aparece quando o kernel estiver pronto.
+	Open variable	Abrir variável
+	Plot via kernel (Figures)	Plot pelo kernel (Figures)
+	Plot (Figures window)	Plot (janela Figures)
+	bottom strip	faixa de baixo
+	Bottom	Em baixo
+	central area	área central
+	Center	Centro
+	left column	coluna da esquerda
+	Left	Esquerda
+	right column	coluna da direita
+	Right	Direita
+	BenchmarkTools · {samples} samples · {allocations} allocations · {bytes} bytes per run	BenchmarkTools · {samples} amostras · {allocations} alocações · {bytes} bytes por execução
+	Compilation	Compilação
+	Execution ended without completing the profiler collection.	A execução terminou sem completar a coleta do profiler.
+	Incomplete line measurement.	Medição de linha incompleta.
+	Incomplete Python line measurement.	Medição de linha Python incompleta.
+	Invalid benchmark measurements.	Medições de benchmark inválidas.
+	Invalid block measurement.	Medição de bloco inválida.
+	Invalid block line.	Linha de bloco inválida.
+	Invalid line measurement.	Medição de linha inválida.
+	Invalid profiling metadata.	Metadados de profiling inválidos.
+	Invalid Python line measurement.	Medição de linha Python inválida.
+	Invalid Python profiling text.	Texto de profiling Python inválido.
+	Invalid profiler stack.	Pilha do profiler inválida.
+	Line path missing.	Caminho da linha ausente.
+	Source path missing.	Caminho de fonte ausente.
+	Source content missing.	Conteúdo de fonte ausente.
+	The kernel returned no profiler summary.	O kernel não retornou o resumo do profiler.
+	Python profiling text is not valid UTF-8.	Texto de profiling Python não está em UTF-8.
+	The report's script is no longer open.	O script do relatório não está mais aberto.
+	Could not open the measured file: {file}	Não foi possível abrir o arquivo medido: {file}
+	Highlight the lines that take the most time and the search results	Highlight linhas de maior tempo e resultados da busca
+	{measured} lines with measurements · {total} lines in the file	{measured} linhas com medições · {total} linhas no arquivo
+	Median	Mediana
+	Julia: Profile stdlib sampling; times estimated from the samples.	Julia: amostragem do Profile stdlib; tempos estimados a partir dos samples.
+	Python: line instrumentation in .py files in the working folder (sys.settrace; includes tracer overhead).	Python: instrumentação por linha em arquivos .py da pasta de trabalho (sys.settrace; inclui overhead do tracer).
+	R: Rprof with line.profiling; CPU sampling, 10 ms interval.	R: Rprof com line.profiling; amostragem de CPU, intervalo de 10 ms.
+	Profiling method unavailable.	Método de profiling indisponível.
+	Minimum	Mínimo
+	No kernel compatible with the script.	Nenhum kernel compatível com o script.
+	No line measurements for this selection.	Sem medições por linha para esta seleção.
+	Open the script full listing	Abrir listagem completa do script
+	Open this report's script in the editor.	Abra no editor o script deste relatório.
+	Report printing is not available yet.	Impressão de relatórios ainda não está disponível.
+	Execution duration	Duração da execução
+	Run the script once and measure per line	Executar script uma vez e medir por linha
+	Runs the whole script once and opens the report by line.	Executa o script inteiro uma vez e abre o relatório por linha.
+	Running and collecting measurements…	Executando e coletando medições…
+	The Julia sample buffer filled up. Measurements may be incomplete.	O buffer de amostras Julia ficou cheio. As medições podem estar incompletas.
+	{label} · {value} · {percent}% of the time captured in the stacks	{label} · {value} · {percent}% do tempo capturado nas pilhas
+	Samples	Amostras
+	Select a piece of Julia code to measure.	Selecione um trecho de código Julia para medir.
+	Time per run	Tempo por execução
+	Total time	Tempo total
+	The visualization reached the bar or depth limit.	A visualização atingiu o limite de barras ou profundidade.
+	Profiling is not available for {lang}.	Profiling não está disponível para {lang}.
+	Use Run and Time to generate a report.	Use Run and Time para gerar um relatório.
+	Close this terminal	Fechar este terminal
+	Dismiss warnings	Dispensar avisos
+	Shell in the current folder	Shell na pasta atual
+	Shell in the project folder	Shell na pasta do projeto
+	No terminal open.	Nenhum terminal aberto.
+	Open {name}:{line}	Abrir {name}:{line}
+	Opening the kernel console…	Abrindo o console do kernel…
+	Reopen REPL	Reabrir REPL
+	The REPL exited ({reason}).	O REPL encerrou ({reason}).
+	Could not open the REPL: {error}	Não foi possível abrir o REPL: {error}
+	↑ {n} lines	↑ {n} linhas

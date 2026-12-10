@@ -587,7 +587,8 @@ impl MATCraft {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.add_space(8.0);
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    if icon_button(ui, Icon::Help, BLUE, 20.0).on_hover_text("Sobre / Ajuda").clicked() {
+                    // Primeira palavra traduzida pelo catálogo (P1.5): a fonte é o inglês, como no framework.
+                    if icon_button(ui, Icon::Help, BLUE, 20.0).on_hover_text(crate::tr("About / Help")).clicked() {
                         acts.push(Action::About);
                     }
                     if icon_button(ui, Icon::Save, crate::theme::select(), 20.0).on_hover_text("Salvar (Ctrl+S)").clicked() {

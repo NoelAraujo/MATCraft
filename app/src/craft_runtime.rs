@@ -6,9 +6,11 @@
 //! que tem o seu próprio `eframe::App`: `before_input` a cada quadro, `logic` a cada quadro e
 //! `before_ui` a cada passo (nativo). Ver `craft-framework.md` §2.2.
 
+use std::cell::RefCell;
 use std::sync::Arc;
 
 use craft::host::{self, AppInfo, Host};
+use craft::i18n::{CatalogSource, I18n, Lang};
 use craft::ui::runtime::env::RootEnv;
 
 /// O tema do app. JSON validado no primeiro teste deste módulo: `parse` roda `ThemeDef::validate`.
@@ -22,6 +24,41 @@ pub(crate) struct Runtime {
     /// O `Env` raiz: tema, tamanhos e as escolhas de aparência. Vai no `FrameInput` a cada quadro;
     /// é dele que o `StyleCx` tira os `Tokens`.
     root: RootEnv,
+}
+
+/// O catálogo do app, no formato do `craft-i18n`: contexto vazio, inglês como fonte.
+const CATALOG_PT_BR: &str = include_str!("../i18n/pt-br.tsv");
+
+thread_local! {
+    /// O tradutor do app, para código que não tem um `Ui` à mão (é o mesmo `I18n` que vai no
+    /// `Host`; nenhum segundo catálogo).
+    static TRANSLATOR: RefCell<Option<(Arc<I18n>, Lang)>> = const { RefCell::new(None) };
+}
+
+/// Monta o `I18n` com o catálogo pt-BR do app e o idioma padrão.
+fn build_i18n() -> Option<(Arc<I18n>, Lang)> {
+    let source: CatalogSource = Box::new(|| Ok(CATALOG_PT_BR.to_string()));
+    let (i18n, problems) = I18n::from_sources(
+        [("pt-br".to_string(), Some("Português (Brasil)".to_string()), source)],
+        &["pt-br"],
+    );
+    for problem in problems {
+        eprintln!("MATCraft: catálogo de tradução: {problem}");
+    }
+    let lang = i18n.from_code("pt-br")?;
+    Some((Arc::new(i18n), lang))
+}
+
+/// A palavra da interface, traduzida para o idioma em vigor.
+///
+/// A fonte é o **inglês**: é a coluna de origem do catálogo do framework, e é o que o app
+/// escreve no código (`tr("Close")`). Sem tradutor instalado (testes que não montam o runtime)
+/// devolve a própria fonte.
+pub(crate) fn tr(source: &str) -> String {
+    TRANSLATOR.with(|slot| match &*slot.borrow() {
+        Some((i18n, lang)) => i18n.t(*lang, source).to_string(),
+        None => source.to_string(),
+    })
 }
 
 /// O `Env` raiz com o tema `matcraft` e os tamanhos do app.
@@ -40,15 +77,20 @@ impl Runtime {
     /// Instala o `Host` e (no nativo) o runtime do framework sobre o contexto do egui.
     pub(crate) fn install(cc: &eframe::CreationContext<'_>) -> Self {
         let ctx = &cc.egui_ctx;
-        let host = Arc::new(
-            Host::builder(AppInfo {
-                id: "matcraft",
-                name: "MATCraft",
-                version: env!("CARGO_PKG_VERSION"),
-            })
-            .jobs(host::default_jobs())
-            .build(),
-        );
+        let i18n = build_i18n();
+        if let Some((i18n, lang)) = &i18n {
+            TRANSLATOR.with(|slot| *slot.borrow_mut() = Some((Arc::clone(i18n), *lang)));
+        }
+        let mut builder = Host::builder(AppInfo {
+            id: "matcraft",
+            name: "MATCraft",
+            version: env!("CARGO_PKG_VERSION"),
+        })
+        .jobs(host::default_jobs());
+        if let Some((i18n, lang)) = &i18n {
+            builder = builder.i18n(Arc::clone(i18n)).lang(*lang);
+        }
+        let host = Arc::new(builder.build());
         // `install` consome um `Host`; o clone copia os `Arc`s e a geração, então o host que
         // fica instalado e o que vai no `FrameInput` são o mesmo em tudo o que importa.
         (*host).clone().install(ctx);
@@ -147,5 +189,23 @@ mod tests {
     #[test]
     fn the_size_overrides_parse() {
         assert!(craft::theme::AppSizes::parse(SIZES_JSON).is_ok(), "sizes.json precisa passar no parser");
+    }
+}
+
+#[cfg(test)]
+mod i18n_tests {
+    use super::*;
+
+    #[test]
+    fn the_catalog_translates_an_english_source_and_keeps_the_rest() {
+        let (i18n, lang) = build_i18n().expect("catálogo pt-BR monta");
+        assert_eq!(i18n.t(lang, "Close"), "Fechar");
+        // Uma fonte sem linha no catálogo volta como veio (o inglês do framework).
+        assert_eq!(i18n.t(lang, "A word this app never wrote"), "A word this app never wrote");
+    }
+
+    #[test]
+    fn without_a_translator_the_source_is_returned() {
+        assert_eq!(tr("Close"), "Close");
     }
 }

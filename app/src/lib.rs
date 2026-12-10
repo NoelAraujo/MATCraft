@@ -12,6 +12,7 @@ mod batch;
 mod chart;
 mod console;
 mod craft_runtime;
+pub(crate) use craft_runtime::tr;
 #[allow(dead_code)]
 mod dock;
 mod editor;

@@ -179,6 +179,35 @@ no arquivo que o autor está tocando. O `widgets.rs` já não tem literal de cor
 
 ---
 
+## D24 — A tradução procura pela fonte em inglês
+
+**Decisão.** O catálogo do app tem contexto vazio e o **inglês** como fonte (`\tClose\tFechar`), e o
+código chama `crate::tr("Close")`. A chave semântica da extração (`chrome.about.tooltip`) fica só
+no registro em `docs/port/i18n/`.
+
+**Motivo.** O `craft-i18n` resolve por `I18n::t(lang, fonte)`, e o fixture do crate usa contexto
+vazio. Uma busca por chave exigiria `get(lang, contexto, fonte)` e obrigaria o app a carregar as
+duas colunas em cada chamada — o oposto de "a interface pede significado".
+
+**Consequência.** Duas fontes iguais com traduções diferentes colidem; aconteceu 2 vezes em 1120.
+Se uma área precisar das duas, a linha ganha contexto e a chamada passa a `I18n::get`.
+
+---
+
+## D25 — `tr()` é um atalho para código sem `Ui`
+
+**Decisão.** `crate::tr(fonte)` lê um `I18n` em thread-local, instalado no arranque com o **mesmo**
+`Arc` que vai no `Host`.
+
+**Motivo.** Muito do desenho do app (rótulos de ação, nomes de painel, textos de menu) acontece em
+funções sem `ui` à mão; exigir `ui` só para traduzir forçaria plumbing em centenas de sítios.
+Não há segundo catálogo: é o mesmo objeto que o `Host` carrega.
+
+**Consequência.** Sem tradutor instalado (testes que não montam o runtime) `tr()` devolve a fonte,
+então nenhum teste existente muda. A área que quiser o caminho canônico usa `Host::of(ui).i18n()`.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -461,6 +490,35 @@ continuação. Nenhuma dessas é cor de interface, e todas quebraram o build.
 
 **Consequência.** O diff de cada área mostra só as cores dela, e o `cargo check` localiza o erro
 no arquivo que o autor está tocando. O `widgets.rs` já não tem literal de cor.
+
+---
+
+## D24 — A tradução procura pela fonte em inglês
+
+**Decisão.** O catálogo do app tem contexto vazio e o **inglês** como fonte (`\tClose\tFechar`), e o
+código chama `crate::tr("Close")`. A chave semântica da extração (`chrome.about.tooltip`) fica só
+no registro em `docs/port/i18n/`.
+
+**Motivo.** O `craft-i18n` resolve por `I18n::t(lang, fonte)`, e o fixture do crate usa contexto
+vazio. Uma busca por chave exigiria `get(lang, contexto, fonte)` e obrigaria o app a carregar as
+duas colunas em cada chamada — o oposto de "a interface pede significado".
+
+**Consequência.** Duas fontes iguais com traduções diferentes colidem; aconteceu 2 vezes em 1120.
+Se uma área precisar das duas, a linha ganha contexto e a chamada passa a `I18n::get`.
+
+---
+
+## D25 — `tr()` é um atalho para código sem `Ui`
+
+**Decisão.** `crate::tr(fonte)` lê um `I18n` em thread-local, instalado no arranque com o **mesmo**
+`Arc` que vai no `Host`.
+
+**Motivo.** Muito do desenho do app (rótulos de ação, nomes de painel, textos de menu) acontece em
+funções sem `ui` à mão; exigir `ui` só para traduzir forçaria plumbing em centenas de sítios.
+Não há segundo catálogo: é o mesmo objeto que o `Host` carrega.
+
+**Consequência.** Sem tradutor instalado (testes que não montam o runtime) `tr()` devolve a fonte,
+então nenhum teste existente muda. A área que quiser o caminho canônico usa `Host::of(ui).i18n()`.
 
 ---
 
