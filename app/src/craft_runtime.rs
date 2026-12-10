@@ -9,10 +9,31 @@
 use std::sync::Arc;
 
 use craft::host::{self, AppInfo, Host};
+use craft::ui::runtime::env::RootEnv;
+
+/// O tema do app. JSON validado no primeiro teste deste módulo: `parse` roda `ThemeDef::validate`.
+const THEME_JSON: &[u8] = include_bytes!("../themes/matcraft.json");
+/// Os overrides de tamanho do app (`AppSizes::parse`).
+const SIZES_JSON: &[u8] = include_bytes!("../themes/sizes.json");
 
 /// O que fica vivo enquanto o app roda.
 pub(crate) struct Runtime {
     host: Arc<Host>,
+    /// O `Env` raiz: tema, tamanhos e as escolhas de aparência. Vai no `FrameInput` a cada quadro;
+    /// é dele que o `StyleCx` tira os `Tokens`.
+    root: RootEnv,
+}
+
+/// O `Env` raiz com o tema `matcraft` e os tamanhos do app.
+fn root_env() -> RootEnv {
+    let mut root = RootEnv::default();
+    match craft::theme::format::parse(THEME_JSON) {
+        Ok(file) => root = root.library_theme(Arc::new(file.theme)),
+        // Um tema que não valida não derruba o app: ele abre com o tema do suite.
+        Err(errors) => eprintln!("MATCraft: tema matcraft inválido, usando o do suite: {errors:?}"),
+    }
+    root.sizes = Arc::new(craft::theme::AppSizes::parse_or_default(SIZES_JSON));
+    root
 }
 
 impl Runtime {
@@ -52,7 +73,7 @@ impl Runtime {
             }
         }
 
-        Self { host }
+        Self { host, root: root_env() }
     }
 
     /// A cada quadro, antes do input do egui: entrega ao runtime o que ele acumulou e o `Host`.
@@ -67,7 +88,7 @@ impl Runtime {
             embed::before_input(ctx, move |_output| {
                 // Os comandos que o runtime disparou ainda não são lidos: o app tem a sua
                 // própria tabela (P1.6). O `Host` já vai, porque `Host::of(ui)` o lê.
-                FrameInput::new(RootEnv::default()).host(Arc::clone(&host))
+                FrameInput::new(self.root.clone()).host(Arc::clone(&host))
             });
         }
         #[cfg(target_arch = "wasm32")]
@@ -86,5 +107,46 @@ impl Runtime {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn before_ui(&self, ctx: &egui::Context, frame: &eframe::Frame) {
         craft::ui::shell::embed::before_ui(ctx, frame);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_theme_file_is_valid_and_pins_the_matlab_surface() {
+        let file = craft::theme::format::parse(THEME_JSON).expect("o tema do app precisa validar");
+        assert_eq!(file.theme.id.as_str(), "matcraft");
+
+        let app = craft::theme::AppId::parse("matcraft").expect("id do app válido");
+        let appearance = craft::theme::Appearance {
+            mode: craft::theme::Mode::Light,
+            contrast: craft::theme::Contrast::Standard,
+            size: craft::theme::Size::Compact,
+            text_size: craft::theme::TextSize::Small,
+            reduced_motion: false,
+        };
+        let resolved = craft::theme::resolve(&file.theme, appearance, Some(&app));
+        assert_eq!(
+            resolved.tokens.color.surface.panel,
+            craft::theme::Rgba([0xe6, 0xe6, 0xe6, 0xff]),
+            "surface.panel é o BG do MATLAB"
+        );
+        assert_eq!(
+            resolved.tokens.color.text.normal,
+            craft::theme::Rgba([0x21, 0x21, 0x21, 0xff]),
+            "text.normal é o TEXT do MATLAB"
+        );
+        assert!(
+            resolved.warnings.is_empty(),
+            "o tema não pode ter par de contraste abaixo do mínimo: {:?}",
+            resolved.warnings
+        );
+    }
+
+    #[test]
+    fn the_size_overrides_parse() {
+        assert!(craft::theme::AppSizes::parse(SIZES_JSON).is_ok(), "sizes.json precisa passar no parser");
     }
 }

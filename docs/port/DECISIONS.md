@@ -136,6 +136,33 @@ comandos dele; a P1.6 liga a tabela de comandos e apaga a tabela antiga.
 
 ---
 
+## D21 — O tema do app é embutido, não lido do suite
+
+**Decisão.** `matcraft.json` e `sizes.json` entram por `include_bytes!` em `craft_runtime`, e o
+`RootEnv` é montado com `library_theme`.
+
+**Motivo.** O app ainda não tem settings (P1.8) nem o store do suite; ler de disco no arranque
+criaria um segundo caminho de configuração antes de existir o primeiro. O tema também é
+identidade do app, não preferência: ele é o default que o usuário pode trocar depois.
+
+**Consequência.** Quando a escolha do usuário existir (`AppChoice`/`selection.json`), ela é
+aplicada por cima. O caminho de leitura de disco já está pronto no `craft-theme-store`, então
+nada é jogado fora.
+
+---
+
+## D22 — `sizes.json` que não valida cai no default, com teste guardando
+
+**Decisão.** `AppSizes::parse_or_default` no arranque, mais um teste que exige que o arquivo
+embutido passe no `parse`.
+
+**Motivo.** Um override de tamanho quebrado não pode impedir o app de abrir. Mas o arquivo é
+nosso, e o teste garante que o caminho de fallback nunca é o que roda de verdade.
+
+**Consequência.** O erro aparece no CI (teste vermelho) em vez de na tela do usuário.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -375,6 +402,33 @@ duplicaria ações.
 
 **Consequência.** O runtime já toma as teclas (Tab/F6/Esc/F10/⌘Q) mas o app não reage aos
 comandos dele; a P1.6 liga a tabela de comandos e apaga a tabela antiga.
+
+---
+
+## D21 — O tema do app é embutido, não lido do suite
+
+**Decisão.** `matcraft.json` e `sizes.json` entram por `include_bytes!` em `craft_runtime`, e o
+`RootEnv` é montado com `library_theme`.
+
+**Motivo.** O app ainda não tem settings (P1.8) nem o store do suite; ler de disco no arranque
+criaria um segundo caminho de configuração antes de existir o primeiro. O tema também é
+identidade do app, não preferência: ele é o default que o usuário pode trocar depois.
+
+**Consequência.** Quando a escolha do usuário existir (`AppChoice`/`selection.json`), ela é
+aplicada por cima. O caminho de leitura de disco já está pronto no `craft-theme-store`, então
+nada é jogado fora.
+
+---
+
+## D22 — `sizes.json` que não valida cai no default, com teste guardando
+
+**Decisão.** `AppSizes::parse_or_default` no arranque, mais um teste que exige que o arquivo
+embutido passe no `parse`.
+
+**Motivo.** Um override de tamanho quebrado não pode impedir o app de abrir. Mas o arquivo é
+nosso, e o teste garante que o caminho de fallback nunca é o que roda de verdade.
+
+**Consequência.** O erro aparece no CI (teste vermelho) em vez de na tela do usuário.
 
 ---
 
