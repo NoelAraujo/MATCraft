@@ -43,6 +43,9 @@ pub(crate) struct Runtime {
     engine: Mutex<Vec<String>>,
     /// Cliques pedidos por `ui.click`, à espera do próximo `raw_input_hook`.
     clicks: Mutex<Vec<egui::Pos2>>,
+    /// Soltas pendentes: um clique é pressa num quadro e solta no seguinte, como a entrada real
+    /// (com pressa e solta juntas, um popup abre e fecha no mesmo gesto).
+    releases: Mutex<Vec<egui::Pos2>>,
     /// O canal de controle (`--control`), que traz pedidos de fora para o app responder (P0.5).
     #[cfg(not(target_arch = "wasm32"))]
     control: Mutex<Option<ControlChannel>>,
@@ -207,6 +210,7 @@ impl Runtime {
             pending: Mutex::new(Vec::new()),
             engine: Mutex::new(Vec::new()),
             clicks: Mutex::new(Vec::new()),
+            releases: Mutex::new(Vec::new()),
             #[cfg(not(target_arch = "wasm32"))]
             control: Mutex::new(control),
             #[cfg(not(target_arch = "wasm32"))]
@@ -409,6 +413,18 @@ impl Runtime {
         self.clicks.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
     }
 
+    /// As soltas pendentes dos cliques do quadro anterior.
+    pub(crate) fn take_releases(&self) -> Vec<egui::Pos2> {
+        self.releases.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
+    }
+
+    /// Guarda a solta de um clique para o quadro seguinte.
+    pub(crate) fn hold_release(&self, at: egui::Pos2) {
+        if let Ok(mut queue) = self.releases.lock() {
+            queue.push(at);
+        }
+    }
+
     /// O código pedido de fora (por `engine.execute`), para o app mandar ao kernel.
     pub(crate) fn take_engine(&self) -> Vec<String> {
         self.engine.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
@@ -444,10 +460,17 @@ mod tests {
             reduced_motion: false,
         };
         let resolved = craft::theme::resolve(&file.theme, appearance, Some(&app));
+        // O corpo do painel no MATLAB é branco; o cinza do desktop é `surface.background`
+        // (o dock pinta o corpo do grupo com `SurfaceKind::Panel` — D35).
         assert_eq!(
             resolved.tokens.color.surface.panel,
+            craft::theme::Rgba([0xff, 0xff, 0xff, 0xff]),
+            "surface.panel é o branco do corpo do painel"
+        );
+        assert_eq!(
+            resolved.tokens.color.surface.background,
             craft::theme::Rgba([0xe6, 0xe6, 0xe6, 0xff]),
-            "surface.panel é o crate::theme::bg() do MATLAB"
+            "surface.background é o cinza do desktop"
         );
         assert_eq!(
             resolved.tokens.color.text.normal,

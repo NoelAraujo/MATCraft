@@ -62,21 +62,18 @@ impl eframe::App for MATCraft {
         self.runtime.before_input(ctx);
         // O clique do canal de controle entra no `RawInput` **antes** de o egui processar o
         // quadro: a injeção sintética do framework só é consumida num pass do Craft, que um app
-        // em `embed` não executa (P1.6b). Aqui o evento é o de verdade.
-        for click in self.runtime.take_clicks() {
-            input.events.push(egui::Event::PointerMoved(click));
-            input.events.push(egui::Event::PointerButton {
-                pos: click,
-                button: egui::PointerButton::Primary,
-                pressed: true,
-                modifiers: egui::Modifiers::NONE,
-            });
-            input.events.push(egui::Event::PointerButton {
-                pos: click,
-                button: egui::PointerButton::Primary,
-                pressed: false,
-                modifiers: egui::Modifiers::NONE,
-            });
+        // em `embed` não executa (P1.6b).
+        //
+        // A pressa é deste quadro e a solta do seguinte: com as duas juntas, um popup abre e
+        // fecha no mesmo gesto (o release conta como clique fora do popup que acabou de abrir).
+        for at in self.runtime.take_releases() {
+            input.events.push(egui::Event::PointerMoved(at));
+            input.events.push(pointer_button(at, false));
+        }
+        for at in self.runtime.take_clicks() {
+            input.events.push(egui::Event::PointerMoved(at));
+            input.events.push(pointer_button(at, true));
+            self.runtime.hold_release(at);
         }
     }
 
@@ -1110,5 +1107,15 @@ impl MATCraft {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
+    }
+}
+
+/// Um evento de botão primário do ponteiro, em `at`.
+fn pointer_button(at: egui::Pos2, pressed: bool) -> egui::Event {
+    egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
     }
 }

@@ -484,3 +484,22 @@ Medido nas capturas, antes e depois:
 **Não é regra do Craft a mudar.** O framework usou o token certo; o valor do token é que estava
 trocado. A correção é de tema, não de código — e é o tipo de diferença que a comparação de capturas
 pega em segundos e o olho leva a atribuir ao framework.
+
+## D36 — A ordem de cores dos gráficos: a clássica, não a do R2026b
+
+**Decisão.** As cores de série ficam as **clássicas** (`#0072bd`, `#d95319`, `#edb120`, `#7e2f8e`,
+`#77ac30`, `#4dbeee`, `#a2142f`), que é o que o app tinha e o que as capturas `old-*` mostram.
+
+**O que o MATLAB instalado diz.** O Codex leu o tema real do MATLAB desta máquina
+(`/usr/local/MATLAB/R2026b/toolbox/matlab/ui_themes/resources/themes.json`) e o R2026b traz uma
+**ordem nova**: `#1171BE`, `#DD5400`, `#EDB120`, `#8516D1`, `#3BAA32`, `#2FBEEF`, `#D1048B`,
+`#FFD60A` (tema claro) — e outra no escuro.
+
+**Por que ficamos com a clássica.** O port é a continuação do app que o utilizador tem: os gráficos
+que ele já fez usam a ordem clássica, e mudá-la mudaria a cor das séries de scripts existentes (um
+`plot` de 3 linhas sairia com cores diferentes). Adotar a ordem de 2026 é uma decisão de produto, não
+um detalhe do port — e fica registada como mudança possível em `matlab-colors.md`.
+
+**Onde está a referência.** `docs/port/reports/matlab-colors.md` (do Codex) tem a tabela das duas
+ordens, o azul de destaque e o que não foi encontrado (o fundo do editor não está no `themes.json`;
+o R2026b guarda-o noutro sítio).
