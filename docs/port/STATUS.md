@@ -6,7 +6,7 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 
 | Tarefa | Agente | Branch | Nota |
 |---|---|---|---|
-| — | — | — | — |
+| P1.1 | lead | `port-P1.1b` | dados prontos; ligar os `Tokens` ao `Env` raiz |
 
 ## Feitas
 
@@ -45,9 +45,14 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | F4 | L1, F3 |
 | G1–G6 | P1.8 |
 
-## Prontas para pegar (quando a dependência fechar)
+## Prontas para pegar
 
-B1 (dock, só componentes existentes), C1 (preferências), P1.2 (tokens), P1.5 (i18n), P1.6 (keymap), F1 (modelo da figura), G6 (remoção do `host-core` morto).
+Com o runtime instalado (P0.3b), as tarefas que só dependem de componentes existentes podem
+começar: **B1** (dock), **C1** (preferências), **P1.2** (tokens), **P1.5** (i18n), **P1.6**
+(keymap), **F1** (modelo da figura), **G6** (remoção do `host-core` morto).
+
+P1.1 está em andamento em `port-P1.1b` (dados prontos; falta ligar os `Tokens` ao `Env` raiz).
+P1.5 tem os dados prontos em `port-P1.5b` (catálogo de 1120 chaves) e falta o tradutor no `Host`.
 
 ## Registro de ondas
 
