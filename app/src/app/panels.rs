@@ -258,6 +258,13 @@ impl MATCraft {
             self.actions.push(Action::UndockPanel(panel));
             ui.close();
         }
+        if ui.button("Close Other Panels").clicked() {
+            let others = Panel::ALL.into_iter().filter(|&other| other != panel && self.panel_shown(other)).collect::<Vec<_>>();
+            self.actions.extend(others.into_iter().map(Action::TogglePanel));
+            ui.close();
+        }
+        ui.add_enabled(false, egui::Button::new("Maximize Frame"))
+            .on_disabled_hover_text("A maximização de grupo precisa ser ativada na configuração do dock.");
         ui.menu_button("Mover painel", |ui| {
             for zone in Zone::ALL {
                 if ui.add_enabled(self.zone_of(panel) != Some(zone), egui::Button::new(zone.short())).clicked() {
@@ -450,7 +457,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
                             ui.close();
                         }
                     }
-                    if f.is_dir && matches!(self.active_lang(), Lang::Python | Lang::Julia) {
+                    if f.is_dir && self.active_lang() == Lang::Julia {
                         ui.menu_button("Search Path", |ui| {
                             for (label, add, recursive) in [
                                 ("Add Folder", true, false), ("Add with Subfolders", true, true),
@@ -574,6 +581,9 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             ui.add_space((ui.available_height() - 22.0).max(0.0));
         }
         let (header, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+        let title_rect = header.with_max_x(header.right() - 24.0);
+        let header_response = ui.interact(title_rect, ui.id().with("workspace_header_context"), Sense::click());
+        header_response.context_menu(|ui| self.workspace_menu(ui));
         let pane = ActivePane::Docked(Panel::Workspace);
         self.focus_pane_on_press(ui, if self.workspace_collapsed { header } else { body }, pane);
         let painter = ui.painter();
@@ -606,32 +616,40 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
     fn workspace_menu(&mut self, ui: &mut egui::Ui) {
         let panel = Panel::Workspace;
         let detached = self.dock_floating(panel);
-        let ready = self.active.as_ref().is_some_and(|kernel| self.workspace_kernel_ready(kernel));
+        let ready = self.active.as_ref().is_some_and(|kernel| {
+            self.workspace_kernel_ready(kernel) && (self.kernel_is_octave(kernel) || self.lang_of(kernel) == Lang::Julia)
+        });
         let has_variables = !self.vars.is_empty();
         ui.set_min_width(155.0);
         let item = |ui: &mut egui::Ui, label: &str, enabled| {
             ui.add_enabled(enabled, egui::Button::new(label).frame_when_inactive(false))
         };
         // Os itens vêm da tabela de comandos (`commands.rs`), não de uma segunda lista.
-        for (cmd, enabled) in [
-            (Cmd::NewVariable, ready),
-            (Cmd::SaveWorkspace, ready && has_variables),
-            (Cmd::ImportMat, ready && self.active.as_ref().is_some_and(|kernel| self.kernel_is_octave(kernel))),
-            (Cmd::DeleteWorkspace, ready && has_variables),
-            (Cmd::RefreshWorkspace, ready),
+        for (cmd, enabled, reason) in [
+            (Cmd::NewVariable, ready, "Requer um kernel Julia ou Octave pronto."),
+            (Cmd::SaveWorkspace, ready && has_variables, if has_variables { "Requer um kernel Julia ou Octave pronto." } else { "O Workspace está vazio." }),
+            (Cmd::ImportMat, ready && self.active.as_ref().is_some_and(|kernel| self.kernel_is_octave(kernel)), "Importar MAT pelo Workspace requer um kernel Octave pronto."),
+            (Cmd::DeleteWorkspace, ready && has_variables, if has_variables { "Requer um kernel Julia ou Octave pronto." } else { "O Workspace está vazio." }),
+            (Cmd::RefreshWorkspace, ready, "Requer um kernel Julia ou Octave pronto."),
         ] {
-            if item(ui, &cmd.label(), enabled).clicked() {
+            if item(ui, &cmd.label(), enabled).on_disabled_hover_text(reason).clicked() {
                 self.actions.push(cmd.action());
                 ui.close();
             }
         }
         ui.separator();
-        if item(ui, "Select All", has_variables).clicked() {
+        if item(ui, "Select All", has_variables).on_disabled_hover_text("O Workspace está vazio.").clicked() {
             self.var_selection = self.vars.iter().map(|v| v.name.clone()).collect();
             ui.close();
         }
+        if item(ui, "Save Selected Variables", ready && !self.var_selection.is_empty())
+            .on_disabled_hover_text(if !ready { "Requer um kernel Julia ou Octave pronto." } else { "Selecione uma ou mais variáveis." }).clicked()
+        {
+            self.actions.push(Action::SaveSelectedVariables(self.var_selection.iter().cloned().collect()));
+            ui.close();
+        }
         ui.separator();
-        item(ui, "Print…", false);
+        item(ui, "Print…", false).on_disabled_hover_text("Impressão do Workspace não está implementada.");
         ui.separator();
         ui.menu_button("Open more panels…", |ui| {
             for other in Panel::ALL.into_iter().filter(|&other| other != panel) {
@@ -655,13 +673,13 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             }
         });
         ui.separator();
-        item(ui, "Maximize", false);
+        item(ui, "Maximize", false).on_disabled_hover_text("O dock ainda não habilita maximização de grupo neste layout.");
         let collapse = if self.workspace_collapsed { "Expand Panel" } else { "Collapse Panel" };
         if item(ui, collapse, true).clicked() {
             self.workspace_collapsed = !self.workspace_collapsed;
             ui.close();
         }
-        item(ui, "Minimize Sidebar", false);
+        item(ui, "Minimize Sidebar", false).on_disabled_hover_text("Este layout não usa uma sidebar minimizável.");
         if detached && item(ui, "Dock", true).clicked() {
             self.actions.push(Action::RedockPanel(panel));
             ui.close();
@@ -677,6 +695,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         use craft::behavior::item_source::keyed;
         use craft::behavior::selection::Selection;
         use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnSpec, SelectMode, ShowCollection as _};
+        use craft::ui::contract::ShowContainer as _;
         use craft::behavior::columns::ColumnWidth;
         use craft::ui::list::ListRow;
         use craft::ui::table::Table;
@@ -715,7 +734,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             .collect();
         let selection: Selection<u64> = Selection::new(chosen, None, None);
 
-        let events = Table::<u64>::new("Workspace", columns)
+        let output = Table::<u64>::new("Workspace", columns)
             .select(SelectMode::Multi)
             .selection(Bind::given(selection))
             .show_items(ui, &source, &mut |key, icx| {
@@ -724,14 +743,24 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
                 };
                 let variable = &row.1;
                 ListRow::new(variable.name.clone())
+                    .row_menu()
                     .cells(icx.cells())
                     .cell(value.clone(), variable.summary.clone())
                     .cell(size.clone(), shape_text(variable))
                     .cell(class.clone(), variable.type_name.clone())
-            })
-            .events;
+            });
 
-        for event in events {
+        let menu_target = output.menu.as_ref().map(|request| request.key);
+        if let Some(id) = menu_target {
+            if let Some((_, variable)) = rows.iter().find(|row| row.0 == id) {
+                if !self.var_selection.contains(&variable.name) {
+                    self.var_selection.clear();
+                    self.var_selection.insert(variable.name.clone());
+                }
+            }
+        }
+
+        for event in output.events {
             match event {
                 CollectionEvent::Selection { change, .. } => {
                     use craft::behavior::selection::SelectionChange;
@@ -761,6 +790,63 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             }
         }
         self.var_sel = self.var_selection.iter().next().cloned();
+        if let Some(id) = menu_target {
+            if let Some((_, variable)) = rows.iter().find(|row| row.0 == id) {
+                let name = variable.name.clone();
+                let names = if self.var_selection.contains(&name) {
+                    self.var_selection.iter().cloned().collect::<Vec<_>>()
+                } else {
+                    vec![name.clone()]
+                };
+                let selected_vars = rows.iter().filter(|row| names.contains(&row.1.name)).collect::<Vec<_>>();
+                let plot_name = selected_vars.iter().find(|row| crate::figure::plottable(&row.1)).map(|row| row.1.name.clone());
+                let ready = self.active.as_ref().is_some_and(|kernel| {
+                    self.workspace_kernel_ready(kernel) && (self.kernel_is_octave(kernel) || self.lang_of(kernel) == Lang::Julia)
+                });
+                let response = output.response.clone();
+                craft::ui::menu::Menu::context("Workspace variable", &response).show(ui, |ui, _| {
+                    if ui.add_enabled(ready, egui::Button::new("Open / Edit"))
+                        .on_disabled_hover_text("Disponível com um kernel Julia ou Octave pronto.").clicked()
+                    {
+                        for name in &names { self.actions.push(Action::OpenVariable(name.clone())); }
+                        ui.close();
+                    }
+                    if ui.add_enabled(ready, egui::Button::new("Save Selection"))
+                        .on_disabled_hover_text("Disponível com um kernel Julia ou Octave pronto.").clicked()
+                    {
+                        self.actions.push(Action::SaveSelectedVariables(names.clone()));
+                        ui.close();
+                    }
+                    if ui.add_enabled(ready, egui::Button::new("Delete Selection"))
+                        .on_disabled_hover_text("Disponível com um kernel Julia ou Octave pronto.").clicked()
+                    {
+                        if let Some(kernel) = self.active.clone() {
+                            self.actions.push(Action::DeleteWorkspaceSelection { kernel, names: names.clone() });
+                        }
+                        ui.close();
+                    }
+                    if ui.button("Copy Name").clicked() {
+                        self.platform.copy_text(ui.ctx(), &names.join("\n"));
+                        ui.close();
+                    }
+                    if ui.add_enabled(ready, egui::Button::new("Duplicate Selection"))
+                        .on_disabled_hover_text("Disponível com um kernel Julia ou Octave pronto.").clicked()
+                    {
+                        self.duplicate_workspace_variables(&names);
+                        ui.close();
+                    }
+                    if ui.add_enabled(ready && plot_name.is_some(), egui::Button::new("Plot Selection"))
+                        .on_disabled_hover_text("Selecione vetor ou matriz numérica e use um kernel pronto.").clicked()
+                    {
+                        if let Some(name) = plot_name.clone() {
+                            self.var_sel = Some(name);
+                            self.actions.push(Action::PlotKernelFig(crate::figure::FigKind::Plot));
+                        }
+                        ui.close();
+                    }
+                });
+            }
+        }
         // O Delete só apaga quando o foco está no painel: sem esta guarda, apagar no editor
         // apagava as variáveis selecionadas do Workspace (achado da revisão da B1–B6).
         let focused = self.active_pane == ActivePane::Docked(Panel::Workspace);
@@ -773,6 +859,33 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
                     names: self.var_selection.iter().cloned().collect(),
                 });
             }
+        }
+    }
+
+    fn duplicate_workspace_variables(&mut self, names: &[String]) {
+        let Some(kernel) = self.active.clone().filter(|kernel| {
+            self.workspace_kernel_ready(kernel) && (self.kernel_is_octave(kernel) || self.lang_of(kernel) == Lang::Julia)
+        }) else { return };
+        let lang = self.lang_of(&kernel);
+        let mut occupied = self.vars.iter().map(|variable| variable.name.clone()).collect::<std::collections::HashSet<_>>();
+        let mut statements = Vec::new();
+        for name in names {
+            let stem = format!("{name}_copy");
+            let mut duplicate = stem.clone();
+            let mut suffix = 2;
+            while occupied.contains(&duplicate) {
+                duplicate = format!("{stem}{suffix}");
+                suffix += 1;
+            }
+            occupied.insert(duplicate.clone());
+            match lang {
+                Lang::Julia => statements.push(format!("{duplicate} = deepcopy({name})")),
+                _ if self.kernel_is_octave(&kernel) => statements.push(format!("{duplicate} = {name}")),
+                _ => {}
+            }
+        }
+        if !statements.is_empty() {
+            self.run_in(&kernel, &statements.join("\n"), Some("% duplicar variáveis selecionadas".into()));
         }
     }
 

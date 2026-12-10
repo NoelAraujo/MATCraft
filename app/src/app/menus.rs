@@ -54,6 +54,7 @@ impl MATCraft {
         let Some((key, pos, opened)) = self.menu else { return };
         let mut acts: Vec<Action> = vec![];
         let mut new_script: Option<Lang> = None;
+        let mut new_template: Option<&'static str> = None;
         let mut close = false;
         let above = key == "kernel";
         let kernels = self.kernels.clone();
@@ -98,16 +99,21 @@ impl MATCraft {
                             item(ui, "Script", "Ctrl+N", false, true, Some(BLUE), Some(Action::NewScript));
                             for label in ["Live Script", "Function", "Live Function", "Class", "Test Class"] {
                                 let supported = self.active_lang().template(label).is_some();
-                                item(ui, label, "", false, supported, None, supported.then_some(Action::NewTemplate(label)));
-                            }
-                            ui.menu_button("System Object", |ui| {
-                                for label in ["Basic", "Advanced", "Simulink Extension"] {
-                                    ui.add_enabled(false, egui::Button::new(label));
+                                let response = widgets::menu_item(ui, label, "", false, supported, None);
+                                if response.clicked() && supported {
+                                    new_template = Some(label);
+                                } else if !supported {
+                                    response.on_hover_text(format!(
+                                        "{} não está disponível para {}; este kernel não tem esse template.",
+                                        label,
+                                        self.active_lang().name(),
+                                    ));
                                 }
-                            });
+                            }
+                            ui.add_enabled(false, egui::Button::new("System Object"))
+                                .on_hover_text("Templates System Object ainda não são suportados.");
                             ui.separator();
                             item(ui, "Text File", "", false, true, None, Some(Action::NewTextFile));
-                            item(ui, "Project", "", false, true, None, Some(Action::NewFolderInline));
                             item(ui, "Figure", "", false, true, None, Some(Action::ShowTab(Tab::Plots)));
                             item(ui, "App", "", false, true, None, Some(Action::ShowTab(Tab::Apps)));
                             ui.separator();
@@ -508,6 +514,10 @@ impl MATCraft {
                     }
                 });
             });
+        if let Some(kind) = new_template {
+            acts.push(Action::NewTemplate(kind));
+            close = true;
+        }
         if let Some(l) = new_script {
             self.new_script(l, false);
         }

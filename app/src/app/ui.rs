@@ -548,17 +548,21 @@ impl MATCraft {
         let mut actions = Vec::new();
         let mut menus = Vec::new();
         widgets::main_ribbon_group(ui, "File", |ui| {
-            if large_button(ui, "New\nScript", Icon::NewScript, BLUE, true, false, false).clicked() {
+            let (primary, menu) = widgets::split_button(
+                ui,
+                "New\nScript",
+                Icon::NewScript,
+                BLUE,
+                true,
+                self.menu.is_some_and(|(key, _, _)| key == "home_new"),
+            );
+            if primary.clicked() {
                 actions.push(Action::NewScript);
             }
-            let live_supported = self.active_lang().template("Live Script").is_some();
-            if large_button(ui, "New\nLive Script", Icon::NewLiveScript, BLUE, live_supported, false, false).clicked() {
-                actions.push(Action::NewTemplate("Live Script"));
+            if menu.clicked() {
+                menus.push(("home_new", menu));
             }
-            for (label, icon, color, key) in [
-                ("New", Icon::Plus, AMBER, "home_new"),
-                ("Open", Icon::FolderOpen, AMBER, "open"),
-            ] {
+            for (label, icon, color, key) in [("Open", Icon::FolderOpen, AMBER, "open")] {
                 let can_open = key != "open" || self.dialogs_ok();
                 let response = large_button(ui, label, icon, color, can_open, true, false);
                 if can_open && response.clicked() {

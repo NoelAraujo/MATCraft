@@ -50,6 +50,44 @@
       ]
     },
     {
+      "id": "focus-workspace-via-channel",
+      "title": "Workspace ativo pelo canal sem mover o painel",
+      "steps": [
+        {
+          "method": "ui.set",
+          "params": {
+            "panel": "workspace",
+            "focus": true
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 300
+          }
+        }
+      ]
+    },
+    {
+      "id": "focus-editor-via-channel",
+      "title": "Editor ativo pelo canal sem mover o painel",
+      "steps": [
+        {
+          "method": "ui.set",
+          "params": {
+            "panel": "documents",
+            "focus": true
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 300
+          }
+        }
+      ]
+    },
+    {
       "id": "three-column",
       "title": "Layout de três colunas",
       "steps": [

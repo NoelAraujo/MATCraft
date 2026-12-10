@@ -21,7 +21,12 @@ impl MATCraft {
             let response = ui.add_enabled_ui(action.is_some(), |ui| {
                 ui.add_sized([WIDTH, 21.0], egui::Button::new(label).right_text("").truncate().frame(true).frame_when_inactive(false))
             }).inner;
-            if response.on_hover_text(label).clicked() {
+            let response = if action.is_some() {
+                response.on_hover_text(label)
+            } else {
+                response.on_disabled_hover_text("Live Scripts não são suportados pelo editor atual.")
+            };
+            if response.clicked() {
                 if let Some(action) = action {
                     if matches!(action, Action::ToggleEditorMaximized) {
                         acts.push(Action::ShowDoc(doc.clone()));
@@ -43,14 +48,15 @@ impl MATCraft {
                     full_folder.into_owned()
                 };
                 let can_add_to_path = self.active.as_ref().is_some_and(|kernel| {
-                    self.workspace_kernel_ready(kernel) && matches!(self.lang_of(kernel), Lang::Python | Lang::Julia)
+                    self.workspace_kernel_ready(kernel) && self.lang_of(kernel) == Lang::Julia
                 });
                 row(ui, &format!("Change Current Folder to {folder_label}"),
                     (folder != self.cwd && folder.is_dir()).then(|| Action::ChangeDir(folder.to_path_buf())));
-                row(ui, &format!("Add {folder_label} to Search Path"),
-                    (can_add_to_path && folder.is_dir()).then(|| Action::ChangeSearchPath {
+                if can_add_to_path && folder.is_dir() {
+                    row(ui, &format!("Add {folder_label} to Search Path"), Some(Action::ChangeSearchPath {
                         folder: folder.to_path_buf(), add: true, recursive: false,
                     }));
+                }
             }
             row(ui, "Show in File Manager", Some(Action::OpenExternal(path.clone(), true)));
             row(ui, "Copy Full Path to Clipboard", Some(Action::CopyFilePath(path.clone())));
@@ -128,6 +134,32 @@ impl MATCraft {
                 ui.close();
             }
         }
+    }
+
+    fn other_document_tab_menu(&self, ui: &mut egui::Ui, doc: &Doc, acts: &mut Vec<Action>) {
+        if ui.button("Close").clicked() {
+            acts.push(Action::CloseDoc(doc.clone()));
+            ui.close();
+        }
+        let others = self.tab_entries().into_iter().map(|(other, _, _)| other)
+            .filter(|other| other != doc).collect::<Vec<_>>();
+        if !others.is_empty() {
+            let can_close = others.iter().all(|other| !matches!(other, Doc::Script(i) if self.scripts[*i].dirty));
+            if ui.add_enabled(can_close, egui::Button::new("Close Other Tabs"))
+                .on_disabled_hover_text("Salve os outros scripts antes de fechar todas as abas.").clicked()
+            {
+                acts.extend(others.into_iter().map(Action::CloseDoc));
+                ui.close();
+            }
+        }
+        if let Doc::Panel(panel) = doc {
+            if ui.button(format!("Float {}", panel.label())).clicked() {
+                acts.push(Action::UndockPanel(*panel));
+                ui.close();
+            }
+        }
+        ui.add_enabled(false, egui::Button::new("Maximize"))
+            .on_disabled_hover_text("A maximização de abas de painel não está disponível neste dock.");
     }
 
     pub(super) fn docked_script_order(&self) -> Vec<usize> {
@@ -220,10 +252,10 @@ impl MATCraft {
                     if tab.clicked() {
                         acts.push(Action::ShowDoc(doc.clone()));
                     }
-                    if let Doc::Script(i) = &doc {
-                        let i = *i;
-                        tab.context_menu(|ui| self.script_tab_menu(ui, i, &mut acts));
-                    }
+                    tab.context_menu(|ui| match &doc {
+                        Doc::Script(i) => self.script_tab_menu(ui, *i, &mut acts),
+                        _ => self.other_document_tab_menu(ui, &doc, &mut acts),
+                    });
                     if ui.small_button("×").clicked() {
                         acts.push(Action::CloseDoc(doc.clone()));
                     }
@@ -247,9 +279,10 @@ impl MATCraft {
                 break;
             }
             let resp = ui.interact(tr, ui.id().with(("doc", k)), Sense::click_and_drag());
-            if let Doc::Script(i) = d {
-                resp.context_menu(|ui| self.script_tab_menu(ui, i, &mut acts));
-            }
+            resp.context_menu(|ui| match &d {
+                Doc::Script(i) => self.script_tab_menu(ui, *i, &mut acts),
+                _ => self.other_document_tab_menu(ui, &d, &mut acts),
+            });
             if resp.drag_started() {
                 match d {
                     _ => {}
@@ -523,9 +556,11 @@ impl MATCraft {
             });
         }
         let bounds = ui.available_rect_before_wrap().intersect(ui.clip_rect());
-        if script_editor(ui, &mut self.scripts[i], self.font_size, self.line_numbers, &self.platform) {
+        let mut acts = Vec::new();
+        if script_editor(ui, &mut self.scripts[i], self.font_size, self.line_numbers, &self.platform, &mut acts) {
             self.doc = Doc::Script(i);
         }
+        self.actions.extend(acts);
         self.show_editor_find(ui.ctx(), bounds, i);
     }
 
@@ -753,7 +788,14 @@ fn editor_zoom_shortcut(input: &mut egui::InputState) -> Option<f32> {
     Some(steps)
 }
 
-fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform: &crate::platform::Platform) -> bool {
+fn script_editor(
+    ui: &mut egui::Ui,
+    s: &mut Script,
+    fs: f32,
+    ln: bool,
+    platform: &crate::platform::Platform,
+    actions: &mut Vec<Action>,
+) -> bool {
     let mut focused = false;
     let lang = s.lang;
     let id = egui::Id::new(("script", s.uid));
@@ -845,6 +887,31 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
                 .lock_focus(true)
                 .layouter(&mut layouter)
                 .show(ui);
+            let selection = if s.sel.0 != s.sel.1 {
+                Some(editor::folding::selection(&s.text, s.sel.0, s.sel.1).to_owned())
+            } else {
+                None
+            };
+            out.response.context_menu(|ui| {
+                if ui.add_enabled(selection.is_some(), egui::Button::new("Copy"))
+                    .on_disabled_hover_text("Selecione texto para copiar.").clicked()
+                {
+                    if let Some(selection) = &selection { platform.copy_text(ui.ctx(), selection); }
+                    ui.close();
+                }
+                if ui.button("Comment / Uncomment").clicked() {
+                    actions.push(Action::Comment);
+                    ui.close();
+                }
+                if ui.button("Go to Line…").clicked() {
+                    actions.push(Action::GoToLine);
+                    ui.close();
+                }
+                ui.add_enabled(false, egui::Button::new("Paste"))
+                    .on_disabled_hover_text("A leitura da área de transferência ainda não está disponível no editor.");
+                ui.add_enabled(false, egui::Button::new("Format Code"))
+                    .on_disabled_hover_text("O formatador de código ainda não está implementado.");
+            });
             if reveal_match {
                 let end = projection.as_ref().map_or(s.sel.1, |view| view.to_view(s.sel.1));
                 let caret = out.galley.pos_from_cursor(CCursor::new(end)).translate(out.galley_pos.to_vec2());
@@ -1076,7 +1143,7 @@ mod folding_ui_tests {
         let frame = |script: &mut Script, events| {
             let _ = crate::test_run_frame(&ctx, egui::RawInput { events, ..Default::default() }, |ui|{
                 egui::CentralPanel::default().show(ui, |ui| {
-                    script_editor(ui, script, 13.0, true, &crate::platform::Platform::new());
+                    script_editor(ui, script, 13.0, true, &crate::platform::Platform::new(), &mut Vec::new());
                 });
             });
         };

@@ -39,6 +39,8 @@ pub(crate) struct Runtime {
     fired: Mutex<Vec<Action>>,
     /// Ações pedidas de fora por `ui.set`: não são teclas, então o foco no terminal não as barra.
     pending: Mutex<Vec<Action>>,
+    /// Abas que `ui.set` pediu para ativar sem mudar seu lugar no dock.
+    pending_focus: Mutex<Vec<crate::dock::Panel>>,
     /// Código pedido de fora por `engine.execute`, à espera de o app o mandar ao kernel.
     engine: Mutex<Vec<String>>,
     /// Cliques pedidos por `ui.click`, à espera do próximo `raw_input_hook`.
@@ -208,6 +210,7 @@ impl Runtime {
             root: root_env(),
             fired: Mutex::new(Vec::new()),
             pending: Mutex::new(Vec::new()),
+            pending_focus: Mutex::new(Vec::new()),
             engine: Mutex::new(Vec::new()),
             clicks: Mutex::new(Vec::new()),
             releases: Mutex::new(Vec::new()),
@@ -354,10 +357,13 @@ impl Runtime {
                     None => Reply::from_result(Err("`engine.execute` espera `code`".into())),
                 },
                 "ui.set" => match crate::commands::set_actions(&request.params) {
-                    Ok(actions) => {
-                        let applied = actions.len();
+                    Ok(set) => {
+                        let applied = set.actions.len() + set.focus.len();
                         if let Ok(mut queue) = self.pending.lock() {
-                            queue.extend(actions);
+                            queue.extend(set.actions);
+                        }
+                        if let Ok(mut queue) = self.pending_focus.lock() {
+                            queue.extend(set.focus);
                         }
                         Reply::from_result(Ok(serde_json::json!({ "applied": applied })))
                     }
@@ -433,6 +439,11 @@ impl Runtime {
     /// As ações pedidas de fora (por `ui.set`), que não passam pelo guard de foco.
     pub(crate) fn take_pending(&self) -> Vec<Action> {
         self.pending.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
+    }
+
+    /// Abas a ativar no dock sem passar por `place_panel`.
+    pub(crate) fn take_pending_focus(&self) -> Vec<crate::dock::Panel> {
+        self.pending_focus.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
     }
 
     /// A cada passo (nativo): entrega a janela nativa ao runtime antes da UI do app.

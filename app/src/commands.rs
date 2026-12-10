@@ -165,6 +165,7 @@ impl Cmd {
 mod tests {
     use super::{set_actions, Cmd};
     use crate::app::Action;
+    use crate::dock::Panel;
     use craft::keymap::CommandRef;
     use craft::ui::contract::CommandSet as _;
 
@@ -183,9 +184,21 @@ mod tests {
     fn ui_set_nomes_o_layout_e_o_painel() {
         let actions = set_actions(&serde_json::json!({ "layout": "three-column", "panel": "terminal" }))
             .expect("params válidos");
-        assert_eq!(actions.len(), 2);
+        assert_eq!(actions.actions.len(), 2);
+        assert!(matches!(actions.actions[1], Action::FocusPanel(Panel::Terminal)));
+        assert!(actions.focus.is_empty());
+        let focused = set_actions(&serde_json::json!({ "panel": "workspace", "focus": true }))
+            .expect("foco válido");
+        assert!(focused.actions.is_empty());
+        assert!(matches!(focused.focus.as_slice(), [Panel::Workspace]));
+        let unfocused = set_actions(&serde_json::json!({ "panel": "workspace", "focus": false }))
+            .expect("focus false mantém a ação antiga");
+        assert!(matches!(unfocused.actions.as_slice(), [Action::FocusPanel(Panel::Workspace)]));
+        assert!(unfocused.focus.is_empty());
         assert!(set_actions(&serde_json::json!({ "layout": "quatro" })).is_err());
         assert!(set_actions(&serde_json::json!({ "panel": "inexistente" })).is_err());
+        assert!(set_actions(&serde_json::json!({ "focus": true })).is_err());
+        assert!(set_actions(&serde_json::json!({ "panel": "workspace", "focus": "yes" })).is_err());
         assert!(set_actions(&serde_json::json!({ "cor": "azul" })).is_err());
         assert!(set_actions(&serde_json::json!("texto")).is_err());
     }
@@ -215,14 +228,25 @@ mod tests {
 ///
 /// Campos:
 /// - `layout`: `"two-column"`, `"three-column"` ou `"command-only"` — troca o layout pronto;
-/// - `panel`: `"files"`, `"workspace"`, `"history"`, `"console"`, `"terminal"` ou `"figures"` —
-///   mostra e foca o painel.
+/// - `panel`: `"files"`, `"workspace"`, `"history"`, `"console"`, `"terminal"` ou `"figures"`;
+/// - `focus`: booleano opcional; `true` seleciona a aba sem mover/reabrir o painel. Sem `focus`
+///   (ou com `false`), `panel` mantém a ação existente de mostrar e focar.
 ///
 /// É declarativo de propósito: a captura de um estado não depende de acertar num ponto da tela
 /// nem de a entrada sintética chegar (P1.6b).
-pub(crate) fn set_actions(params: &serde_json::Value) -> Result<Vec<Action>, String> {
+pub(crate) struct SetActions {
+    pub(crate) actions: Vec<Action>,
+    pub(crate) focus: Vec<Panel>,
+}
+
+pub(crate) fn set_actions(params: &serde_json::Value) -> Result<SetActions, String> {
     let object = params.as_object().ok_or("`ui.set` espera um objeto")?;
     let mut actions = Vec::new();
+    let focus = match object.get("focus") {
+        Some(value) => value.as_bool().ok_or("`focus` espera booleano")?,
+        None => false,
+    };
+    let mut selected_panel = None;
     for (key, value) in object {
         match key.as_str() {
             "layout" => {
@@ -237,14 +261,27 @@ pub(crate) fn set_actions(params: &serde_json::Value) -> Result<Vec<Action>, Str
             }
             "panel" => {
                 let name = value.as_str().ok_or("`panel` espera texto")?;
-                let panel = Panel::ALL
+                // `Panel::ALL` são os painéis que se movem; `Documents` e `Tools` não estão lá,
+                // mas o canal também precisa de os nomear.
+                let panel = crate::dockmodel::PANELS
                     .into_iter()
                     .find(|panel| panel.label().to_lowercase().contains(name.to_lowercase().as_str()))
                     .ok_or_else(|| format!("painel desconhecido: {name}"))?;
-                actions.push(Action::FocusPanel(panel));
+                selected_panel = Some(panel);
             }
+            "focus" => {}
             other => return Err(format!("campo desconhecido: {other}")),
         }
     }
-    Ok(actions)
+    let mut focus_panels = Vec::new();
+    if let Some(panel) = selected_panel {
+        if focus {
+            focus_panels.push(panel);
+        } else {
+            actions.push(Action::FocusPanel(panel));
+        }
+    } else if focus {
+        return Err("`focus` requer `panel`".into());
+    }
+    Ok(SetActions { actions, focus: focus_panels })
 }

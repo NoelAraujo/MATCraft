@@ -27,9 +27,28 @@ impl DockPanels<Panel> for Bodies<'_> {
 }
 
 impl MATCraft {
+    /// Ativa a aba de um painel que já pertence ao dock, sem alterar o seu sítio.
+    pub(super) fn select_panel(&mut self, panel: Panel, ctx: &egui::Context) {
+        if !self.workspace.layout().contains(&panel) {
+            return;
+        }
+        let action = craft::behavior::dock::Action::activate(panel);
+        let workspace = Arc::make_mut(&mut self.workspace);
+        let _ = workspace.apply(action, false, |_| Permissions::ALL);
+        self.active_pane = if panel == Panel::Documents {
+            crate::app::ActivePane::Editor
+        } else {
+            crate::app::ActivePane::Docked(panel)
+        };
+        ctx.request_repaint();
+    }
+
     /// Desenha o dock: a `DockArea` do framework sobre o `Workspace`, e o cache de sítios que os
     /// menus leem.
     pub(super) fn dock_area(&mut self, ui: &mut egui::Ui) {
+        for panel in self.runtime.take_pending_focus() {
+            self.select_panel(panel, ui.ctx());
+        }
         let mut workspace = Arc::clone(&self.workspace);
         let specs = self.specs.clone();
         // O painel em que o utilizador está a trabalhar: o dock desenha a regra `line.focus` no topo
