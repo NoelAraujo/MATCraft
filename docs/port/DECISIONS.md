@@ -459,3 +459,28 @@ seria pior.
 **O que desbloqueia.** Uma das duas: (a) o canal ganhar `ui.click` de verdade em `embed` (P1.6b), para
 capturar o resultado de um "Move"; (b) a biblioteca expor um caminho de `Move` que não passe pelo
 `Open` com âncora — é pergunta para os donos do framework (PLAN §6).
+
+## D35 — O corpo do painel é `surface.panel`, e no MATLAB ele é branco
+
+**Decisão.** `surface.panel` passa a `#ffffff` no tema `matcraft`. `surface.background` continua
+`#e6e6e6` (o fundo da área de trabalho) e `surface.chrome`/`surface.raised` continuam `#f5f5f5`
+(barras e cabeçalhos).
+
+**O que estava errado.** A D4 fixou 25 pins a partir do MATLAB, e `surface.panel` foi pinado com o
+cinza do **desktop** (`#e6e6e6`) em vez do branco do **corpo do painel**. O dock do framework pinta o
+corpo de cada grupo com `SurfaceKind::Panel` (`ui-panels/src/docking/group.rs:680`), que lê
+`surface.panel` — então editor, Command Window, Files e Workspace ficaram todos cinzentos.
+
+Medido nas capturas, antes e depois:
+
+| Ponto | `old-` (app antigo) | antes | depois |
+|---|---|---|---|
+| fundo do editor | `#ffffff` | `#e6e6e6` | **`#ffffff`** |
+| fundo da Command Window | `#ffffff` | `#e6e6e6` | **`#ffffff`** |
+| corpo do Workspace | `#ffffff` | `#e6e6e6` | **`#ffffff`** |
+| fundo da lista de arquivos | `#ffffff` | `#e6e6e6` | **`#ffffff`** |
+| fundo do ribbon | `#f5f5f5` | `#f5f5f5` | `#f5f5f5` |
+
+**Não é regra do Craft a mudar.** O framework usou o token certo; o valor do token é que estava
+trocado. A correção é de tema, não de código — e é o tipo de diferença que a comparação de capturas
+pega em segundos e o olho leva a atribuir ao framework.
