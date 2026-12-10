@@ -336,7 +336,7 @@ fn o_editor_envia_para_o_shell_e_fechar_limpa() {
     app.scripts[i].text = "echo DO_ED''ITOR\n".into();
     app.scripts[i].sel = (0, 0);
     app.send_to_terminal(&ctx);
-    assert!(app.dock.is_shown(Panel::Terminal) && app.bottom_tab == Panel::Terminal);
+    assert!(app.panel_shown(Panel::Terminal) && app.bottom_tab == Panel::Terminal);
     let c = app.terminals.active;
     assert!(until(&mut app, 10, |a| screen(a, c).contains("DO_EDITOR\n") || screen(a, c).ends_with("DO_EDITOR")), "{}", screen(&app, c));
     app.show_command_window(&ctx);

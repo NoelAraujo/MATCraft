@@ -369,10 +369,10 @@ impl MATCraft {
 
     /// Traz o painel Terminal para a frente e dá-lhe o teclado.
     pub(super) fn show_terminal(&mut self) {
-        if self.dock.zone_of(Panel::Terminal).is_none() && !self.detached_panels.contains_key(&Panel::Terminal) {
+        if self.zone_of(Panel::Terminal).is_none() && !self.detached_panels.contains_key(&Panel::Terminal) {
             self.place_panel(Panel::Terminal, Zone::Bottom);
         }
-        if self.dock.zone_of(Panel::Terminal) == Some(Zone::Center) {
+        if self.zone_of(Panel::Terminal) == Some(Zone::Center) {
             self.doc = Doc::Panel(Panel::Terminal);
         }
         self.bottom_tab = Panel::Terminal;
@@ -459,9 +459,9 @@ impl MATCraft {
     /// Há um Command Window à vista que vai mostrar o REPL deste kernel? Falso sem janela.
     fn expects_repl(&self, kernel: &str) -> bool {
         let covered = self.bottom_tab == Panel::Terminal
-            && self.dock.zone_of(Panel::Console) == Some(Zone::Bottom)
-            && self.dock.zone_of(Panel::Terminal) == Some(Zone::Bottom);
-        let shown = self.dock.is_shown(Panel::Console) || self.detached_panels.contains_key(&Panel::Console);
+            && self.zone_of(Panel::Console) == Some(Zone::Bottom)
+            && self.zone_of(Panel::Terminal) == Some(Zone::Bottom);
+        let shown = self.panel_shown(Panel::Console) || self.detached_panels.contains_key(&Panel::Console);
         self.frame > 0 && self.active.as_deref() == Some(kernel) && shown && !covered
     }
 

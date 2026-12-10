@@ -138,7 +138,7 @@ impl MATCraft {
                 self.detached_panels.clear();
                 self.apply_layout(p);
                 if let Doc::Panel(panel) = self.doc {
-                    if !self.dock.is_shown(panel) {
+                    if !self.panel_shown(panel) {
                         self.doc = Doc::Script(0);
                     }
                 }
@@ -152,11 +152,11 @@ impl MATCraft {
                 } else {
                     self.toggle_panel(p, None);
                 }
-                if p == Panel::Terminal && self.dock.is_shown(p) { self.show_terminal(); }
+                if p == Panel::Terminal && self.panel_shown(p) { self.show_terminal(); }
             }
             Action::UndockPanel(panel) => {
                 if panel == Panel::History { self.sidebar_history = false; }
-                if let Some(zone) = self.dock.zone_of(panel) {
+                if let Some(zone) = self.zone_of(panel) {
                     self.detached_panels.insert(panel, zone);
                     self.hide_panel(panel);
                     if self.doc == Doc::Panel(panel) {
@@ -269,10 +269,10 @@ impl MATCraft {
             Action::FocusPanel(panel) => {
                 self.leave_sidebar_group();
                 self.active_pane = ActivePane::Docked(panel);
-                if self.dock.zone_of(panel).is_none() && !self.detached_panels.contains_key(&panel) {
+                if self.zone_of(panel).is_none() && !self.detached_panels.contains_key(&panel) {
                     self.place_panel(panel, panel.home());
                 }
-                if self.dock.zone_of(panel) == Some(Zone::Center) {
+                if self.zone_of(panel) == Some(Zone::Center) {
                     self.doc = Doc::Panel(panel);
                 }
                 match panel {

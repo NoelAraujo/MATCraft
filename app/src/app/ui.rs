@@ -278,7 +278,7 @@ impl MATCraft {
 
         if crate::app_env::var_os("MATCRAFT_DEBUG_LAYOUT").is_some() && self.frame == 90 {
             for z in Zone::ALL {
-                let names: Vec<&str> = self.dock.in_zone(z).iter().map(|p| p.label()).collect();
+                let names: Vec<&str> = self.panels_in_zone(z).iter().map(|p| p.label()).collect();
                 let rect = self.drops.iter().find(|(zz, _)| *zz == z).map(|(_, r)| *r);
                 println!("layout: {} = {names:?} rect {rect:?}", z.label());
             }

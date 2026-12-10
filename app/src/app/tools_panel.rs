@@ -271,7 +271,7 @@ impl MATCraft {
         match item {
             SidebarItem::Panel(panel) => {
                 !tools.sidebar.collapsed
-                    && self.dock.zone_of(panel) == Some(Zone::Left)
+                    && self.zone_of(panel) == Some(Zone::Left)
                     && (!self.sidebar_history || panel == Panel::History)
                     && (!tools.docked_in(Zone::Left) || tools.sidebar.active.is_some())
             }
@@ -296,7 +296,7 @@ impl MATCraft {
         self.tool_panels.placement = ToolPlacement::default();
         for member in group {
             if let SidebarItem::Panel(panel) = member {
-                if self.dock.zone_of(panel) != Some(Zone::Left) {
+                if self.zone_of(panel) != Some(Zone::Left) {
                     self.apply(Action::DockTo(panel, Zone::Left), ctx);
                 }
             }

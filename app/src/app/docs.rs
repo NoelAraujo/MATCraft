@@ -195,13 +195,13 @@ impl MATCraft {
             let label = format!("{}{}", script.name, if script.dirty { " *" } else { "" });
             (Doc::Script(i), label, Some(script.lang.color()))
         }).collect::<Vec<_>>();
-        if self.show_fig_tab && self.dock.zone_of(Panel::Figures).is_none() {
+        if self.show_fig_tab && self.zone_of(Panel::Figures).is_none() {
             tabs.push((Doc::Figures, format!("Figures ({})", self.figwin.figs.len()), None));
         }
         for name in &self.open_variables {
             tabs.push((Doc::Variable(name.clone()), format!("Variable - {}", name), None));
         }
-        for p in self.dock.in_zone(Zone::Center) {
+        for p in self.panels_in_zone(Zone::Center) {
             tabs.push((Doc::Panel(p), p.label().to_string(), None));
         }
         tabs
@@ -309,12 +309,12 @@ impl MATCraft {
             },
             Doc::Figures => self.figures_view(ui),
             Doc::Variable(name) => self.variable_view(ui, &name.clone()),
-            Doc::Panel(Panel::Console) if self.dock.zone_of(Panel::Console) == Some(Zone::Center) => {
+            Doc::Panel(Panel::Console) if self.zone_of(Panel::Console) == Some(Zone::Center) => {
                 self.command_window_in(ui, false)
             }
-            Doc::Panel(p) if self.dock.zone_of(*p) == Some(Zone::Center) => self.panel_body(ui, *p),
+            Doc::Panel(p) if self.zone_of(*p) == Some(Zone::Center) => self.panel_body(ui, *p),
             _ => {
-                if let Some(p) = self.dock.in_zone(Zone::Center).first().copied() {
+                if let Some(p) = self.panels_in_zone(Zone::Center).first().copied() {
                     self.doc = Doc::Panel(p);
                 } else if !self.scripts.is_empty() {
                     self.doc = Doc::Script(0);

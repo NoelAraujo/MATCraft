@@ -39,7 +39,6 @@ impl MATCraft {
         };
         self.workspace = workspace;
         self.dock_focused = output.focused;
-        self.sync_zone_cache();
     }
 
     /// O sítio de um painel, derivado do `Workspace` (não é o estado: é leitura).
@@ -64,15 +63,9 @@ impl MATCraft {
         self.workspace.layout().contains(&panel)
     }
 
-    /// Reconstrói o cache de sítios que os menus leem, a partir do `Workspace`.
-    pub(super) fn sync_zone_cache(&mut self) {
-        let mut slots = Vec::with_capacity(crate::dockmodel::PANELS.len());
-        for panel in crate::dockmodel::PANELS {
-            if let Some(zone) = self.zone_of(panel) {
-                slots.push((zone, panel));
-            }
-        }
-        self.dock.slots = slots;
+    /// Os painéis de um sítio, pela ordem de `PANELS`.
+    pub(super) fn panels_in_zone(&self, zone: Zone) -> Vec<Panel> {
+        crate::dockmodel::PANELS.into_iter().filter(|panel| self.zone_of(*panel) == Some(zone)).collect()
     }
 
     /// Põe o painel num sítio: sai do painel destacado, se estava, e entra no `Workspace`.
@@ -81,7 +74,6 @@ impl MATCraft {
         let anchor = self.panel_in_zone(zone).filter(|other| *other != panel);
         let workspace = Arc::make_mut(&mut self.workspace);
         let _ = workspace.set_visible(panel, true, anchor, false, |_| Permissions::ALL);
-        self.sync_zone_cache();
         self.state_dirty = true;
     }
 
@@ -89,7 +81,6 @@ impl MATCraft {
     pub(super) fn hide_panel(&mut self, panel: Panel) {
         let workspace = Arc::make_mut(&mut self.workspace);
         let _ = workspace.set_visible(panel, false, None, false, |_| Permissions::ALL);
-        self.sync_zone_cache();
         self.state_dirty = true;
     }
 
@@ -109,7 +100,6 @@ impl MATCraft {
         self.specs = craft::tracked::Tracked::new(crate::dockmodel::Specs);
         self.detached_panels.clear();
         self.drops.clear();
-        self.sync_zone_cache();
         self.state_dirty = true;
     }
 

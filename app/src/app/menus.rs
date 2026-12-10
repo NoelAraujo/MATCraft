@@ -212,15 +212,15 @@ impl MATCraft {
                             widgets::menu_header(ui, "Layout Options");
                             item(ui, "Toolstrip", "", self.show_ribbon, true, None, Some(Action::ToggleRibbon));
                             for (label, panel) in [("Files", Panel::Files), ("Workspace", Panel::Workspace)] {
-                                item(ui, label, "", self.dock.is_shown(panel), true, None, Some(Action::TogglePanel(panel)));
+                                item(ui, label, "", self.panel_shown(panel), true, None, Some(Action::TogglePanel(panel)));
                             }
                             ui.menu_button("Command History", |ui| {
-                                if ui.selectable_label(self.dock.is_shown(Panel::History), "Show").clicked() {
+                                if ui.selectable_label(self.panel_shown(Panel::History), "Show").clicked() {
                                     self.actions.push(Action::TogglePanel(Panel::History));
                                     ui.close();
                                 }
                                 if ui.button("Popup").clicked() {
-                                    if !self.dock.is_shown(Panel::History) && !self.detached_panels.contains_key(&Panel::History) {
+                                    if !self.panel_shown(Panel::History) && !self.detached_panels.contains_key(&Panel::History) {
                                         self.actions.push(Action::TogglePanel(Panel::History));
                                     }
                                     self.actions.push(Action::UndockPanel(Panel::History));
@@ -237,7 +237,7 @@ impl MATCraft {
                             });
                             ui.menu_button("Open More Panels…", |ui| {
                                 for panel in Panel::ALL {
-                                    if ui.selectable_label(self.dock.is_shown(panel), panel.label()).clicked() {
+                                    if ui.selectable_label(self.panel_shown(panel), panel.label()).clicked() {
                                         self.actions.push(Action::TogglePanel(panel));
                                         ui.close();
                                     }
@@ -442,14 +442,14 @@ impl MATCraft {
                             item(ui, "Toolstrip", "", self.show_ribbon, true, None, Some(Action::ToggleRibbon));
                             for p in Panel::ALL {
                                 let a = Action::TogglePanel(p);
-                                item(ui, p.label(), "", self.dock.is_shown(p), true, None, Some(a));
+                                item(ui, p.label(), "", self.panel_shown(p), true, None, Some(a));
                             }
                             widgets::menu_header(ui, "Mover painel");
                             for p in Panel::ALL {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(format!("{}:", p.label())).color(crate::theme::muted()).size(11.5));
                                     for z in Zone::ALL {
-                                        if ui.selectable_label(self.dock.zone_of(p) == Some(z), z.short()).clicked() {
+                                        if ui.selectable_label(self.zone_of(p) == Some(z), z.short()).clicked() {
                                             self.actions.push(Action::DockTo(p, z));
                                         }
                                     }

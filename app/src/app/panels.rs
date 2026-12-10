@@ -261,7 +261,7 @@ impl MATCraft {
         }
         ui.menu_button("Mover painel", |ui| {
             for zone in Zone::ALL {
-                if ui.add_enabled(self.dock.zone_of(panel) != Some(zone), egui::Button::new(zone.short())).clicked() {
+                if ui.add_enabled(self.zone_of(panel) != Some(zone), egui::Button::new(zone.short())).clicked() {
                     self.actions.push(Action::DockTo(panel, zone));
                     ui.close();
                 }
@@ -686,7 +686,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         ui.separator();
         ui.menu_button("Open more panels…", |ui| {
             for other in Panel::ALL.into_iter().filter(|&other| other != panel) {
-                let shown = self.dock.is_shown(other) || self.detached_panels.contains_key(&other);
+                let shown = self.panel_shown(other) || self.detached_panels.contains_key(&other);
                 if ui.selectable_label(shown, other.label()).clicked() {
                     self.actions.push(Action::TogglePanel(other));
                     ui.close();
@@ -694,7 +694,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             }
         });
         ui.menu_button("Move Workspace", |ui| {
-            let current = self.dock.zone_of(panel);
+            let current = self.zone_of(panel);
             for (zone, label) in [
                 (Zone::Center, "Center"), (Zone::Bottom, "Bottom"),
                 (Zone::Right, "Right"), (Zone::Left, "Left"),
