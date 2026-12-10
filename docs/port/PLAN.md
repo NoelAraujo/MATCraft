@@ -210,7 +210,7 @@ TASKS.md: done
 | Stories | todo componente de biblioteca tem suas stories obrigatórias | por onda | o dono da tarefa na `craft-libs` |
 | Comparação de telas | `cargo xtask screens --states docs/port/states/<área>.json` + revisão | por tarefa, revisado no fim | o agente |
 | Lockfile | `cargo xtask check-lockfile` | no repin | lead |
-| Resíduos do port | `cargo xtask hygiene` (contadores do §7) | por onda | lead |
+| Resíduos do port | `cargo xtask hygiene --baseline docs/port/hygiene.baseline.tsv` | por tarefa e no CI | o agente (regera com `--update` só quando a queda é esperada) |
 | Conflito de sobras | busca por `Color32::from_rgb`, `egui::Window::new`, `Key::`, `use super::*` | no fim da área | o agente |
 
 ---

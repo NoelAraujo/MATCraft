@@ -6,6 +6,10 @@
 //!
 //!   cargo xtask check-lockfile     # o egui e o winit vêm todos do mesmo fork?
 //!   cargo xtask hygiene            # contadores do §7 do docs/port/PLAN.md
+//!   cargo xtask hygiene --baseline docs/port/hygiene.baseline.tsv
+//!                                  # falha se algum contador subir acima da linha de base
+//!   cargo xtask hygiene --baseline <arquivo> --update
+//!                                  # reescreve a linha de base com os valores de agora
 //!   cargo xtask screens --states docs/port/states/chrome.json
 //!   cargo xtask help
 
@@ -38,7 +42,7 @@ fn main() -> ExitCode {
 
     let result = match command {
         "check-lockfile" => check_lockfile(&root),
-        "hygiene" => hygiene(&root),
+        "hygiene" => hygiene(&root, &args),
         "screens" => screens(&args),
         "help" | "--help" | "-h" => {
             help();
@@ -61,7 +65,8 @@ fn help() {
         "xtask — tarefas de casa do MATCraft\n\
          \n\
          check-lockfile   confere a origem do egui/winit no Cargo.lock (todas do fork ou todas de crates.io)\n\
-         hygiene          conta os resíduos do port (cor literal, janela egui, Key::, unsafe, use super::*)\n\
+         hygiene          conta os resíduos do port; com --baseline <arquivo> falha se algum subir\n\
+                          (--update reescreve a linha de base)\n\
          screens          captura os estados de docs/port/states/*.json (exige a tarefa P0.5)\n\
          help             esta mensagem"
     );
@@ -158,7 +163,11 @@ fn check_lockfile(root: &Path) -> Result<(), String> {
 
 /// Contadores do §7 do PLAN. O número é o sinal: o port só termina quando eles zeram
 /// (fora dos `app-only` justificados no MAP).
-fn hygiene(root: &Path) -> Result<(), String> {
+///
+/// Com `--baseline <arquivo>`, cada contador é comparado à linha de base e um valor **acima**
+/// falha o portão; `--update` reescreve a linha de base. O baseline é o que impede uma área de
+/// reintroduzir cor literal, `unsafe` ou `Key::` sem ninguém ver.
+fn hygiene(root: &Path, args: &[String]) -> Result<(), String> {
     let src = root.join("src");
     if !src.is_dir() {
         return Err(format!("rode dentro de app/ ({} não existe)", src.display()));
@@ -189,15 +198,87 @@ fn hygiene(root: &Path) -> Result<(), String> {
         println!("  {label:<22} {count}");
     }
 
-    for legacy in ["src/dock.rs", "src/icons.rs", "src/widgets.rs", "src/look.rs", "src/shot.rs"] {
-        let path = root.join(legacy);
-        println!(
-            "  {:<22} {}",
-            legacy,
-            if path.exists() { "existe" } else { "deletado" }
-        );
+    let mut legacy = Vec::new();
+    for name in ["src/dock.rs", "src/icons.rs", "src/widgets.rs", "src/look.rs", "src/shot.rs"] {
+        let exists = root.join(name).exists();
+        println!("  {name:<22} {}", if exists { "existe" } else { "deletado" });
+        legacy.push((name, exists));
     }
-    Ok(())
+
+    let Some(baseline) = flag_value(args, "--baseline") else {
+        return Ok(());
+    };
+    let path = PathBuf::from(&baseline);
+
+    if args.iter().any(|arg| arg == "--update") {
+        write_baseline(&path, &counts, &legacy)?;
+        println!("hygiene: linha de base escrita em {baseline}");
+        return Ok(());
+    }
+
+    let rows = read_baseline(&path)?;
+    let mut regressions = Vec::new();
+    for (label, count) in &counts {
+        match rows.get(*label) {
+            Some(before) if count > before => {
+                regressions.push(format!("{label}: {before} -> {count} (subiu {})", count - before));
+            }
+            Some(_) => {}
+            None => regressions.push(format!("{label}: sem linha na base (agora {count})")),
+        }
+    }
+    for (name, exists) in &legacy {
+        if *exists && rows.get(*name) == Some(&0) {
+            regressions.push(format!("{name}: a base diz que foi deletado, mas ele existe"));
+        }
+    }
+
+    if regressions.is_empty() {
+        println!("hygiene: dentro da linha de base ({baseline})");
+        return Ok(());
+    }
+    for line in &regressions {
+        eprintln!("hygiene: regressão — {line}");
+    }
+    Err(format!("{} contador(es) acima da linha de base", regressions.len()))
+}
+
+/// O valor de `--flag <valor>`, se o par existir.
+fn flag_value(args: &[String], flag: &str) -> Option<String> {
+    args.iter().position(|arg| arg == flag).and_then(|index| args.get(index + 1)).cloned()
+}
+
+/// A linha de base como `nome<TAB>valor` (contadores e "1/0" para os arquivos legados).
+fn read_baseline(path: &Path) -> Result<BTreeMap<String, usize>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut rows = BTreeMap::new();
+    for (index, line) in text.lines().enumerate() {
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((name, value)) = line.split_once('\t') else {
+            return Err(format!("{}:{}: falta o TAB", path.display(), index + 1));
+        };
+        let value: usize = value
+            .trim()
+            .parse()
+            .map_err(|_| format!("{}:{}: valor não numérico", path.display(), index + 1))?;
+        rows.insert(name.to_string(), value);
+    }
+    Ok(rows)
+}
+
+fn write_baseline(path: &Path, counts: &[(&str, usize)], legacy: &[(&str, bool)]) -> Result<(), String> {
+    let mut text = String::from("# Contadores do docs/port/PLAN.md §7 na forma `nome<TAB>valor`.\n");
+    text.push_str("# `cargo xtask hygiene --baseline <este arquivo>` falha se algum contador subir.\n");
+    text.push_str("# Regere com: cargo xtask hygiene --baseline <este arquivo> --update\n");
+    for (label, count) in counts {
+        text.push_str(&format!("{label}\t{count}\n"));
+    }
+    for (name, exists) in legacy {
+        text.push_str(&format!("{name}\t{}\n", usize::from(*exists)));
+    }
+    std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 fn walk(dir: &Path) -> Result<Vec<PathBuf>, String> {

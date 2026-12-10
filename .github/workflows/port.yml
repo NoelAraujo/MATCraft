@@ -80,8 +80,9 @@ jobs:
           key: port-xtask
       # Avisa enquanto o egui ainda for de crates.io; falha se houver mistura (P0.2).
       - run: cargo xtask check-lockfile
-      # Só informativo: os contadores do §7 do PLAN. O portão de verdade é a revisão da onda.
-      - run: cargo xtask hygiene
+      # Falha se alguma área reintroduzir cor literal, unsafe ou Key:: acima da linha de base.
+      # Regere com: cargo xtask hygiene --baseline ../docs/port/hygiene.baseline.tsv --update
+      - run: cargo xtask hygiene --baseline ../docs/port/hygiene.baseline.tsv
 
   testes:
     name: testes (integração de onda)
