@@ -207,9 +207,9 @@ pub fn run_desktop() -> eframe::Result<()> {
     let wayland = cfg!(target_os = "linux")
         && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty());
     #[allow(unused_mut)]
+    // O fork do egui (P0.2) tirou `vsync` de `NativeOptions`: o relógio é do runtime.
     let mut options = eframe::NativeOptions {
         viewport,
-        vsync: screenshot.is_none() && !wayland,
         ..Default::default()
     };
     #[cfg(target_os = "linux")]

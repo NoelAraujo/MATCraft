@@ -664,7 +664,7 @@ impl MATCraft {
                 .default_size([760.0, 620.0])
                 .min_size([520.0, 420.0])
                 .resizable(true)
-                .frame(egui::Frame::window(&ctx.style()).inner_margin(0))
+                .frame(egui::Frame::window(&ctx.global_style()).inner_margin(0))
                 .show(ctx, |ui| {
                     ui.set_min_size(vec2(700.0, 560.0));
                     self.figure_ui(ui);
@@ -689,9 +689,9 @@ impl MATCraft {
                 self.figure_render_targets.clear();
                 return;
             }
-            if class == egui::ViewportClass::Embedded {
+            if class == egui::ViewportClass::EmbeddedWindow {
                 let mut open = true;
-                egui::Window::new("Figures").open(&mut open).default_size([760.0, 620.0]).frame(egui::Frame::window(&ctx.style()).inner_margin(0)).show(ctx, |ui| {
+                egui::Window::new("Figures").open(&mut open).default_size([760.0, 620.0]).frame(egui::Frame::window(&ctx.global_style()).inner_margin(0)).show(ctx, |ui| {
                     ui.set_min_size(vec2(700.0, 560.0));
                     self.figure_ui(ui);
                 });
@@ -730,7 +730,7 @@ impl MATCraft {
     }
 
     fn in_side_viewport(&mut self, ctx: &egui::Context, class: egui::ViewportClass, title: &str, body: impl FnOnce(&mut Self, &mut egui::Ui)) {
-        if class == egui::ViewportClass::Embedded {
+        if class == egui::ViewportClass::EmbeddedWindow {
             egui::Window::new(title).default_size([440.0, 520.0]).show(ctx, |ui| body(self, ui));
         } else {
             egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON).inner_margin(10)).show(ctx, |ui| {

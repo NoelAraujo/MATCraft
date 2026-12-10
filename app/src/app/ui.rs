@@ -37,7 +37,7 @@ impl MATCraft {
                 });
             } else {
                 let key = format!("split/Bottom/{:?}", lower[i]);
-                let response = egui::TopBottomPanel::top(egui::Id::new(&key))
+                let response = egui::Panel::top(egui::Id::new(&key))
                     .resizable(true)
                     .default_height(self.dock_size(&key, h / n as f32))
                     .height_range(70.0..=(h - 70.0).max(80.0))
@@ -59,7 +59,14 @@ impl eframe::App for MATCraft {
         BG.to_normalized_gamma_f32()
     }
 
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.frame_ui(&ctx, ui, frame);
+    }
+}
+
+impl MATCraft {
+    fn frame_ui(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         self.frame += 1;
         self.sync_window_state(ctx);
         self.platform.sync_display();
@@ -217,7 +224,7 @@ impl eframe::App for MATCraft {
         if self.figwin.embedded && (self.screenshot.is_some() || crate::app_env::var_os("MATCRAFT_DEMO_EMBED").is_some()) {
             // conferência da janela Figures com --screenshot: ela ocupa a janela principal
             // (no navegador `embedded` desenha a janela dentro da página, sem ocupar a tela toda)
-            egui::CentralPanel::default().frame(egui::Frame::new().fill(Color32::from_rgb(0xf5, 0xf5, 0xf5))).show(ctx, |ui| self.figure_ui(ui));
+            egui::CentralPanel::default().frame(egui::Frame::new().fill(Color32::from_rgb(0xf5, 0xf5, 0xf5))).show(ui, |ui| self.figure_ui(ui));
             self.figure_dialogs_embedded(ctx);
             for a in std::mem::take(&mut self.actions) {
                 self.apply(a, ctx);
@@ -236,18 +243,18 @@ impl eframe::App for MATCraft {
         }
         self.shortcuts(ctx);
 
-        self.top_tabs(ctx);
+        self.top_tabs(ctx, ui);
         if self.show_ribbon {
-            self.ribbon(ctx);
+            self.ribbon(ctx, ui);
         }
-        self.address_bar(ctx);
-        self.status_bar(ctx);
+        self.address_bar(ctx, ui);
+        self.status_bar(ctx, ui);
 
         // Encaixe: as colunas laterais e a faixa de baixo vêm do `dock`; o resto vai para o centro.
         self.drops.clear();
         let editor_maximized = self.editor_maximized && matches!(&self.doc, Doc::Script(i) if *i < self.scripts.len());
         if !editor_maximized {
-            self.sidebar_icons(ctx);
+            self.sidebar_icons(ctx, ui);
         }
         let tool_zone = [Zone::Left, Zone::Right].into_iter().find(|zone| self.tool_panels.docked_in(*zone));
         let floating_tool = self.tool_panels.floating_open();
@@ -273,13 +280,13 @@ impl eframe::App for MATCraft {
             } else {
                 egui::Margin { left: 0, right: 3, top: 3, bottom: 3 }
             };
-            let bar = if side == 0 { egui::SidePanel::left(id) } else { egui::SidePanel::right(id) };
+            let bar = if side == 0 { egui::Panel::left(id) } else { egui::Panel::right(id) };
             let response = bar
                 .resizable(true)
-                .default_width(self.dock_size(id, 300.0))
-                .width_range(200.0..=620.0)
+                .default_size(self.dock_size(id, 300.0))
+                .size_range(200.0..=620.0)
                 .frame(egui::Frame::new().fill(BG).inner_margin(margin))
-                .show(ctx, |ui| {
+                .show(ui, |ui| {
                     self.drops.push((zone, ui.max_rect()));
                     self.zone_column(ui, zone, panels);
                 });
@@ -292,18 +299,18 @@ impl eframe::App for MATCraft {
             && !self.show_var_tab
             && self.dock.in_zone(Zone::Center).is_empty();
         if !editor_maximized && !lower.is_empty() && !center_empty {
-            let response = egui::TopBottomPanel::bottom("dock_bottom")
+            let response = egui::Panel::bottom("dock_bottom")
                 .resizable(true)
-                .default_height(self.dock_size("dock_bottom", 260.0))
-                .height_range(110.0..=640.0)
+                .default_size(self.dock_size("dock_bottom", 260.0))
+                .size_range(110.0..=640.0)
                 .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin { left: 3, right: 3, top: 3, bottom: 3 }))
-                .show(ctx, |ui| {
+                .show(ui, |ui| {
                     self.bottom_panels(ui, &lower);
                 });
             self.remember_dock_size("dock_bottom", response.response.rect.height());
         }
 
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(3)).show(ctx, |ui| {
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(3)).show(ui, |ui| {
             let center = ui.max_rect();
             if self.drag.is_some() {
                 let w = (center.width() * 0.2).clamp(45.0, 110.0);
@@ -526,10 +533,10 @@ impl MATCraft {
         }
     }
 
-    fn top_tabs(&mut self, ctx: &egui::Context) {
+    fn top_tabs(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         let mut acts = vec![];
         let mut open_search = None;
-        egui::TopBottomPanel::top("tabs").exact_height(30.0).frame(egui::Frame::new().fill(HEADER_BLUE)).show(ctx, |ui| {
+        egui::Panel::top("tabs").exact_size(30.0).frame(egui::Frame::new().fill(HEADER_BLUE)).show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(6.0);
@@ -595,11 +602,11 @@ impl MATCraft {
         self.actions.extend(acts);
     }
 
-    fn ribbon(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::top("ribbon")
-            .exact_height(96.0)
+    fn ribbon(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        egui::Panel::top("ribbon")
+            .exact_size(96.0)
             .frame(egui::Frame::new().fill(PANEL_HEAD).inner_margin(egui::Margin { left: 6, right: 6, top: 4, bottom: 2 }).stroke(Stroke::new(1.0_f32, BORDER)))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = 2.0;

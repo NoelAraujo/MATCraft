@@ -5,12 +5,12 @@ use super::menus::*;
 use super::*;
 
 impl MATCraft {
-    pub(super) fn address_bar(&mut self, ctx: &egui::Context) {
+    pub(super) fn address_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         let mut acts = vec![];
-        egui::TopBottomPanel::top("address")
-            .exact_height(28.0)
+        egui::Panel::top("address")
+            .exact_size(28.0)
             .frame(egui::Frame::new().fill(PANEL_HEAD).inner_margin(egui::Margin::symmetric(6, 3)).stroke(Stroke::new(1.0_f32, BORDER)))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     let c = CONTEXT_BLUE;
@@ -101,7 +101,7 @@ impl MATCraft {
         self.actions.extend(acts);
     }
 
-    pub(super) fn status_bar(&mut self, ctx: &egui::Context) {
+    pub(super) fn status_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
         let amber = Color32::from_rgb(0xd9, 0x77, 0x06);
         let gray = Color32::from_rgb(0x9c, 0xa3, 0xaf);
         let (dot, label, status) = match &self.active {
@@ -124,10 +124,10 @@ impl MATCraft {
             None => (gray, "Sem kernel".to_string(), if self.kernels.is_empty() { "Procurando kernels..." } else { "Escolha um kernel" }),
         };
         let mut open_kernel = None;
-        egui::TopBottomPanel::bottom("status")
-            .exact_height(28.0)
+        egui::Panel::bottom("status")
+            .exact_size(28.0)
             .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(8, 3)).stroke(Stroke::new(1.0_f32, BORDER)))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     let r = egui::Frame::new()
                         .fill(PANEL_HEAD)
@@ -185,8 +185,8 @@ impl MATCraft {
         let mut panels = panels;
         if self.workspace_collapsed && panels.contains(&workspace) {
             panels.retain(|panel| *panel != workspace);
-            egui::TopBottomPanel::bottom(egui::Id::new(("collapsed_workspace", zone)))
-                .exact_height(22.0).frame(egui::Frame::new().fill(BG))
+            egui::Panel::bottom(egui::Id::new(("collapsed_workspace", zone)))
+                .exact_size(22.0).frame(egui::Frame::new().fill(BG))
                 .show_inside(ui, |ui| self.workspace_panel(ui));
         }
         let h = ui.available_height();
@@ -226,8 +226,8 @@ impl MATCraft {
                     self.remember_dock_size(&fraction_key, height.clamp(min_height, max_height) / available_height);
                     self.dock_sizes.remove(&key);
                 }
-                let response = egui::TopBottomPanel::top(id)
-                    .exact_height(height.clamp(min_height, max_height))
+                let response = egui::Panel::top(id)
+                    .exact_size(height.clamp(min_height, max_height))
                     .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
                     .show_inside(ui, |ui| {
                         widgets::panel_frame().show(ui, |ui| {
@@ -335,7 +335,7 @@ impl MATCraft {
                 .with_title(panel.label()).with_inner_size([430.0, 570.0]);
             let closed = ctx.show_viewport_immediate(id, builder, |ctx, class| {
                 self.figwin.collect_capture_screenshot(ctx);
-                if class == egui::ViewportClass::Embedded {
+                if class == egui::ViewportClass::EmbeddedWindow {
                     let mut open = true;
                     egui::Window::new(panel.label()).id(egui::Id::new(("floating_panel", panel)))
                         .open(&mut open).default_size([370.0, 440.0])

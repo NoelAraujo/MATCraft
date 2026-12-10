@@ -79,6 +79,7 @@ impl TerminalView {
                 output.ime = Some(egui::output::IMEOutput {
                     rect,
                     cursor_rect: Rect::from_min_size(at, vec2(cell_w, cell_h)),
+                    ..Default::default()
                 });
             });
             self.keyboard(ui, grid, &mut requests);

@@ -317,7 +317,7 @@ impl MATCraft {
         let current = self.left_sidebar_group();
         let dragging = self.tool_panels.sidebar.dragging;
 
-        egui::SidePanel::left("sidebar_icons").exact_width(34.0)
+        egui::Panel::left("sidebar_icons").exact_size(34.0)
             .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(2, 4)))
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
@@ -1056,7 +1056,7 @@ fn tool_panel(
     } else if current.floating {
         let viewport = egui::ViewportBuilder::default().with_title(title).with_inner_size([400.0, 580.0]);
         let closed = ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), viewport, |ctx, class| {
-            if class == egui::ViewportClass::Embedded {
+            if class == egui::ViewportClass::EmbeddedWindow {
                 let mut window = true;
                 egui::Window::new(title).open(&mut window).show(ctx, |ui| contents(ui, open));
                 !window
@@ -1069,7 +1069,7 @@ fn tool_panel(
             placement.floating = false;
         }
     } else {
-        let panel = if current.right { egui::SidePanel::right(egui::Id::new((id, true, current.wide))) } else { egui::SidePanel::left(egui::Id::new((id, false, current.wide))) };
+        let panel = if current.right { egui::Panel::right(egui::Id::new((id, true, current.wide))) } else { egui::Panel::left(egui::Id::new((id, false, current.wide))) };
         panel.resizable(true).default_width(if current.wide { 560.0 } else { 300.0 })
             .width_range(240.0..=640.0)
             .frame(egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(6))

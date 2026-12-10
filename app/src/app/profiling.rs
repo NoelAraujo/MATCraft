@@ -770,7 +770,7 @@ impl MATCraft {
         let state = Arc::clone(&self.profile_view);
         ctx.show_viewport_deferred(viewport, builder, move |ctx, class| {
             let mut state = state.lock().unwrap();
-            let embedded = class == egui::ViewportClass::Embedded;
+            let embedded = class == egui::ViewportClass::EmbeddedWindow;
             let mut open = embedded || !ctx.input(|input| input.viewport().close_requested());
             if open {
                 let mut contents = |ui: &mut egui::Ui| {
@@ -782,7 +782,7 @@ impl MATCraft {
                         .show(ctx, contents);
                 } else {
                     egui::CentralPanel::default()
-                        .frame(egui::Frame::central_panel(&ctx.style()).fill(Color32::WHITE))
+                        .frame(egui::Frame::central_panel(&ctx.global_style()).fill(Color32::WHITE))
                         .show(ctx, &mut contents);
                 }
             }

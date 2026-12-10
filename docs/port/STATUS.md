@@ -6,7 +6,7 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 
 | Tarefa | Agente | Branch | Nota |
 |---|---|---|---|
-| P0.2 | lead | `port-P0.2` | migração do egui 0.33 → fork 0.37 (W2) |
+| P0.2 | lead | `port-P0.2` | migração do egui; **branch vermelha**: 40 erros de API, camadas 1–2 aplicadas |
 
 ## Feitas
 

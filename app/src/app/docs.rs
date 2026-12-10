@@ -447,7 +447,7 @@ impl MATCraft {
             let viewport = egui::ViewportBuilder::default().with_title(&name).with_inner_size([760.0, 480.0]);
             let redock = ctx.show_viewport_immediate(id, viewport, |ctx, class| {
                 self.figwin.collect_capture_screenshot(ctx);
-                if class == egui::ViewportClass::Embedded {
+                if class == egui::ViewportClass::EmbeddedWindow {
                     let mut open = true;
                     let mut dock = false;
                     egui::Window::new(&name).id(egui::Id::new(("undocked", uid)))

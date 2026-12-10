@@ -33,7 +33,7 @@ license = "AGPL-3.0-or-later"
 
 [dependencies]
 wire = { path = "crates/wire" }
-egui = "0.33"
+egui = "0.37"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 regex = "1"
@@ -46,7 +46,7 @@ web-time = "1"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 kernel-core = { path = "crates/kernel-core" }
 host-core = { path = "crates/host-core" }
-eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "signal"] }
 axum = { version = "0.8", features = ["ws"] }
 getrandom = "0.2"
@@ -71,9 +71,25 @@ wry = "0.58"
 x11-dl = "2"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow"] }
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow"] }
 wasm-bindgen = "0.2.100"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3.77", features = ["BinaryType", "Blob", "BlobPropertyBag", "Clipboard", "ClipboardItem", "CssStyleDeclaration", "Document", "Element", "Event", "File", "FileList", "Headers", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "Location", "MessageEvent", "Navigator", "Node", "Request", "RequestCredentials", "RequestInit", "Response", "Url", "WebSocket", "Window"] }
 getrandom = { version = "0.2", features = ["js"] }
+
+# ── Port (P0.2): um egui só ───────────────────────────────────────────────────
+# O Craft framework pina um fork do egui e um do winit; dois egui num build dão dois
+# `Tokens`/`Ui` incompatíveis. `cargo xtask check-lockfile` confere que não há mistura.
+# As revisões são as mesmas que o craft-libs `main` usa hoje; o repin é uma tarefa só.
+[patch.crates-io]
+egui = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+eframe = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui-winit = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_glow = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+epaint = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+emath = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+ecolor = { git = "https://github.com/storytold/egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+# egui-winit deste rev chama `with_tool_window`, que só existe neste rev do winit.
+winit = { git = "https://github.com/storytold/winit", rev = "3fd7ae64762f82a73b78bd24f453f82c4291067d" }
