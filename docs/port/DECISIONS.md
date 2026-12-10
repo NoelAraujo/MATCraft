@@ -208,6 +208,50 @@ então nenhum teste existente muda. A área que quiser o caminho canônico usa `
 
 ---
 
+## D26 — Chords contextuais ficam na tabela antiga até a área migrar
+
+**Decisão.** `commands.rs` declara os 15 comandos globais; `shortcuts()` mantém os chords
+contextuais (busca do editor, marcadores), os alternativos do navegador e o Esc do menu.
+
+**Motivo.** Esses chords dependem de foco e de widgets que ainda não são componentes do
+framework (o editor de código é a área D, a busca é D3). Mover o chord sem mover o widget
+mudaria o roteamento de foco. O que é global e incondicional já está no keymap.
+
+**Consequência.** `shortcuts()` encolheu de ~120 para ~40 linhas e some quando as áreas D e A
+migrarem. Nenhum chord é tratado nos dois lugares: o que está em `commands.rs` saiu de
+`shortcuts()` na mesma mudança.
+
+---
+
+## D27 — O console em baixo é um split, não um dock
+
+**Decisão.** A `Zone::Bottom` do app (Command Window / Terminal) vira `Node::split(Axis::Y, …)` no
+nó central, e não uma coluna de dock. Só `Zone::Left`/`Zone::Right` viram docks (`DockEdge` tem
+apenas `Start`/`End`).
+
+**Motivo.** O dock do framework organiza colunas nas duas bordas; o "embaixo" não é um dock de
+coluna. Tentar forçá-lo criaria um modelo que o framework não tem.
+
+**Consequência.** A B1 desenha o divisor do split com `SplitArea`, e o painel de baixo continua
+podendo ser arrastado para uma coluna depois (é `replace` do nó). A comparação da B1 precisa
+julgar a diferença de comportamento do divisor.
+
+---
+
+## D28 — `workspace_collapsed` (faixa de 22 px) vira `Group::minimized`
+
+**Decisão.** O estado colapsado do Workspace usa `Group::minimized` (o grupo mostra só o strip).
+A aparência de "corpo a 22 px" do app não é reproduzida.
+
+**Motivo.** O framework não tem um grupo com corpo de 22 px; `DockHeights::compact` muda a altura
+dos grupos, não a forma. Reproduzir os 22 px exigiria um componente próprio para o painel.
+
+**Consequência.** Diferença visual registrada para a comparação da B1 (o colapsado fica igual em
+comportamento, diferente em altura). Se a diferença incomodar na revisão, a saída é a área B
+declarar um grupo com altura própria.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -519,6 +563,50 @@ Não há segundo catálogo: é o mesmo objeto que o `Host` carrega.
 
 **Consequência.** Sem tradutor instalado (testes que não montam o runtime) `tr()` devolve a fonte,
 então nenhum teste existente muda. A área que quiser o caminho canônico usa `Host::of(ui).i18n()`.
+
+---
+
+## D26 — Chords contextuais ficam na tabela antiga até a área migrar
+
+**Decisão.** `commands.rs` declara os 15 comandos globais; `shortcuts()` mantém os chords
+contextuais (busca do editor, marcadores), os alternativos do navegador e o Esc do menu.
+
+**Motivo.** Esses chords dependem de foco e de widgets que ainda não são componentes do
+framework (o editor de código é a área D, a busca é D3). Mover o chord sem mover o widget
+mudaria o roteamento de foco. O que é global e incondicional já está no keymap.
+
+**Consequência.** `shortcuts()` encolheu de ~120 para ~40 linhas e some quando as áreas D e A
+migrarem. Nenhum chord é tratado nos dois lugares: o que está em `commands.rs` saiu de
+`shortcuts()` na mesma mudança.
+
+---
+
+## D27 — O console em baixo é um split, não um dock
+
+**Decisão.** A `Zone::Bottom` do app (Command Window / Terminal) vira `Node::split(Axis::Y, …)` no
+nó central, e não uma coluna de dock. Só `Zone::Left`/`Zone::Right` viram docks (`DockEdge` tem
+apenas `Start`/`End`).
+
+**Motivo.** O dock do framework organiza colunas nas duas bordas; o "embaixo" não é um dock de
+coluna. Tentar forçá-lo criaria um modelo que o framework não tem.
+
+**Consequência.** A B1 desenha o divisor do split com `SplitArea`, e o painel de baixo continua
+podendo ser arrastado para uma coluna depois (é `replace` do nó). A comparação da B1 precisa
+julgar a diferença de comportamento do divisor.
+
+---
+
+## D28 — `workspace_collapsed` (faixa de 22 px) vira `Group::minimized`
+
+**Decisão.** O estado colapsado do Workspace usa `Group::minimized` (o grupo mostra só o strip).
+A aparência de "corpo a 22 px" do app não é reproduzida.
+
+**Motivo.** O framework não tem um grupo com corpo de 22 px; `DockHeights::compact` muda a altura
+dos grupos, não a forma. Reproduzir os 22 px exigiria um componente próprio para o painel.
+
+**Consequência.** Diferença visual registrada para a comparação da B1 (o colapsado fica igual em
+comportamento, diferente em altura). Se a diferença incomodar na revisão, a saída é a área B
+declarar um grupo com altura própria.
 
 ---
 

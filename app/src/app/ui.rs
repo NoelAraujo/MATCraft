@@ -79,6 +79,7 @@ impl MATCraft {
     fn frame_ui(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         // O tema manda nas cores: resolve a paleta do `Tokens` antes de desenhar qualquer coisa.
         crate::theme::refresh(ctx);
+        self.accept_fired(ctx);
         self.frame += 1;
         self.sync_window_state(ctx);
         self.platform.sync_display();
@@ -413,19 +414,21 @@ impl MATCraft {
         self.actions.push(a);
     }
 
+    /// Aceita os comandos que o keymap do framework disparou (P1.6).
+    ///
+    /// Com o teclado no terminal, os chords são do programa que roda nele, como antes da
+    /// migração: o disparo é descartado.
+    pub(super) fn accept_fired(&mut self, ctx: &egui::Context) {
+        let fired = self.runtime.take_actions();
+        if !fired.is_empty() && !self.terminal_focused(ctx) {
+            self.actions.extend(fired);
+        }
+    }
+
     pub(super) fn shortcuts(&mut self, ctx: &egui::Context) {
-        if ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, Key::Backtick)) {
-            self.act(Action::ToggleTerminal);
-        }
-        let focus = ctx.input_mut(|input| {
-            [
-                (Key::Num1, Panel::Console), (Key::Num2, Panel::History),
-                (Key::Num3, Panel::Files), (Key::Num4, Panel::Workspace),
-            ].into_iter().find_map(|(key, panel)| input.consume_key(egui::Modifiers::COMMAND, key).then_some(panel))
-        });
-        if let Some(panel) = focus {
-            self.act(Action::FocusPanel(panel));
-        }
+        // Os chords globais (Cmd+`, Cmd+1..4, F5/F9, Cmd+S/N/O, …) são comandos do
+        // framework: `commands.rs` declara e o runtime resolve. Aqui só ficam os contextuais
+        // e os alternativos do navegador (decisão D26).
         // O navegador reserva Ctrl+N, Ctrl+T e Ctrl+W. Na web a interface oferece Ctrl+Alt+
         // como alternativa; no desktop os atalhos de sempre continuam iguais.
         if self.platform.is_web() {
@@ -457,9 +460,6 @@ impl MATCraft {
         if self.terminal_focused(ctx) {
             return;
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, Key::F9)) {
-            self.act(Action::SendToTerminal);
-        }
         let editor_has_focus = self.cur_script().is_some_and(|i| {
             ctx.memory(|memory| memory.has_focus(egui::Id::new(("script", self.scripts[i].uid))))
         });
@@ -488,50 +488,9 @@ impl MATCraft {
                 }
             }
         }
-        let (f5, f9, ctrl_enter, ctrl_shift_enter, ctrl_s, ctrl_n, ctrl_o, ctrl_r, reopen, esc) = ctx.input_mut(|i| {
-            let ctrl = egui::Modifiers::COMMAND;
-            let cs = egui::Modifiers::COMMAND | egui::Modifiers::SHIFT;
-            let shift_enter = i.consume_key(cs, Key::Enter);
-            (
-                i.consume_key(egui::Modifiers::NONE, Key::F5),
-                i.consume_key(egui::Modifiers::NONE, Key::F9),
-                i.consume_key(ctrl, Key::Enter),
-                shift_enter,
-                i.consume_key(ctrl, Key::S),
-                i.consume_key(ctrl, Key::N),
-                i.consume_key(ctrl, Key::O),
-                i.consume_key(ctrl, Key::R),
-                i.consume_key(cs, Key::T),
-                i.key_pressed(Key::Escape),
-            )
-        });
-        if f5 {
-            self.act(Action::RunScript);
-        }
-        if f9 {
-            self.act(Action::RunSelection);
-        }
-        if ctrl_shift_enter {
-            self.act(Action::RunAndAdvance);
-        } else if ctrl_enter {
-            self.act(Action::RunSection);
-        }
-        if ctrl_s {
-            self.act(Action::Save);
-        }
-        if ctrl_n {
-            self.act(Action::NewScript);
-        }
-        if ctrl_o {
-            self.act(Action::OpenDialog);
-        }
-        if reopen {
-            self.act(Action::ReopenClosed);
-        }
-        if ctrl_r {
-            self.act(Action::Comment);
-        }
-        if esc {
+        // Esc fecha o menu suspenso. (O Esc como `Intent::Cancel` é do runtime; aqui é a
+        // parte do app que ainda desenha o menu.)
+        if ctx.input(|input| input.key_pressed(Key::Escape)) {
             self.menu = None;
         }
     }

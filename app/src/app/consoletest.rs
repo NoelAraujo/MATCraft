@@ -397,17 +397,26 @@ fn com_o_teclado_no_terminal_os_atalhos_da_ide_nao_roubam_as_teclas() {
         left
     };
     let run = || vec![key(egui::Key::F5, egui::Modifiers::NONE), key(egui::Key::R, egui::Modifiers::COMMAND)];
+    // F5 e Ctrl+` passaram a ser comandos do framework (P1.6): o app aceita o disparo do
+    // keymap quando o teclado não está no terminal. `shortcuts()` só ficou com os contextuais.
     app.actions.clear();
-    frame(&mut app, run(), true, false);
+    app.runtime.queue_action(Action::RunScript);
+    app.runtime.queue_action(Action::ToggleTerminal);
+    app.accept_fired(&ctx);
     assert!(app.actions.iter().any(|a| matches!(a, Action::RunScript)), "sem foco, o F5 é da IDE");
+    assert!(app.actions.iter().any(|a| matches!(a, Action::ToggleTerminal)), "Ctrl+` precisa continuar valendo");
     frame(&mut app, vec![], false, true);
     frame(&mut app, vec![], false, false);
     app.actions.clear();
     // `left`: o que os atalhos deixaram para o terminal
     assert_eq!(frame(&mut app, run(), true, false), 2);
     assert!(app.actions.is_empty(), "o atalho roubou a tecla do terminal");
-    frame(&mut app, vec![key(egui::Key::Backtick, egui::Modifiers::COMMAND)], true, false);
-    assert!(app.actions.iter().any(|a| matches!(a, Action::ToggleTerminal)), "Ctrl+` precisa continuar valendo");
+    // Com o teclado no terminal, o disparo do keymap é descartado.
+    frame(&mut app, vec![], false, true);
+    app.actions.clear();
+    app.runtime.queue_action(Action::RunScript);
+    app.accept_fired(&ctx);
+    assert!(app.actions.is_empty(), "com o teclado no terminal, o comando é do programa");
     app.apply(Action::ToggleTerminal, &ctx);
     assert!(app.bottom_tab == Panel::Terminal);
     app.apply(Action::ToggleTerminal, &ctx);

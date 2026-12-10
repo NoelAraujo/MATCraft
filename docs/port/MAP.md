@@ -43,7 +43,7 @@ Formato do §4 do porting. Uma seção por tarefa de [`TASKS.md`](TASKS.md); as 
 | Tarefa | Partes | Framework | Fit | Gaps | Glue do app | Testes | Deps | Tam. |
 |---|---|---|---|---|---|---|---|---|
 | B1 | B1, B2, B3, B13 | `DockRoot`, `DockColumn`, `DockGroup`, `IconicColumn`, `FloatingGroup`, `SplitArea`, `Splitter`, `GroupGrip`, `Panel`, `TitleRow`, `PaneArea`, `PaneFrame` | direct | — | quais painéis existem, em que zona começam, presets nomeados | `dock.rs`: delete + `keep` do modelo (mover/ocultar/presets); `panels.rs:183–397`: table | P0.4 | L |
-| B2 | B2 (workspaces) | `WorkspaceSwitcher`, `New/Edit/DeleteWorkspaceDialog`, `SectionLayout` | direct | — | nomes e conteúdo dos workspaces do MATLAB | `named_layouts`/`presets`: delete | B1 | M |
+| B2 | B2 (workspaces) | `WorkspaceSwitcher`, `New/Edit/DeleteWorkspaceDialog`, `WorkspaceSet` | direct | — | nomes e conteúdo dos workspaces do MATLAB | `named_layouts`/`presets`: delete | B1 | M |
 | B3 | B5, B12 | Árvore + lista + renomear + arrastar | missing component | **G4** | raiz do projeto, operações, ordenação, ícone por extensão | `panels.rs:399–693`: table; `file_ops.rs`: table | L4, B1 | L |
 | B4 | B6, C16 | `Table` | needs props (edição de célula, tipos mistos) | — | colunas Name/Size/Bytes/Class, menu de plot por tipo, import/export `.mat` | `panels.rs:695–956`: keep; `octave_mat.rs`: keep | B1, P1.8 | M |
 | B5 | B7 | `List`, `ListRow` | direct | — | busca, duplo clique reexecuta, marca | `panels.rs:958–1044`: table | B4 | S |

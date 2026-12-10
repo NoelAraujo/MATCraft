@@ -7,10 +7,12 @@
 //! `before_ui` a cada passo (nativo). Ver `craft-framework.md` §2.2.
 
 use std::cell::RefCell;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use craft::host::{self, AppInfo, Host};
 use craft::i18n::{CatalogSource, I18n, Lang};
+
+use crate::app::Action;
 use craft::ui::runtime::env::RootEnv;
 
 /// O tema do app. JSON validado no primeiro teste deste módulo: `parse` roda `ThemeDef::validate`.
@@ -24,6 +26,8 @@ pub(crate) struct Runtime {
     /// O `Env` raiz: tema, tamanhos e as escolhas de aparência. Vai no `FrameInput` a cada quadro;
     /// é dele que o `StyleCx` tira os `Tokens`.
     root: RootEnv,
+    /// Comandos que o runtime disparou desde o último quadro (os chords do keymap do framework).
+    fired: Mutex<Vec<Action>>,
 }
 
 /// O catálogo do app, no formato do `craft-i18n`: contexto vazio, inglês como fonte.
@@ -115,7 +119,7 @@ impl Runtime {
             }
         }
 
-        Self { host, root: root_env() }
+        Self { host, root: root_env(), fired: Mutex::new(Vec::new()) }
     }
 
     /// A cada quadro, antes do input do egui: entrega ao runtime o que ele acumulou e o `Host`.
@@ -126,10 +130,21 @@ impl Runtime {
             use craft::ui::shell::embed;
 
             let host = Arc::clone(&self.host);
-            embed::before_input(ctx, move |_output| {
-                // Os comandos que o runtime disparou ainda não são lidos: o app tem a sua
-                // própria tabela (P1.6). O `Host` já vai, porque `Host::of(ui)` o lê.
-                FrameInput::new(self.root.clone()).host(Arc::clone(&host))
+            let root = self.root.clone();
+            let fired = &self.fired;
+            embed::before_input(ctx, move |output| {
+                // Os comandos que o keymap do framework resolveu viram `Action` para o app
+                // executar no quadro (P1.6). O resto do `FrameOutput` ainda não é lido.
+                if !output.fired.is_empty() {
+                    if let Ok(mut queue) = fired.lock() {
+                        for event in &output.fired {
+                            if let Some(action) = crate::commands::Cmd::action_of(&event.command) {
+                                queue.push(action);
+                            }
+                        }
+                    }
+                }
+                FrameInput::new(root.clone()).host(Arc::clone(&host))
             });
         }
         #[cfg(target_arch = "wasm32")]
@@ -142,6 +157,19 @@ impl Runtime {
         craft::ui::shell::embed::logic(ctx, || craft::ui::shell::embed::CloseDecision::Close);
         #[cfg(target_arch = "wasm32")]
         let _ = ctx;
+    }
+
+    /// Põe um comando na fila como se o keymap o tivesse disparado (só em teste).
+    #[cfg(test)]
+    pub(crate) fn queue_action(&self, action: Action) {
+        if let Ok(mut queue) = self.fired.lock() {
+            queue.push(action);
+        }
+    }
+
+    /// Os comandos que o runtime disparou desde a última chamada.
+    pub(crate) fn take_actions(&self) -> Vec<Action> {
+        self.fired.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
     }
 
     /// A cada passo (nativo): entrega a janela nativa ao runtime antes da UI do app.

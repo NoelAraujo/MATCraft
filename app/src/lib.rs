@@ -10,6 +10,7 @@ mod app_env;
 #[cfg(not(target_arch = "wasm32"))]
 mod batch;
 mod chart;
+mod commands;
 mod console;
 mod craft_runtime;
 pub(crate) use craft_runtime::tr;

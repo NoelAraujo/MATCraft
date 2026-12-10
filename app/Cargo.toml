@@ -35,7 +35,7 @@ license = "AGPL-3.0-or-later"
 wire = { path = "crates/wire" }
 # O framework do port. `ui` liga a UI library e o `craft-host/ui`; as outras features
 # (theme-store, settings, keymap, automation...) entram conforme a tarefa que precisa.
-craft = { git = "https://github.com/storytold/craft-libs", rev = "bd743607618fb75dd502b546b4d5a57db2c40887", features = ["ui", "window"] }
+craft = { git = "https://github.com/storytold/craft-libs", rev = "bd743607618fb75dd502b546b4d5a57db2c40887", features = ["ui", "window", "keymap"] }
 egui = "0.37"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
