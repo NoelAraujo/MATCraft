@@ -33,6 +33,8 @@ struct State {
 struct App {
     child: Child,
     client: ControlClient,
+    /// O stderr do app, para diagnóstico (`MATCRAFT_APP_LOG=1` imprime no fim).
+    log: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 impl App {
@@ -64,8 +66,13 @@ impl App {
         // O stderr é lido numa thread: `lines.next()` bloqueia e o prazo nunca seria checado.
         let stderr = child.stderr.take().expect("stderr");
         let (tx, rx) = std::sync::mpsc::channel();
+        let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let kept = std::sync::Arc::clone(&log);
         std::thread::spawn(move || {
             for line in std::io::BufRead::lines(std::io::BufReader::new(stderr)).map_while(Result::ok) {
+                if let Ok(mut kept) = kept.lock() {
+                    kept.push(line.clone());
+                }
                 if tx.send(line).is_err() {
                     return;
                 }
@@ -94,7 +101,7 @@ impl App {
             panic!("o app não anunciou o canal de controle; stderr: {seen:#?}");
         };
         let client = ControlClient::connect(addr, &token).expect("conecta no canal");
-        Self { child, client }
+        Self { child, client, log }
     }
 
     /// Aplica os passos e captura o estado em `path`.
@@ -125,6 +132,14 @@ impl Drop for App {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if std::env::var_os("MATCRAFT_APP_LOG").is_some() {
+            if let Ok(log) = self.log.lock() {
+                println!("--- stderr do app ---");
+                for line in log.iter() {
+                    println!("{line}");
+                }
+            }
+        }
     }
 }
 

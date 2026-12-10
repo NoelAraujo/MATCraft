@@ -13,7 +13,8 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
 | P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
-| P1.6b | `port-P1.6b` | (este) | chords resolvidos de `Cmd::shortcut()` (uma declaração); regressão da P1.6 corrigida; 218 verdes |
+| P0.6b | `port-P0.6b` | (este) | `ui.set` no canal + três capturas declarativas do app antigo; 221 verdes |
+| P1.6b | `port-P1.6b` | chords resolvidos de `Cmd::shortcut()` (uma declaração); regressão da P1.6 corrigida; 218 verdes |
 | P0.6 (parcial) | `port-P0.6` | `app/tests/screens.rs` + `states/baseline.json`; `old-default.png` 1440×900 conferido a olho |
 | P0.5 | `port-P0.5c` | canal completo: `ui.resize`, `ui.screenshot` (adiado), entrada sintética (`ui.click`/`ui.key`/…), `ui.find` |
 | P0.5c | `port-P0.5c` | entrada sintética + `ui.find`; canal completo (resize, click/key, screenshot); 217 verdes |

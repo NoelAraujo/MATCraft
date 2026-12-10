@@ -13,7 +13,7 @@
 use craft::ui::contract::CommandSet;
 
 use crate::app::Action;
-use crate::dock::Panel;
+use crate::dock::{Panel, Preset};
 
 /// Um comando global do app. O id é `matcraft.<variante em snake_case>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, CommandSet)]
@@ -130,7 +130,7 @@ impl Cmd {
 
 #[cfg(test)]
 mod tests {
-    use super::Cmd;
+    use super::{set_actions, Cmd};
     use crate::app::Action;
     use craft::keymap::CommandRef;
     use craft::ui::contract::CommandSet as _;
@@ -163,6 +163,17 @@ mod tests {
     }
 
     #[test]
+    fn ui_set_nomes_o_layout_e_o_painel() {
+        let actions = set_actions(&serde_json::json!({ "layout": "three-column", "panel": "terminal" }))
+            .expect("params válidos");
+        assert_eq!(actions.len(), 2);
+        assert!(set_actions(&serde_json::json!({ "layout": "quatro" })).is_err());
+        assert!(set_actions(&serde_json::json!({ "panel": "inexistente" })).is_err());
+        assert!(set_actions(&serde_json::json!({ "cor": "azul" })).is_err());
+        assert!(set_actions(&serde_json::json!("texto")).is_err());
+    }
+
+    #[test]
     fn the_default_chord_is_read_from_the_declaration() {
         // F5: sem modificador nenhum.
         let (mods, key) = Cmd::RunScript.shortcut().expect("Run Script tem chord");
@@ -181,4 +192,42 @@ mod tests {
         // Um comando do framework não é do app.
         assert!(Cmd::action_of(&CommandRef::new("window.quit")).is_none());
     }
+}
+
+/// `ui.set`: o estado que o app aceita mudar de fora (P0.6 usa para os estados das capturas).
+///
+/// Campos:
+/// - `layout`: `"two-column"`, `"three-column"` ou `"command-only"` — troca o layout pronto;
+/// - `panel`: `"files"`, `"workspace"`, `"history"`, `"console"`, `"terminal"` ou `"figures"` —
+///   mostra e foca o painel.
+///
+/// É declarativo de propósito: a captura de um estado não depende de acertar num ponto da tela
+/// nem de a entrada sintética chegar (P1.6b).
+pub(crate) fn set_actions(params: &serde_json::Value) -> Result<Vec<Action>, String> {
+    let object = params.as_object().ok_or("`ui.set` espera um objeto")?;
+    let mut actions = Vec::new();
+    for (key, value) in object {
+        match key.as_str() {
+            "layout" => {
+                let name = value.as_str().ok_or("`layout` espera texto")?;
+                let preset = match name {
+                    "two-column" => Preset::TwoColumn,
+                    "three-column" => Preset::ThreeColumn,
+                    "command-only" => Preset::CommandOnly,
+                    other => return Err(format!("layout desconhecido: {other}")),
+                };
+                actions.push(Action::Layout(preset));
+            }
+            "panel" => {
+                let name = value.as_str().ok_or("`panel` espera texto")?;
+                let panel = Panel::ALL
+                    .into_iter()
+                    .find(|panel| panel.label().to_lowercase().starts_with(name.to_lowercase().as_str()))
+                    .ok_or_else(|| format!("painel desconhecido: {name}"))?;
+                actions.push(Action::FocusPanel(panel));
+            }
+            other => return Err(format!("campo desconhecido: {other}")),
+        }
+    }
+    Ok(actions)
 }

@@ -37,6 +37,8 @@ pub(crate) struct Runtime {
     root: RootEnv,
     /// Comandos que o runtime disparou desde o último quadro (os chords do keymap do framework).
     fired: Mutex<Vec<Action>>,
+    /// Ações pedidas de fora por `ui.set`: não são teclas, então o foco no terminal não as barra.
+    pending: Mutex<Vec<Action>>,
     /// O canal de controle (`--control`), que traz pedidos de fora para o app responder (P0.5).
     #[cfg(not(target_arch = "wasm32"))]
     control: Mutex<Option<ControlChannel>>,
@@ -198,6 +200,7 @@ impl Runtime {
             host,
             root: root_env(),
             fired: Mutex::new(Vec::new()),
+            pending: Mutex::new(Vec::new()),
             #[cfg(not(target_arch = "wasm32"))]
             control: Mutex::new(control),
             #[cfg(not(target_arch = "wasm32"))]
@@ -318,6 +321,16 @@ impl Runtime {
                     }
                     Err(error) => Reply::from_result(Err(error)),
                 },
+                "ui.set" => match crate::commands::set_actions(&request.params) {
+                    Ok(actions) => {
+                        let applied = actions.len();
+                        if let Ok(mut queue) = self.pending.lock() {
+                            queue.extend(actions);
+                        }
+                        Reply::from_result(Ok(serde_json::json!({ "applied": applied })))
+                    }
+                    Err(error) => Reply::from_result(Err(error)),
+                },
                 "ui.screenshot" => match shot_params(&request.params) {
                     Ok(path) => {
                         let result: Arc<Mutex<Option<Result<(), String>>>> = Arc::new(Mutex::new(None));
@@ -361,6 +374,11 @@ impl Runtime {
     /// Os comandos que o runtime disparou desde a última chamada.
     pub(crate) fn take_actions(&self) -> Vec<Action> {
         self.fired.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
+    }
+
+    /// As ações pedidas de fora (por `ui.set`), que não passam pelo guard de foco.
+    pub(crate) fn take_pending(&self) -> Vec<Action> {
+        self.pending.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
     }
 
     /// A cada passo (nativo): entrega a janela nativa ao runtime antes da UI do app.

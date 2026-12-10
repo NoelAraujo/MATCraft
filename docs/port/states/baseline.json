@@ -12,14 +12,25 @@
       "steps": []
     },
     {
+      "id": "three-column",
+      "title": "Layout de três colunas",
+      "steps": [
+        {
+          "method": "ui.set",
+          "params": {
+            "layout": "three-column"
+          }
+        }
+      ]
+    },
+    {
       "id": "terminal",
       "title": "Painel Terminal aberto",
       "steps": [
         {
-          "method": "ui.key",
+          "method": "ui.set",
           "params": {
-            "key": "backquote",
-            "command": true
+            "panel": "terminal"
           }
         }
       ]

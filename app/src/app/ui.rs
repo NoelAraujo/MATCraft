@@ -419,10 +419,16 @@ impl MATCraft {
     /// Com o teclado no terminal, os chords são do programa que roda nele, como antes da
     /// migração: o disparo é descartado.
     pub(super) fn accept_fired(&mut self, ctx: &egui::Context) {
+        // As ações pedidas de fora (`ui.set`) não são teclas: o foco no terminal não as barra.
+        // Entram na fila normal e são aplicadas no fim do quadro, como as da UI.
+        self.actions.extend(self.runtime.take_pending());
         let fired = self.runtime.take_actions();
         // Com o teclado no terminal, os chords são do programa que roda nele: o disparo é
         // descartado. Fora dele, um quadro com comando do runtime desliga a resolução local.
         self.runtime_fired = !fired.is_empty() && !self.terminal_focused(ctx);
+        if crate::app_env::var_os("MATCRAFT_DEBUG").is_some() {
+            eprintln!("aceitos {} comandos do runtime (terminal_focused={})", fired.len(), self.terminal_focused(ctx));
+        }
         if self.runtime_fired {
             self.actions.extend(fired);
         }
