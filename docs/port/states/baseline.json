@@ -88,6 +88,25 @@
           }
         }
       ]
+    },
+    {
+      "id": "ribbon-plots",
+      "title": "Aba PLOTS do ribbon (clique de verdade)",
+      "steps": [
+        {
+          "method": "ui.click",
+          "params": {
+            "x": 117.0,
+            "y": 15.0
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 300
+          }
+        }
+      ]
     }
   ]
 }

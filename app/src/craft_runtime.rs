@@ -41,6 +41,8 @@ pub(crate) struct Runtime {
     pending: Mutex<Vec<Action>>,
     /// Código pedido de fora por `engine.execute`, à espera de o app o mandar ao kernel.
     engine: Mutex<Vec<String>>,
+    /// Cliques pedidos por `ui.click`, à espera do próximo `raw_input_hook`.
+    clicks: Mutex<Vec<egui::Pos2>>,
     /// O canal de controle (`--control`), que traz pedidos de fora para o app responder (P0.5).
     #[cfg(not(target_arch = "wasm32"))]
     control: Mutex<Option<ControlChannel>>,
@@ -204,6 +206,7 @@ impl Runtime {
             fired: Mutex::new(Vec::new()),
             pending: Mutex::new(Vec::new()),
             engine: Mutex::new(Vec::new()),
+            clicks: Mutex::new(Vec::new()),
             #[cfg(not(target_arch = "wasm32"))]
             control: Mutex::new(control),
             #[cfg(not(target_arch = "wasm32"))]
@@ -324,6 +327,16 @@ impl Runtime {
                     }
                     Err(error) => Reply::from_result(Err(error)),
                 },
+                // `ui.click`: um clique de verdade no próximo quadro, em pontos da janela.
+                "ui.click" => match click_point(&request.params) {
+                    Ok(point) => {
+                        if let Ok(mut queue) = self.clicks.lock() {
+                            queue.push(point);
+                        }
+                        Reply::from_result(Ok(serde_json::json!({ "clicked": [point.x, point.y] })))
+                    }
+                    Err(error) => Reply::from_result(Err(error)),
+                },
                 // `engine.execute`: manda o código ao kernel ativo no próximo quadro. A resposta
                 // é imediata (`submitted`): o kernel corre em segundo plano, e quem captura espera
                 // com `ui.wait`.
@@ -389,6 +402,11 @@ impl Runtime {
     /// Os comandos que o runtime disparou desde a última chamada.
     pub(crate) fn take_actions(&self) -> Vec<Action> {
         self.fired.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
+    }
+
+    /// Os cliques pedidos por `ui.click`, para o `raw_input_hook` pôr no `RawInput`.
+    pub(crate) fn take_clicks(&self) -> Vec<egui::Pos2> {
+        self.clicks.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
     }
 
     /// O código pedido de fora (por `engine.execute`), para o app mandar ao kernel.
@@ -561,4 +579,12 @@ fn shot_params(params: &serde_json::Value) -> Result<std::path::PathBuf, String>
         return Err("`path` vazio".into());
     }
     Ok(std::path::PathBuf::from(path))
+}
+
+/// `ui.click`: `{ "x": f32, "y": f32 }` em pontos da janela.
+#[cfg(not(target_arch = "wasm32"))]
+fn click_point(params: &serde_json::Value) -> Result<egui::Pos2, String> {
+    let x = params.get("x").and_then(serde_json::Value::as_f64).ok_or("falta `x` numérico")?;
+    let y = params.get("y").and_then(serde_json::Value::as_f64).ok_or("falta `y` numérico")?;
+    Ok(egui::pos2(x as f32, y as f32))
 }

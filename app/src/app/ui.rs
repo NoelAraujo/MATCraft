@@ -58,8 +58,26 @@ impl eframe::App for MATCraft {
         crate::theme::bg().to_normalized_gamma_f32()
     }
 
-    fn raw_input_hook(&mut self, ctx: &egui::Context, _input: &mut egui::RawInput) {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         self.runtime.before_input(ctx);
+        // O clique do canal de controle entra no `RawInput` **antes** de o egui processar o
+        // quadro: a injeção sintética do framework só é consumida num pass do Craft, que um app
+        // em `embed` não executa (P1.6b). Aqui o evento é o de verdade.
+        for click in self.runtime.take_clicks() {
+            input.events.push(egui::Event::PointerMoved(click));
+            input.events.push(egui::Event::PointerButton {
+                pos: click,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            });
+            input.events.push(egui::Event::PointerButton {
+                pos: click,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            });
+        }
     }
 
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
