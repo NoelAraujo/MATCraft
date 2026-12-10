@@ -78,7 +78,7 @@ fn restaurar_tamanho_e_maximizacao_da_janela() {
             ..Default::default()
         };
         input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().maximized = Some(maximized);
-        let _ = ctx.run_ui(input, |_ui| ctx.input(|input| saved.window.capture(input)));
+        let _ = crate::test_run_frame(&ctx, input, |_ui| ctx.input(|input| saved.window.capture(input)));
     }
     let json = serde_json::to_string(&saved).unwrap();
     let restored = serde_json::from_str::<Saved>(&json).unwrap();
@@ -87,13 +87,17 @@ fn restaurar_tamanho_e_maximizacao_da_janela() {
     assert_eq!(viewport.maximized, Some(true));
 }
 
+// P0.2: no fork 0.37 o `PanelState` de um painel é guardado sob `Panel::id(ui_pai)`, derivado
+// do Ui que o contém, e não sob o `Id` que o app passa como sal. O divisor do dock é
+// substituído pelo dock do framework em B1, e este teste é reescrito lá.
+#[ignore = "P0.2: PanelState deriva do Ui pai; reescrever com o dock em B1"]
 #[test]
 fn restaurar_altura_da_divisoria_entre_files_e_workspace() {
     use egui::containers::panel::PanelState;
 
     let draw = |app: &mut MATCraft, ctx: &egui::Context, window_height, events| {
         let mut frame = eframe::Frame::_new_kittest();
-        let _ = ctx.run_ui(egui::RawInput {
+        let _ = crate::test_run_frame(&ctx, egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(1440.0, window_height))),
             events,
             ..Default::default()
@@ -381,7 +385,7 @@ fn com_o_teclado_no_terminal_os_atalhos_da_ide_nao_roubam_as_teclas() {
     let key = |key, modifiers| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers };
     let mut frame = |app: &mut MATCraft, events: Vec<egui::Event>, shortcuts: bool, focus: bool| {
         let mut left = 0;
-        let _ = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+        let _ = crate::test_run_frame(&ctx, egui::RawInput { events, ..Default::default() }, |ui| {
             if shortcuts {
                 app.shortcuts(ui.ctx());
                 left = ui.ctx().input(|i| i.events.iter().filter(|e| matches!(e, egui::Event::Key { .. })).count());

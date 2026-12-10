@@ -133,40 +133,86 @@ fn identifier_continue(ch: char, lang: Lang) -> bool {
 }
 
 pub fn highlight_identifier(job: &mut LayoutJob, lang: Lang, matlab: bool, cursor: usize) {
+    // O epaint 0.37 junta seções vizinhas de formato igual no `LayoutJob::append`, então uma
+    // seção pode cobrir `ação = 1` inteiro. Aqui o trabalho é por palavra: acha a palavra sob
+    // o cursor no texto, confere que ela está em código (fora de literal e de comentário) e
+    // repinta as seções que a contêm, partindo-as quando preciso.
     let byte = char_to_byte(&job.text, cursor);
-    let identifier = |section: &egui::text::LayoutSection| {
-        let word = &job.text[section.byte_range.start.0..section.byte_range.end.0];
-        let mut chars = word.chars();
-        section.format.color == TEXT
-            && chars.next().is_some_and(identifier_start)
-            && chars.all(|ch| identifier_continue(ch, lang))
-            && !(matlab && MATLAB_KEYWORDS.contains(&word))
-    };
-    let Some(active) = job.sections.iter()
-        .filter(|section| section.byte_range.start.0 <= byte && byte <= section.byte_range.end.0)
-        .filter(|section| identifier(section))
-        .last()
-        .map(|section| section.byte_range.start.0..section.byte_range.end.0)
-    else {
-        return;
-    };
     let literals = folding::literals(lang, matlab).find_iter(&job.text)
         .map(|literal| literal.range()).collect::<Vec<_>>();
     let is_code = |range: &std::ops::Range<usize>| {
         let next = literals.partition_point(|literal| literal.end <= range.start);
         literals.get(next).is_none_or(|literal| literal.start >= range.end)
     };
-    if !is_code(&active) {
-        return;
-    }
-    let word = &job.text[active];
-    for section in &mut job.sections {
-        if section.format.color == TEXT && &job.text[section.byte_range.start.0..section.byte_range.end.0] == word
-            && is_code(&(section.byte_range.start.0..section.byte_range.end.0))
-        {
-            section.format.background = Color32::from_rgb(0xd0, 0xf9, 0xf4);
+
+    let mut words = Vec::new();
+    let mut start = None;
+    for (offset, ch) in job.text.char_indices() {
+        if start.is_none() && identifier_start(ch) {
+            start = Some(offset);
+        } else if start.is_some() && !identifier_continue(ch, lang) {
+            let from = start.take().expect("palavra aberta");
+            words.push(from..offset);
         }
     }
+    if let Some(from) = start {
+        words.push(from..job.text.len());
+    }
+
+    let commentary = |range: &std::ops::Range<usize>| {
+        job.sections.iter().any(|section| {
+            section.format.color == COMMENT
+                && section.byte_range.start.0 < range.end
+                && range.start < section.byte_range.end.0
+        })
+    };
+    let usable = |range: &std::ops::Range<usize>| {
+        is_code(range) && !commentary(range) && !(matlab && MATLAB_KEYWORDS.contains(&&job.text[range.clone()]))
+    };
+
+    let Some(active) = words.iter().find(|word| word.start <= byte && byte <= word.end) else {
+        return;
+    };
+    if !usable(active) {
+        return;
+    }
+    let wanted = &job.text[active.clone()];
+    let ranges: Vec<_> = words.iter()
+        .filter(|word| &job.text[(*word).clone()] == wanted && usable(word))
+        .cloned()
+        .collect();
+    if ranges.is_empty() {
+        return;
+    }
+
+    let background = Color32::from_rgb(0xd0, 0xf9, 0xf4);
+    let mut sections = Vec::with_capacity(job.sections.len() + ranges.len() * 2);
+    for section in job.sections.drain(..) {
+        let (from, to) = (section.byte_range.start.0, section.byte_range.end.0);
+        let mut cursor = from;
+        for range in ranges.iter().filter(|range| range.start < to && from < range.end) {
+            let (start, end) = (range.start.max(from), range.end.min(to));
+            if start >= end {
+                continue;
+            }
+            if start > cursor {
+                let mut plain = section.clone();
+                plain.byte_range = egui::text::ByteIndex(cursor)..egui::text::ByteIndex(start);
+                sections.push(plain);
+            }
+            let mut lit = section.clone();
+            lit.byte_range = egui::text::ByteIndex(start)..egui::text::ByteIndex(end);
+            lit.format.background = background;
+            sections.push(lit);
+            cursor = end;
+        }
+        if cursor < to {
+            let mut plain = section.clone();
+            plain.byte_range = egui::text::ByteIndex(cursor)..egui::text::ByteIndex(to);
+            sections.push(plain);
+        }
+    }
+    job.sections = sections;
 }
 
 const OCTAVE_BLOCK_ENDS: &[&str] = &[

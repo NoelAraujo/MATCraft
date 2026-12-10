@@ -998,7 +998,7 @@ mod tests {
         }.parse("META\t74000000\t1000000\n").unwrap();
         let blocks = BTreeMap::from([(2, &block)]);
         let ctx = egui::Context::default();
-        let render = || ctx.run_ui(egui::RawInput::default(), |ui|{
+        let render = || crate::test_run_frame(&ctx, egui::RawInput::default(), |ui|{
             egui::CentralPanel::default().show(ui, |ui| {
                 line_grid(ui, &report, PROFILE_SCRIPT_FILE, &["# exemplo", "A = randn(4, 4)"], [(1, None), (2, None)].into_iter(),
                     "source_listing", &blocks, 0, true, &mut None);
@@ -1033,7 +1033,7 @@ mod tests {
         };
         let ctx = egui::Context::default();
         let mut view = ProfileView::default();
-        let mut render = || ctx.run_ui(egui::RawInput {
+        let mut render = || crate::test_run_frame(&ctx, egui::RawInput {
             screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(960.0, 600.0))),
             ..Default::default()
         }, |ui|{
@@ -1078,7 +1078,7 @@ mod tests {
         let mut view = ProfileView::default();
         for page in [Page::Summary, Page::Function("work".into()), Page::Script] {
             view.open(page);
-            let output = ctx.run_ui(egui::RawInput::default(), |ui|{
+            let output = crate::test_run_frame(&ctx, egui::RawInput::default(), |ui|{
                 egui::CentralPanel::default().show(ui, |ui| {
                     assert_eq!(view.show(ui, &report, false, false), (None, false, false));
                 });

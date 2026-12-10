@@ -428,13 +428,19 @@ mod tests {
     }
 
     fn run(ctx: &egui::Context, view: &mut TerminalView, grid: &TerminalGrid, events: Vec<egui::Event>, modifiers: Modifiers, focus: bool) -> Vec<TerminalRequest> {
+        // `RawInput::modifiers` saiu no 0.37: o estado dos modificadores vem dos eventos.
+        // Para o teste continuar a exercitar Shift, um evento de tecla carrega os modificadores.
+        let mut events = events;
+        // No 0.37 o estado dos modificadores chega por `Event::ModifiersChanged`, e ele
+        // persiste entre passos: cada passo do teste declara o seu.
+        events.insert(0, egui::Event::ModifiersChanged(modifiers));
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 200.0))),
             events,
             ..Default::default()
         };
         let mut requests = Vec::new();
-        let _ = ctx.run_ui(input, |ui|{
+        let _ = crate::test_run_frame(&ctx, input, |ui|{
             egui::CentralPanel::default().show(ui, |ui| {
                 let frame = view.interact(ui, egui::Id::new("terminal-da-visao"), grid, 13.0, focus);
                 requests = frame.requests.clone();
@@ -493,7 +499,7 @@ mod tests {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 200.0))),
             ..Default::default()
         };
-        let _ = ctx.run_ui(input, |ui|{
+        let _ = crate::test_run_frame(&ctx, input, |ui|{
             egui::CentralPanel::default().show(ui, |ui| {
                 let mut view = TerminalView::default();
                 let frame = view.interact(ui, egui::Id::new("terminal-sem-motor"), &grid, 13.0, true);

@@ -2773,7 +2773,7 @@ mod tests {
         let figure = w.figs[index].clone();
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(640.0, 480.0));
         let ctx = egui::Context::default();
-        let output = ctx.run_ui(
+        let output = crate::test_run_frame(&ctx, 
             egui::RawInput { screen_rect: Some(rect), ..Default::default() },
             |ui| {
                 let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("rust_figure")));

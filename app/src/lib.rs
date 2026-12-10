@@ -42,6 +42,22 @@ mod web;
 #[cfg(target_arch = "wasm32")]
 use getrandom as _;
 
+/// Roda um passo de egui em teste e descarta as texturas com `clear`.
+///
+/// O fork 0.37 (P0.2) passou a entrar em pânico quando um `TexturesDelta` é descartado sem
+/// ser aplicado. Num teste headless ninguém aplica texturas, então todo passo de teste passa
+/// por aqui.
+#[cfg(test)]
+pub(crate) fn test_run_frame(
+    ctx: &egui::Context,
+    input: egui::RawInput,
+    run: impl FnMut(&mut egui::Ui),
+) -> egui::FullOutput {
+    let mut output = ctx.run_ui(input, run);
+    output.textures_delta.clear();
+    output
+}
+
 /// Opções de inicialização no estilo do lançador do MATLAB (`-sd pasta`, `-r comando`, `-batch comando`,
 /// `-logfile arquivo`, `-lang linguagem`).
 #[derive(Default)]

@@ -1,6 +1,38 @@
 # Decisões do lead
 
-O usuário não acompanha a execução e não responde perguntas. Então **toda dúvida de desenho vira uma decisão registrada aqui**, com o motivo e a consequência. Um agente que discordar de uma decisão abre um item em `## Revisitar` em vez de contornar.
+O usuário não acompanha a execução e não responde perguntas. Então **toda dúvida de desenho vira uma decisão registrada aqui**, com o motivo e a consequência. Um agente que discordar de uma decisão abre um item em `## D12 — `highlight_identifier` passa a trabalhar por palavra
+
+**Decisão.** A função que destaca o identificador sob o cursor e as suas ocorrências foi
+reescrita para varrer o texto em palavras e partir as seções do `LayoutJob` ao pintar.
+
+**Motivo.** O epaint 0.37 funde seções vizinhas de formato igual em `LayoutJob::append`
+(`epaint/src/text/text_layout_types.rs:238`). O algoritmo antigo exigia uma seção por token e
+passou a não encontrar nada — o teste `highlights_complete_identifiers_only_in_code` falhou com
+`[]` em vez de `[0..6, 26..32]`. Não é workaround: o algoritmo novo lê o texto, não o formato
+das seções.
+
+**Consequência.** O destaque continua o mesmo na tela e passa a funcionar com seções fundidas.
+Ganho colateral: a checagem de "está em código" agora usa os literais e os comentários, não o
+formato da seção.
+
+---
+
+## D13 — Teste do divisor do dock fica `#[ignore]` até a B1
+
+**Decisão.** `restaurar_altura_da_divisoria_entre_files_e_workspace` ficou `#[ignore]` com
+motivo escrito, em vez de ser deletado ou contorcido.
+
+**Motivo.** No 0.37 o `PanelState` de um painel é guardado sob `Panel::id(ui_pai)`, derivado do
+Ui que contém o painel, e não sob o `Id` que o app passa como sal. O teste procurava o estado
+pelo `Id` da chave e recebia `None`. O divisor do dock é substituído pelo dock do framework em
+B1, e o teste é reescrito lá; manter o teste contorcido agora só criaria dívida.
+
+**Consequência.** 7 testes ignorados (6 já eram, por exigirem kernel). O `#[ignore]` carrega o
+motivo, e a B1 tem o item "reescrever este teste" no done-when.
+
+---
+
+## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
 
@@ -103,6 +135,38 @@ Formato: data, decisão, motivo, consequência.
 **Motivo.** 90 braços de `match` movidos de uma vez, sem build rápido para verificar, é a receita de um diff ilegível e de uma regressão silenciosa. Extrair por área mantém cada diff revisável e alinhado com a tarefa que já mexe naquele comportamento.
 
 **Consequência.** `actions.rs` encolhe ao longo das ondas em vez de encolher na P0.4. A regra "um mecanismo por conceito" continua valendo: quando a área extrai os braços, o `match` fica só com o roteamento.
+
+---
+
+## D12 — `highlight_identifier` passa a trabalhar por palavra
+
+**Decisão.** A função que destaca o identificador sob o cursor e as suas ocorrências foi
+reescrita para varrer o texto em palavras e partir as seções do `LayoutJob` ao pintar.
+
+**Motivo.** O epaint 0.37 funde seções vizinhas de formato igual em `LayoutJob::append`
+(`epaint/src/text/text_layout_types.rs:238`). O algoritmo antigo exigia uma seção por token e
+passou a não encontrar nada — o teste `highlights_complete_identifiers_only_in_code` falhou com
+`[]` em vez de `[0..6, 26..32]`. Não é workaround: o algoritmo novo lê o texto, não o formato
+das seções.
+
+**Consequência.** O destaque continua o mesmo na tela e passa a funcionar com seções fundidas.
+Ganho colateral: a checagem de "está em código" agora usa os literais e os comentários, não o
+formato da seção.
+
+---
+
+## D13 — Teste do divisor do dock fica `#[ignore]` até a B1
+
+**Decisão.** `restaurar_altura_da_divisoria_entre_files_e_workspace` ficou `#[ignore]` com
+motivo escrito, em vez de ser deletado ou contorcido.
+
+**Motivo.** No 0.37 o `PanelState` de um painel é guardado sob `Panel::id(ui_pai)`, derivado do
+Ui que contém o painel, e não sob o `Id` que o app passa como sal. O teste procurava o estado
+pelo `Id` da chave e recebia `None`. O divisor do dock é substituído pelo dock do framework em
+B1, e o teste é reescrito lá; manter o teste contorcido agora só criaria dívida.
+
+**Consequência.** 7 testes ignorados (6 já eram, por exigirem kernel). O `#[ignore]` carrega o
+motivo, e a B1 tem o item "reescrever este teste" no done-when.
 
 ---
 
