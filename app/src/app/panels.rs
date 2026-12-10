@@ -674,135 +674,103 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
     }
 
     fn workspace_table(&mut self, ui: &mut egui::Ui) {
+        use craft::behavior::item_source::keyed;
+        use craft::behavior::selection::Selection;
+        use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnSpec, SelectMode, ShowCollection as _};
+        use craft::behavior::columns::ColumnWidth;
+        use craft::ui::list::ListRow;
+        use craft::ui::table::Table;
+
         let ready = self.active.as_ref().is_some_and(|kernel| self.status(kernel) == KStatus::Idle && !self.busy(kernel));
-        let w = ui.available_width();
-        let value_column = (0.26_f32 * w).max(91.0);
-        let cols = [("Name", 0.0), ("Value", value_column / w.max(1.0)), ("Size", 0.66), ("Class", 0.80)];
-        let (r, _) = ui.allocate_exact_size(vec2(w, 20.0), Sense::hover());
-        ui.painter().rect_filled(r, 0.0, crate::theme::bg());
-        let divider = Stroke::new(1.0_f32, crate::theme::border());
-        for (name, fraction) in cols {
-            let x = r.left() + w * fraction;
-            if fraction > 0.0 {
-                ui.painter().line_segment([pos2(x, r.top()), pos2(x, r.bottom())], divider);
-            }
-            ui.painter().text(pos2(x + 4.0, r.center().y), Align2::LEFT_CENTER, name, FontId::proportional(11.5), crate::theme::text());
-        }
-        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], divider);
-        let mut acts = vec![];
-        let mut new_sel = None;
-        let mut table_focused = false;
         let msg = match &self.active {
             Some(k) if self.status(k) == KStatus::Idle => "Nenhuma variável ainda.",
             Some(_) => "O Workspace aparece quando o kernel estiver pronto.",
             None => "Sem kernel ativo.",
         };
-        egui::ScrollArea::vertical().id_salt("ws").auto_shrink([false, false]).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 0.0;
-            if self.vars.is_empty() {
-                ui.add_space(10.0);
-                ui.label(RichText::new(format!("   {msg}")).color(crate::theme::muted()));
-            }
-            for v in &self.vars {
-                let (_, r) = ui.allocate_space(vec2(w, 21.0));
-                let resp = ui.interact(r, ui.id().with(("workspace_variable", &v.name)), Sense::click());
-                if self.var_selection.contains(&v.name) || (self.var_selection.is_empty() && self.var_sel.as_deref() == Some(&v.name)) {
-                    ui.painter().rect_filled(r, 0.0, crate::theme::select());
-                } else if resp.hovered() {
-                    ui.painter().rect_filled(r, 0.0, crate::theme::hover());
-                }
-                let scalar = matches!(v.kind, wire::Kind::Scalar);
-                let ic = if scalar || matches!(v.kind, wire::Kind::Other) { Icon::Script } else { Icon::Table };
-                icons::paint(ui.painter(), egui::Rect::from_min_size(pos2(r.left() + 6.0, r.center().y - 7.0), vec2(14.0, 14.0)), ic, if scalar { ORANGE } else { BLUE });
-                let p = ui.painter();
-                let clip = |x0: f32, x1: f32, text: &str, c: Color32| {
-                    let cr = egui::Rect::from_min_max(pos2(x0, r.top()), pos2(x1 - 6.0, r.bottom()));
-                    p.with_clip_rect(cr).text(pos2(x0, r.center().y), Align2::LEFT_CENTER, text, FontId::proportional(12.5), c);
-                };
-                let dim = crate::theme::text();
-                clip(r.left() + 24.0, r.left() + value_column + 8.0, &v.name, crate::theme::text());
-                clip(r.left() + 8.0 + value_column, r.left() + w * 0.66 + 8.0, &v.summary, dim);
-                clip(r.left() + 8.0 + w * 0.66, r.left() + w * 0.80 + 8.0, &shape_text(v), dim);
-                clip(r.left() + 8.0 + w * 0.80, r.right(), &v.type_name, dim);
-                let resp = resp.on_hover_text(format!("{} : {} ({})\n{}", v.name, v.type_name, human_size(v.size_bytes), v.summary));
-                if resp.clicked() {
-                    resp.request_focus();
-                    if ui.input(|input| input.modifiers.command) {
-                        if !self.var_selection.remove(&v.name) {
-                            self.var_selection.insert(v.name.clone());
-                        }
-                    } else {
-                        self.var_selection.clear();
-                        self.var_selection.insert(v.name.clone());
-                    }
-                    self.var_sel = self.var_selection.get(&v.name).or_else(|| self.var_selection.iter().next()).cloned();
-                }
-                table_focused |= resp.has_focus();
-                if resp.double_clicked() && !matches!(v.kind, wire::Kind::Other | wire::Kind::Scalar) {
-                    acts.push(Action::OpenVariable(v.name.clone()));
-                }
-                resp.context_menu(|ui| {
-                    if ui.add_enabled(ready, egui::Button::new("Save Selection…")).clicked() {
-                        let selection = if self.var_selection.contains(&v.name) {
-                            self.var_selection.iter().cloned().collect()
-                        } else {
-                            vec![v.name.clone()]
-                        };
-                        acts.push(Action::SaveSelectedVariables(selection));
-                        ui.close();
-                    }
-                    if ui.add_enabled(ready, egui::Button::new("Refresh")).clicked() {
-                        acts.push(Action::RefreshWorkspace);
-                        ui.close();
-                    }
-                    if ui.button("Abrir variável").clicked() {
-                        acts.push(Action::OpenVariable(v.name.clone()));
-                        ui.close();
-                    }
-                    let can_plot = crate::figure::plottable(v);
-                    if ui.add_enabled(can_plot, egui::Button::new("Plot (janela Figures)")).clicked() {
-                        new_sel = Some(v.name.clone());
-                        acts.push(Action::PlotFig(crate::figure::FigKind::Plot));
-                        ui.close();
-                    }
-                    ui.add_enabled_ui(can_plot, |ui| {
-                        ui.menu_button("Plot pelo kernel (Figures)", |ui| {
-                            let (rows, cols) = crate::figure::var_shape(v);
-                            let available = crate::figure::FigKind::available(rows, cols);
-                            for category in crate::figure::Category::ALL {
-                                let kinds: Vec<_> = crate::figure::FigKind::in_category(category).into_iter().filter(|k| available.contains(k)).collect();
-                                if kinds.is_empty() {
-                                    continue;
-                                }
-                                ui.label(RichText::new(category.label()).small().color(crate::theme::muted()));
-                                for kind in kinds {
-                                    if ui.button(kind.label()).clicked() {
-                                        new_sel = Some(v.name.clone());
-                                        acts.push(Action::PlotKernelFig(kind));
-                                        ui.close();
-                                    }
-                                }
-                                ui.separator();
-                            }
-                        });
-                    });
-                });
-            }
-        });
-        if new_sel.is_some() {
-            self.var_sel = new_sel;
+        if self.vars.is_empty() {
+            ui.add_space(10.0);
+            ui.label(RichText::new(format!("   {msg}")).color(crate::theme::muted()));
+            return;
         }
-        if table_focused && !self.var_selection.is_empty() && !egui::Popup::is_any_open(ui.ctx())
+
+        // Colunas e linhas: a chave é o id estável da variável (não o nome, que muda ao renomear).
+        let (name, value, size, class) =
+            (ColumnKey::new("name"), ColumnKey::new("value"), ColumnKey::new("size"), ColumnKey::new("class"));
+        let columns = vec![
+            ColumnSpec::new(name, "Name", ColumnWidth::fill(1.4)),
+            ColumnSpec::new(value.clone(), "Value", ColumnWidth::fill(1.2)),
+            ColumnSpec::new(size.clone(), "Size", ColumnWidth::fill(0.6)),
+            ColumnSpec::new(class.clone(), "Class", ColumnWidth::fill(0.8)),
+        ];
+        let rows: Vec<(u64, wire::Variable)> = self
+            .vars
+            .iter()
+            .map(|variable| (self.var_id(&variable.name).unwrap_or(0), variable.clone()))
+            .collect();
+        let source = keyed(&rows, |row| row.0).with_text(|row| std::borrow::Cow::Owned(row.1.name.clone()));
+        let chosen: Vec<u64> = rows
+            .iter()
+            .filter(|row| self.var_selection.contains(&row.1.name))
+            .map(|row| row.0)
+            .collect();
+        let selection: Selection<u64> = Selection::new(chosen, None, None);
+
+        let events = Table::<u64>::new("Workspace", columns)
+            .select(SelectMode::Multi)
+            .selection(Bind::given(selection))
+            .show_items(ui, &source, &mut |key, icx| {
+                let Some(row) = rows.iter().find(|row| row.0 == *key) else {
+                    return ListRow::new(String::new()).cells(icx.cells());
+                };
+                let variable = &row.1;
+                ListRow::new(variable.name.clone())
+                    .cells(icx.cells())
+                    .cell(value.clone(), variable.summary.clone())
+                    .cell(size.clone(), shape_text(variable))
+                    .cell(class.clone(), variable.type_name.clone())
+            })
+            .events;
+
+        for event in events {
+            match event {
+                CollectionEvent::Selection { change, .. } => {
+                    use craft::behavior::selection::SelectionChange;
+                    match change {
+                        SelectionChange::Set(keys) => {
+                            self.var_selection = keys.iter().filter_map(|id| rows.iter().find(|r| r.0 == *id)).map(|r| r.1.name.clone()).collect();
+                        }
+                        SelectionChange::Toggle(id) => {
+                            if let Some(row) = rows.iter().find(|r| r.0 == id) {
+                                if !self.var_selection.remove(&row.1.name) {
+                                    self.var_selection.insert(row.1.name.clone());
+                                }
+                            }
+                        }
+                        SelectionChange::Clear => self.var_selection.clear(),
+                        _ => {}
+                    }
+                }
+                CollectionEvent::Picked { key, .. } => {
+                    if let Some(row) = rows.iter().find(|r| r.0 == key) {
+                        if !matches!(row.1.kind, wire::Kind::Other | wire::Kind::Scalar) {
+                            self.actions.push(Action::OpenVariable(row.1.name.clone()));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.var_sel = self.var_selection.iter().next().cloned();
+        if ready && !self.var_selection.is_empty() && !egui::Popup::is_any_open(ui.ctx())
             && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Delete))
         {
             if let Some(kernel) = self.active.clone().filter(|kernel| self.workspace_kernel_ready(kernel)) {
-                acts.push(Action::DeleteWorkspaceSelection {
+                self.actions.push(Action::DeleteWorkspaceSelection {
                     kernel,
                     names: self.var_selection.iter().cloned().collect(),
                 });
             }
         }
-        self.actions.extend(acts);
     }
 
     pub(super) fn history_panel(&mut self, ui: &mut egui::Ui) {
