@@ -32,6 +32,53 @@ motivo, e a B1 tem o item "reescrever este teste" no done-when.
 
 ---
 
+## D14 — `craft` pina `main`, não `next` (que não existe em público)
+
+**Decisão.** A dependência `craft` fica em `craft-libs` **`main`**, rev
+`bd743607618fb75dd502b546b4d5a57db2c40887`.
+
+**Motivo.** O `git ls-remote` do repositório só tem `main`; a branch `next` que o porting
+descreve não está publicada. O próprio porting diz que apps pinam `main` até o port terminar.
+
+**Consequência.** O app segue o ramo que os outros apps usam hoje. Quando `next` aparecer
+(ou o merge para `main` acontecer), o repin é a tarefa de sempre (PLAN §4.5).
+
+---
+
+## D15 — O `Cargo.lock` foi re-resolvido por inteiro
+
+**Decisão.** `cargo update` completo, uma vez, para aceitar o `craft`.
+
+**Motivo.** Os manifestos do craft pinam versões exatas (`toml = "=1.1.8"`, `icu_locale_core
+~2.3`). O lock do app, congelado desde antes, fixava `toml 1.2.3`, e o resolver recusava
+("all possible versions conflict with previously selected packages"). Re-resolver deixou o
+cargo escolher um conjunto compatível.
+
+**Consequência.** O grafo passou de 591 para **846 pacotes** (85 crates do craft) e algumas
+dependências subiram de patch/minor (por exemplo `xcursor`). É a maior mudança de lock do
+port; fica registrada aqui e no commit. O pin do egui/winit continua o do fork
+(`cargo xtask check-lockfile` confirma as 10 crates).
+
+---
+
+## D16 — P0.3 dividida em P0.3a (dependência) e P0.3b (Host + embed)
+
+**Decisão.** A P0.3 vira duas tarefas: **P0.3a** declara, resolve e compila o `craft`
+(sem usar); **P0.3b** instala o `Host` e os hooks `embed`.
+
+**Motivo.** A superfície de integração é grande e cheia de tipos novos: `InstallSpec` tem 17
+campos (`ShellInfo`, `WindowSystem`, `StyleReplacements`, `SystemReader`, `WheelModifiers`,
+`PenSource`, …), `FrameInput` exige `RootEnv`, `CommandInput`, `Host` e `WindowInput`, e o
+`Host` só existe com serviços (`SectionStore`, `Commands`, `Files`, `Jobs`). Fazer isso de uma
+vez junto com a mudança de lock mistura dois riscos: "o grafo resolve?" e "o runtime instala?".
+Separadas, cada uma tem um sinal binário de sucesso.
+
+**Consequência.** P0.3a termina com `craft` compilando nos dois alvos e a suíte intacta.
+P0.3b começa com um `Host` mínimo (`thread jobs`, seções em memória, `NoCommands`,
+`NoPickFiles`) e só então os hooks.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -167,6 +214,53 @@ B1, e o teste é reescrito lá; manter o teste contorcido agora só criaria dív
 
 **Consequência.** 7 testes ignorados (6 já eram, por exigirem kernel). O `#[ignore]` carrega o
 motivo, e a B1 tem o item "reescrever este teste" no done-when.
+
+---
+
+## D14 — `craft` pina `main`, não `next` (que não existe em público)
+
+**Decisão.** A dependência `craft` fica em `craft-libs` **`main`**, rev
+`bd743607618fb75dd502b546b4d5a57db2c40887`.
+
+**Motivo.** O `git ls-remote` do repositório só tem `main`; a branch `next` que o porting
+descreve não está publicada. O próprio porting diz que apps pinam `main` até o port terminar.
+
+**Consequência.** O app segue o ramo que os outros apps usam hoje. Quando `next` aparecer
+(ou o merge para `main` acontecer), o repin é a tarefa de sempre (PLAN §4.5).
+
+---
+
+## D15 — O `Cargo.lock` foi re-resolvido por inteiro
+
+**Decisão.** `cargo update` completo, uma vez, para aceitar o `craft`.
+
+**Motivo.** Os manifestos do craft pinam versões exatas (`toml = "=1.1.8"`, `icu_locale_core
+~2.3`). O lock do app, congelado desde antes, fixava `toml 1.2.3`, e o resolver recusava
+("all possible versions conflict with previously selected packages"). Re-resolver deixou o
+cargo escolher um conjunto compatível.
+
+**Consequência.** O grafo passou de 591 para **846 pacotes** (85 crates do craft) e algumas
+dependências subiram de patch/minor (por exemplo `xcursor`). É a maior mudança de lock do
+port; fica registrada aqui e no commit. O pin do egui/winit continua o do fork
+(`cargo xtask check-lockfile` confirma as 10 crates).
+
+---
+
+## D16 — P0.3 dividida em P0.3a (dependência) e P0.3b (Host + embed)
+
+**Decisão.** A P0.3 vira duas tarefas: **P0.3a** declara, resolve e compila o `craft`
+(sem usar); **P0.3b** instala o `Host` e os hooks `embed`.
+
+**Motivo.** A superfície de integração é grande e cheia de tipos novos: `InstallSpec` tem 17
+campos (`ShellInfo`, `WindowSystem`, `StyleReplacements`, `SystemReader`, `WheelModifiers`,
+`PenSource`, …), `FrameInput` exige `RootEnv`, `CommandInput`, `Host` e `WindowInput`, e o
+`Host` só existe com serviços (`SectionStore`, `Commands`, `Files`, `Jobs`). Fazer isso de uma
+vez junto com a mudança de lock mistura dois riscos: "o grafo resolve?" e "o runtime instala?".
+Separadas, cada uma tem um sinal binário de sucesso.
+
+**Consequência.** P0.3a termina com `craft` compilando nos dois alvos e a suíte intacta.
+P0.3b começa com um `Host` mínimo (`thread jobs`, seções em memória, `NoCommands`,
+`NoPickFiles`) e só então os hooks.
 
 ---
 

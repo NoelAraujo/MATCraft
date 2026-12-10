@@ -30,7 +30,7 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 
 | Tarefa | Espera |
 |---|---|
-| P0.3, P1.1–P1.8 | P0.2 (egui 0.37) e, para Host/embed, P0.4 |
+| P0.3b, P1.1–P1.8 | P0.3a (dependência `craft`) e, para Host/embed, P0.4 |
 | P0.2 | P0.4 (D1) |
 | P0.5, P0.6, P0.7 | P0.3 |
 | A1, A2 | L1 |
