@@ -47,7 +47,12 @@ mod types;
 pub(crate) use types::*;
 
 
+/// A tabela de comandos globais, visível nos sub-módulos do app.
+pub(crate) use crate::commands::Cmd;
+
 pub struct MATCraft {
+    /// O runtime do Craft entregou algum comando neste quadro (então os chords são dele).
+    pub(crate) runtime_fired: bool,
     bridge: Session,
     /// Arquivos, ambiente e estado: direto no desktop, por pedido e resposta no navegador.
     platform: crate::platform::Platform,
@@ -332,6 +337,7 @@ impl MATCraft {
             },
             drag: None,
             drops: vec![],
+            runtime_fired: false,
             kernels: vec![],
             kstate: HashMap::new(),
             active: saved.kernel,

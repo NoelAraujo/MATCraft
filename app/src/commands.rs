@@ -68,6 +68,39 @@ pub(crate) enum Cmd {
 }
 
 impl Cmd {
+    /// Os comandos, na ordem em que a tabela os declara.
+    pub(crate) const ALL: [Cmd; 15] = [
+        Cmd::ToggleTerminal,
+        Cmd::FocusConsole,
+        Cmd::FocusHistory,
+        Cmd::FocusFiles,
+        Cmd::FocusWorkspace,
+        Cmd::SendToTerminal,
+        Cmd::RunScript,
+        Cmd::RunSelection,
+        Cmd::RunSection,
+        Cmd::RunAndAdvance,
+        Cmd::Save,
+        Cmd::NewScript,
+        Cmd::Open,
+        Cmd::ReopenClosed,
+        Cmd::Comment,
+    ];
+
+    /// O chord padrão deste comando, lido dos `defs()` do derive: uma tabela só, a declaração.
+    ///
+    /// O app resolve os chords por aqui enquanto o runtime do Craft não roda o *key stage* do
+    /// keymap num pass — em `embed`, o app desenha a própria UI e esse estágio não acontece
+    /// (P1.6b). Quando acontecer, o `accept_fired` entrega o comando e esta resolução é pulada.
+    pub(crate) fn shortcut(self) -> Option<(egui::Modifiers, egui::Key)> {
+        let defs = Self::defs().ok()?;
+        let def = defs.into_iter().find(|def| def.command.id == self.id())?;
+        let binding = def.defaults.first()?;
+        let chord = &binding.trigger.chord;
+        // `consume_key` compara os modificadores exatos.
+        Some((chord.mods.to_egui(craft::keymap::Platform::current()), chord.key.to_egui()))
+    }
+
     /// A ação que este comando executa.
     pub(crate) fn action(self) -> Action {
         match self {
@@ -127,6 +160,18 @@ mod tests {
             // A ação não pode entrar em pânico nem ser vazia.
             let _ = cmd.action();
         }
+    }
+
+    #[test]
+    fn the_default_chord_is_read_from_the_declaration() {
+        // F5: sem modificador nenhum.
+        let (mods, key) = Cmd::RunScript.shortcut().expect("Run Script tem chord");
+        assert_eq!(mods, egui::Modifiers::NONE);
+        assert_eq!(key, egui::Key::F5);
+        // Cmd+S: o "cmd" do chord vira o modificador de comando da plataforma.
+        let (mods, key) = Cmd::Save.shortcut().expect("Save tem chord");
+        assert_eq!(key, egui::Key::S);
+        assert!(mods.ctrl || mods.command, "Save sem modificador: {mods:?}");
     }
 
     #[test]

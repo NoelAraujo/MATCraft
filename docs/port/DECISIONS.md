@@ -252,6 +252,23 @@ declarar um grupo com altura própria.
 
 ---
 
+## D29 — Em `embed`, o app resolve os chords da declaração
+
+**Decisão.** Os chords globais são resolvidos por `Cmd::shortcut()`, que lê o chord padrão dos
+`defs()` do `#[derive(CommandSet)]`, e não de uma tabela própria. Quando o runtime entregar um
+comando em `FrameOutput::fired`, a resolução local é pulada (`runtime_fired`).
+
+**Motivo.** O key stage do keymap só roda na pipeline de pass do Craft (`frame.rs::begin_pass` →
+`keys::begin` → `commands::begin`); um app em `embed` desenha a própria UI e não executa esse
+estágio, então `fired` fica sempre vazio. Sem a resolução local, a P1.6 teria deixado o app sem
+atalho global nenhum.
+
+**Consequência.** Uma declaração, uma resolução. O dia em que o framework expuser o key stage em
+`embed`, basta o `accept_fired` entregar: a resolução local se desliga sozinha. O custo é que a
+tabela de chords é lida a cada quadro por `Cmd::ALL` (15 comandos, desprezível).
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -607,6 +624,23 @@ dos grupos, não a forma. Reproduzir os 22 px exigiria um componente próprio pa
 **Consequência.** Diferença visual registrada para a comparação da B1 (o colapsado fica igual em
 comportamento, diferente em altura). Se a diferença incomodar na revisão, a saída é a área B
 declarar um grupo com altura própria.
+
+---
+
+## D29 — Em `embed`, o app resolve os chords da declaração
+
+**Decisão.** Os chords globais são resolvidos por `Cmd::shortcut()`, que lê o chord padrão dos
+`defs()` do `#[derive(CommandSet)]`, e não de uma tabela própria. Quando o runtime entregar um
+comando em `FrameOutput::fired`, a resolução local é pulada (`runtime_fired`).
+
+**Motivo.** O key stage do keymap só roda na pipeline de pass do Craft (`frame.rs::begin_pass` →
+`keys::begin` → `commands::begin`); um app em `embed` desenha a própria UI e não executa esse
+estágio, então `fired` fica sempre vazio. Sem a resolução local, a P1.6 teria deixado o app sem
+atalho global nenhum.
+
+**Consequência.** Uma declaração, uma resolução. O dia em que o framework expuser o key stage em
+`embed`, basta o `accept_fired` entregar: a resolução local se desliga sozinha. O custo é que a
+tabela de chords é lida a cada quadro por `Cmd::ALL` (15 comandos, desprezível).
 
 ---
 

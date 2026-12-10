@@ -420,7 +420,10 @@ impl MATCraft {
     /// migração: o disparo é descartado.
     pub(super) fn accept_fired(&mut self, ctx: &egui::Context) {
         let fired = self.runtime.take_actions();
-        if !fired.is_empty() && !self.terminal_focused(ctx) {
+        // Com o teclado no terminal, os chords são do programa que roda nele: o disparo é
+        // descartado. Fora dele, um quadro com comando do runtime desliga a resolução local.
+        self.runtime_fired = !fired.is_empty() && !self.terminal_focused(ctx);
+        if self.runtime_fired {
             self.actions.extend(fired);
         }
     }
@@ -459,6 +462,18 @@ impl MATCraft {
         // com o teclado no terminal, o resto dos atalhos é do programa que roda nele
         if self.terminal_focused(ctx) {
             return;
+        }
+        // Os comandos globais. O runtime do Craft ainda não roda o key stage do keymap em `embed`
+        // (P1.6b), então o app resolve os chords aqui — da **mesma** declaração (`Cmd::shortcut`),
+        // não de uma tabela paralela. Quando o runtime entregar algum comando no quadro, ele
+        // manda: esta resolução é pulada para não executar a ação duas vezes.
+        if !self.runtime_fired {
+            for command in Cmd::ALL {
+                let Some((mods, key)) = command.shortcut() else { continue };
+                if ctx.input_mut(|input| input.consume_key(mods, key)) {
+                    self.act(command.action());
+                }
+            }
         }
         let editor_has_focus = self.cur_script().is_some_and(|i| {
             ctx.memory(|memory| memory.has_focus(egui::Id::new(("script", self.scripts[i].uid))))

@@ -10,6 +10,19 @@
       "id": "default",
       "title": "Layout padrão (Two Column)",
       "steps": []
+    },
+    {
+      "id": "terminal",
+      "title": "Painel Terminal aberto",
+      "steps": [
+        {
+          "method": "ui.key",
+          "params": {
+            "key": "backquote",
+            "command": true
+          }
+        }
+      ]
     }
   ]
 }
