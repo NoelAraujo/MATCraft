@@ -110,6 +110,9 @@ impl App {
         self.client
             .call("ui.resize", serde_json::json!({ "width": size.0, "height": size.1 }))
             .expect("redimensiona");
+        // O resize vale no quadro seguinte: sem esta espera, os cliques do estado seriam
+        // medidos contra a geometria antiga (foi o que fez duas sondas errarem o alvo).
+        std::thread::sleep(Duration::from_millis(400));
         println!("  ui.resize em {:?}", started.elapsed());
         for (method, params) in steps {
             // `ui.wait` é do harness: espera o kernel antes da captura (o canal responde na hora).
