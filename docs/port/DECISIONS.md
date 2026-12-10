@@ -86,6 +86,26 @@ Formato: data, decisão, motivo, consequência.
 
 ---
 
+## D10 — P0.4 divide arquivos, não campos
+
+**Decisão.** A P0.4 move os **tipos e as funções** de `app.rs` para módulos por área (`app/types.rs`, `app/persistence.rs`, `app/connection.rs`, `app/editor_cmds.rs`) e mantém **um** `struct MATCraft`, com os campos agrupados por área e comentados.
+
+**Motivo.** Quebrar os ~130 campos em 10 sub-estruturas obriga a reescrever todo acesso `self.x` → `self.area.x` em ~44 mil linhas, em todos os arquivos, com conflito garantido e risco alto para benefício pequeno. O conflito que paralisa o port é **por arquivo**, não por campo: `app.rs` é um arquivo só, e depois da P0.4 ele fica com a struct, o `new` e o `sync_window_state` — nada que uma área precise reescrever.
+
+**Consequência.** `app.rs` continua sendo um arquivo compartilhado, com regra de **seção**: cada área só acrescenta campos no fim da sua seção marcada, nunca reordena nem move. Conflito de campo vira conflito de uma linha, resolvido pelo lead. Registrado em `OWNERSHIP.md`.
+
+---
+
+## D11 — Dispatch de `actions.rs` cresce por área, não por big bang
+
+**Decisão.** O `enum Action` e o `match` de `apply` continuam existindo; cada área, ao mexer num conjunto de ações, extrai os braços para `apply_<área>` no **seu** arquivo. Não há tarefa de "dividir actions.rs" de uma vez.
+
+**Motivo.** 90 braços de `match` movidos de uma vez, sem build rápido para verificar, é a receita de um diff ilegível e de uma regressão silenciosa. Extrair por área mantém cada diff revisável e alinhado com a tarefa que já mexe naquele comportamento.
+
+**Consequência.** `actions.rs` encolhe ao longo das ondas em vez de encolher na P0.4. A regra "um mecanismo por conceito" continua valendo: quando a área extrai os braços, o `match` fica só com o roteamento.
+
+---
+
 ## Revisitar
 
 - D1: se a migração do egui provar que metade dos arquivos divididos precisa ser reescrita, avaliar juntar as duas tarefas.

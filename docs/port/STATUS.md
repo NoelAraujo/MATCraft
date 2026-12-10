@@ -6,13 +6,14 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 
 | Tarefa | Agente | Branch | Nota |
 |---|---|---|---|
-| P0.4 | lead | `port/P0.4` | dividir `app.rs` + `actions.rs` em `app/state/*` |
+| P0.2 | lead | `port-P0.2` | migração do egui 0.33 → fork 0.37 (W2) |
 
 ## Feitas
 
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
-| P0.1 | `port` | (este commit) | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
+| P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
+| P0.4 | `port-P0.4` | (este) | tipos de estado fora de `app.rs` (`app/types.rs`, 374 linhas); `app.rs` 1570 → 1210; visibilidade `pub(crate)` |
 
 ## Bloqueadas por acesso externo (D8)
 
@@ -50,6 +51,6 @@ B1 (dock, só componentes existentes), C1 (preferências), P1.2 (tokens), P1.5 (
 | Onda | Tarefas | Estado | Observação |
 |---|---|---|---|
 | W0 | P0.1 | done | docs + CI + xtask + limite de memória |
-| W1 | P0.4 | doing | ordem invertida por D1 |
-| W2 | P0.2 | todo | migração do egui; toca todos os arquivos |
+| W1 | P0.4 | done | ordem invertida por D1; `types.rs` extraído |
+| W2 | P0.2 | doing | migração do egui; toca todos os arquivos |
 | W3+ | resto | blocked | ver acima |

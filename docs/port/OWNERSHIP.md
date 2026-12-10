@@ -19,7 +19,41 @@ Atualizar esta tabela é tarefa do lead, no início de cada onda.
 | **G — Serviços** | agente G | `app/src/kernel.rs`, `app/src/session.rs`, `app/src/app/runtime.rs`, `app/src/platform/*`, `app/src/serve*`, `app/src/web.rs`, `app/src/batch.rs`, `app/src/selftest.rs`, `app/src/shot.rs`, `app/src/look.rs`, `app/src/interactive.rs`, `app/crates/**`, `app/tests/**` |
 | **H — Fundação visual e a11y/i18n** | agente H | `app/src/widgets.rs` (até ser apagado), `app/src/icons.rs` (idem), `app/src/app_env.rs`, `app/src/lang.rs`, catálogo de i18n, tema `matcraft`, `sizes.json` |
 | **L — craft-libs** | agente L | repositório `craft-libs`, branch `next` (só o que estiver na tarefa) |
-| **Lead** | lead | `app/src/lib.rs`, `app/Cargo.toml`, `Cargo.lock`, `app/src/app.rs` (até P0.4), `app/src/app/actions.rs` (até P0.4), `docs/port/**`, `.github/workflows/**`, `xtask/**` |
+| **Lead** | lead | `app/src/lib.rs`, `app/Cargo.toml`, `Cargo.lock`, `app/src/app.rs` (struct, `new`, `sync_window_state`), `app/src/app/types.rs`, `docs/port/**`, `.github/workflows/**`, `xtask/**` |
+
+### Regra de seção para `app.rs` (decisão D10)
+
+`app.rs` continua guardando o `struct MATCraft` inteiro, com os campos agrupados por área e um comentário de seção em cada bloco:
+
+```rust
+pub struct MATCraft {
+    // ── A: chrome ─────────────────────────────
+    tab: Tab,
+    show_ribbon: bool,
+    // ── B: dock e painéis ─────────────────────
+    dock: Dock,
+    // …
+}
+```
+
+Regras:
+
+- A área **acrescenta** campos novos no fim da sua seção, com o comentário da seção intacto.
+- A área **nunca** reordena, move ou renomeia campo de outra seção.
+- Remover campo segue a mesma regra: só o dono da seção, e o comentário fica.
+- `app/src/app.rs` editado por dois agentes na mesma onda = conflito garantido; nesse caso o lead aplica a mudança de campo e a área continua no seu arquivo.
+
+### Onde cada área põe o código (depois da P0.4)
+
+| Área | Módulos |
+|---|---|
+| A | `app/ui.rs`, `app/chrome/*` |
+| B | `app/panels.rs`, `app/tools_panel.rs`, `app/file_browser.rs`, `app/file_ops.rs`, `app/workspace.rs`, `app/profiling*.rs` |
+| C | `app/dialogs/*`, `app/file_dialog.rs`, `app/menus.rs` |
+| D | `app/editor_cmds.rs`, `app/documents.rs`, `app/docs.rs`, `app/editor_find.rs`, `app/script_execution.rs`, `editor/*` |
+| E | `app/terminal_panel.rs`, `app/consoletest.rs`, `repl.rs`, `terminal/*`, `console.rs` |
+| F | `app/figures/*`, `figure/*`, `chart.rs`, `app/interactive_view.rs`, `app/octave_mat.rs` |
+| G | `app/connection.rs`, `app/persistence.rs`, `app/runtime.rs`, `kernel.rs`, `session.rs`, `platform/*`, `serve*`, `web.rs` |
 
 Depois de P0.4 a estrutura pretendida é:
 
