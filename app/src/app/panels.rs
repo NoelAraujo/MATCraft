@@ -251,7 +251,7 @@ impl MATCraft {
             Panel::History => self.history_panel(ui),
             Panel::Console => self.command_window(ui),
             Panel::Terminal => self.terminal_panel(ui),
-            Panel::Figures => { self.dock_header(ui, panel); self.figures_view(ui); },
+            Panel::Figures => self.figures_view(ui),
             Panel::Documents => self.documents(ui),
         }
     }
@@ -400,7 +400,6 @@ impl MATCraft {
     fn files_panel(&mut self, ui: &mut egui::Ui) {
         self.refresh_files_if_changed();
         ui.ctx().request_repaint_after(Duration::from_secs(1));
-        self.dock_header(ui, Panel::Files);
         let (r, header) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
         header.context_menu(|ui| self.folder_context_menu(ui));
         if self.file_view.mark_off_path && !self.file_view.paths_requested
@@ -957,7 +956,6 @@ impl MATCraft {
     }
 
     pub(super) fn history_panel(&mut self, ui: &mut egui::Ui) {
-        self.dock_header(ui, Panel::History);
         self.history_list(ui);
     }
 

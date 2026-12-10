@@ -636,12 +636,10 @@ impl MATCraft {
     pub(super) fn terminal_panel(&mut self, ui: &mut egui::Ui) {
         #[cfg(target_arch = "wasm32")]
         {
-            self.dock_header(ui, Panel::Terminal);
             self.terminals.show_web_terminal(ui, &self.platform);
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            self.dock_header(ui, Panel::Terminal);
             let ctx = ui.ctx().clone();
             if !self.terminals.started {
                 self.new_shell(&ctx);

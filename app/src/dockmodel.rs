@@ -39,9 +39,11 @@ pub(crate) fn workspace(preset: Preset) -> Workspace<Panel> {
     let root = match preset {
         Preset::CommandOnly => console(),
         Preset::TwoColumn => {
+            // Dois grupos empilhados, como o MATLAB: Files em cima, Workspace em baixo, cada um
+            // com o seu cabeçalho (um grupo com os dois painéis viraria abas).
             let left = Node::dock(
                 DockEdge::Start,
-                vec![Column::new(vec![Group::new(vec![Panel::Files, Panel::Workspace], 0)])],
+                vec![Column::new(vec![Group::new(vec![Panel::Files], 0), Group::new(vec![Panel::Workspace], 0)])],
             );
             // `FixedSecond`: a Command Window guarda a altura de hoje (a faixa de baixo).
             Node::split(

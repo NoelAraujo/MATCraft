@@ -602,7 +602,8 @@ impl MATCraft {
     }
 
     pub(super) fn command_window(&mut self, ui: &mut egui::Ui) {
-        self.command_window_in(ui, true)
+        // Sem cabeçalho próprio: quem desenha é o grupo do dock (B1b-3).
+        self.command_window_in(ui, false)
     }
 
     /// `head = false` desenha o Command Window sem o cabeçalho (quando é uma aba do centro).
