@@ -165,6 +165,18 @@ mod tests {
     }
 
     #[test]
+    fn placing_tools_in_the_left_column_keeps_the_layout_valid() {
+        // A hipótese do travamento do painel Tools: a âncora escolhida pelo `place_panel` (o
+        // primeiro painel do sítio) deixa o layout inválido e o dock não desenha mais.
+        let mut workspace = workspace(Preset::TwoColumn);
+        workspace
+            .set_visible(Panel::Tools, true, Some(Panel::Files), false, |_| Permissions::ALL)
+            .expect("o Tools entra na coluna da esquerda");
+        assert!(workspace.validate().is_ok(), "layout inválido depois de abrir o Tools");
+        assert!(workspace.layout().location(&Panel::Tools).is_ok(), "o Tools está no layout");
+    }
+
+    #[test]
     fn the_command_only_preset_is_only_the_command_window() {
         assert_eq!(panels(Preset::CommandOnly), vec![Panel::Console]);
     }
