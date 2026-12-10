@@ -1,0 +1,93 @@
+# Decisões do lead
+
+O usuário não acompanha a execução e não responde perguntas. Então **toda dúvida de desenho vira uma decisão registrada aqui**, com o motivo e a consequência. Um agente que discordar de uma decisão abre um item em `## Revisitar` em vez de contornar.
+
+Formato: data, decisão, motivo, consequência.
+
+---
+
+## D1 — P0.4 antes de P0.2 (ordem das ondas invertida)
+
+**Decisão.** A divisão de `app.rs`/`actions.rs` (P0.4) roda **antes** da migração do egui (P0.2).
+
+**Motivo.** P0.4 não depende do egui nem do `craft`: é refatoração pura, verificável com o build atual. Ela é o que destrava qualquer paralelismo (o arquivo de 1570 linhas com ~130 campos é o ponto de conflito número um). P0.2 toca todos os arquivos e se beneficia de já os encontrar divididos.
+
+**Consequência.** O `PLAN.md` §3 teve a ordem das ondas W1/W2 trocada. Sem risco de conflito: as duas continuam sequenciais.
+
+---
+
+## D2 — Sem root sem janela
+
+**Decisão.** O MATCraft **não** adota `RootViewportMode::Windowless`.
+
+**Motivo.** O modo exige Wayland/Present-EGL e trava em X11 sem `EGL_KHR_surfaceless_context`; o webview do Plotly (`wry`/WebKitGTK) é X11-only. O app tem uma janela de documento e algumas janelas de ferramenta, não "uma janela por documento".
+
+**Consequência.** Fica `ShellApp`/`AppShell` normal. `DocumentWindow`/`ViewportWindow` são usados só para painéis destacados e para a janela Figures.
+
+---
+
+## D3 — Figuras e terminal ficam `app-only`
+
+**Decisão.** O desenho de figuras (37 tipos), o canvas 3D, o gráfico de análise e a grade de terminal continuam código do app, sobre `Canvas`, painter e componentes.
+
+**Motivo.** Não há componente de gráfico nem de terminal na biblioteca; o §4.6 permite componente próprio de app como último degrau, e o MAP já classifica esses itens como `app-only`. Criar uma família de gráfico seria trabalho de biblioteca sem consumidor provado.
+
+**Consequência.** F2/F3/E2 não viram tarefa `L`. O que sai do app é só o que o framework já tem.
+
+---
+
+## D4 — A cara MATLAB vira tema
+
+**Decisão.** `matcraft` é um tema do suite: seeds da paleta MATLAB, `shape` com radius 0 e bevel 1 pt, `icon_pack: "matcraft.matlab"`. A densidade vai em `sizes.json` dentro dos limites do validador.
+
+**Motivo.** §4.5 dá ao app o layout, a densidade default e as cores próprias; §5.3 e suite-themes dão o pacote de ícones. Nada disso é código de UI.
+
+**Consequência.** `widgets.rs` perde as `const` de cor; `icons.rs` perde o desenho. Os glifos sobrevivem como dado do pacote.
+
+---
+
+## D5 — Limite de memória no build
+
+**Decisão.** `app/.cargo/config.toml` fixa `build.jobs = 2`. Cada tarefa usa `cargo check`; `cargo test --workspace` e `cargo build` são da integração.
+
+**Motivo.** A máquina tem ~7 GB livres e o grafo compila gtk, webkit2gtk, egui, resvg, axum e alacritty_terminal. Com 12 núcleos o pico estoura.
+
+**Consequência.** Builds mais lentos; um cargo por vez. `cargo check -j4` na linha de comando ainda vence o arquivo, mas o agente precisa de motivo.
+
+---
+
+## D6 — `xtask` sem dependências
+
+**Decisão.** O `xtask` é std puro: lê `Cargo.lock` como texto e faz as contagens do §7 com `fs`/`matches`.
+
+**Motivo.** Um portão que precisa baixar crates para rodar não roda numa árvore fria, e competiria por memória com o build que ele audita.
+
+**Consequência.** Se um dia precisar de JSON, entra `serde_json` e só.
+
+---
+
+## D7 — Sem perguntas: decisão registrada e tarefa `blocked`
+
+**Decisão.** Nenhum agente para por dúvida. Ou decide e registra aqui, ou marca a tarefa `blocked` em `STATUS.md` com o motivo e segue para outra.
+
+**Motivo.** O usuário não responde.
+
+**Consequência.** O risco de decisão errada é aceito e auditável: todas estão nesta página e cada uma tem motivo.
+
+---
+
+## D8 — Tarefas `L` estão bloqueadas por acesso externo
+
+**Decisão.** L1–L5 (ribbon, `craft-code`, ícone multicolor, navegador de arquivos, editor de keymap) ficam `blocked-externo` até existir acesso de escrita a `storytold/craft-libs`.
+
+**Motivo.** O porting §2 diz que mudança de framework vai para `next` como PR normal, e o app não pode corrigir o framework por dentro. Não temos permissão de escrita nesse repositório.
+
+**Consequência.** As áreas A (chrome), D (editor) e E (console) ficam bloqueadas nas partes que dependem de G1/G2. O que **não** depende delas segue: P0.1, P0.4, P0.2, P1.1/P1.2/P1.5/P1.6/P1.7/P1.8, B1–B16 (dock e painéis usam componentes que já existem), C1–C6 (diálogos idem), F1–F3 e F5–F9 (figuras app-only) e G1–G6.
+
+---
+
+## Revisitar
+
+- D1: se a migração do egui provar que metade dos arquivos divididos precisa ser reescrita, avaliar juntar as duas tarefas.
+- D2: se o webview do Plotly for substituído por iframe em todos os alvos, reavaliar o root sem janela.
+- D8: se o acesso a `craft-libs` aparecer, L1–L5 destravam e as ondas W7+ voltam ao plano original.

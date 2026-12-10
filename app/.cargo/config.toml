@@ -1,0 +1,17 @@
+# Este arquivo existe por dois motivos, ambos do port:
+#
+# 1. `jobs = 2`: a máquina de desenvolvimento tem memória limitada. Um build do MATCraft
+#    compila gtk, wry/webkit2gtk, egui, resvg, axum e alacritty_terminal — com o paralelismo
+#    padrão (12 núcleos) o pico de memória estoura. Dois trabalhos por vez é o teto seguro.
+#    Para subir de propósito: `cargo check -j4` na linha de comando vence o arquivo.
+#
+# 2. `cargo xtask`: os portões do port (docs/port/PLAN.md §5) rodam sem dependências.
+#
+# Regra prática para agentes: `cargo check` (não `build`), um cargo por vez, e `-p <crate>`
+# quando o alvo for estreito. `cargo test --workspace` é da integração, não da tarefa.
+
+[alias]
+xtask = "run --package xtask --"
+
+[build]
+jobs = 2

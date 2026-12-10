@@ -1,0 +1,11 @@
+[package]
+name = "xtask"
+description = "Tarefas de casa do MATCraft: portões do port (lockfile, higiene, capturas)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"
