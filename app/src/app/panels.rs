@@ -578,46 +578,20 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         self.focus_pane_on_press(ui, if self.workspace_collapsed { header } else { body }, pane);
         let painter = ui.painter();
 
-        let toggle = egui::Rect::from_min_max(header.min, pos2(header.left() + 22.0, header.bottom()));
-        let title = egui::Rect::from_min_max(toggle.right_top(), pos2(header.right() - 24.0, header.bottom()));
-        let menu = egui::Rect::from_min_max(title.right_top(), header.max);
-        let collapse = ui.interact(toggle, ui.id().with("workspace_collapse"), Sense::click())
-            .on_hover_text(if self.workspace_collapsed { "Expand Panel" } else { "Collapse Panel" });
-        let drag = ui.interact(title, ui.id().with("workspace_drag"), Sense::click_and_drag());
+        // O grupo do dock já desenha o cabeçalho (título e recolher): aqui fica só o menu ⋮,
+        // que é o do painel e não do grupo (B2 vai levá-lo para `DockPanels::panel_rows`).
+        let menu = egui::Rect::from_min_max(pos2(header.right() - 24.0, header.top()), header.max);
         let menu = ui.interact(menu, ui.id().with("workspace_menu"), Sense::click())
             .on_hover_text("Workspace menu");
-
-        if !self.dock_floating(Panel::Workspace) {
-            if drag.drag_started() {
-            }
-            drag.context_menu(|ui| self.panel_dock_menu(ui, Panel::Workspace));
-        }
-        if collapse.clicked() {
-            self.workspace_collapsed = !self.workspace_collapsed;
-        }
-        let popup = egui::Popup::menu(&menu);
-        let accent = self.active_pane == pane;
-        let foreground = if accent { Color32::WHITE } else { crate::theme::text() };
-        painter.rect_filled(header, 0.0, if accent { crate::theme::header_blue() } else { Color32::WHITE });
+        let painter = ui.painter();
+        let foreground = if self.active_pane == pane { Color32::WHITE } else { crate::theme::text() };
         if menu.hovered() {
-            painter.rect_filled(menu.rect, 0.0, if accent { crate::theme::context_blue() } else { crate::theme::hover() });
+            painter.rect_filled(menu.rect, 0.0, if self.active_pane == pane { crate::theme::context_blue() } else { crate::theme::hover() });
         }
-        let center = toggle.center();
-        let arrow = if self.workspace_collapsed {
-            [vec2(-2.0, -3.5), vec2(2.5, 0.0), vec2(-2.0, 3.5)]
-        } else {
-            [vec2(-3.5, -2.0), vec2(3.5, -2.0), vec2(0.0, 2.5)]
-        };
-        painter.add(egui::Shape::convex_polygon(
-            arrow.into_iter().map(|point| center + point).collect(),
-            foreground,
-            Stroke::NONE,
-        ));
-        painter.text(title.left_center(), Align2::LEFT_CENTER,
-            "Workspace", FontId::proportional(13.0), foreground);
         for offset in [-3.0, 0.0, 3.0] {
             painter.circle_filled(menu.rect.center() + vec2(0.0, offset), 0.9, foreground);
         }
+        let popup = egui::Popup::menu(&menu);
 
         popup.show(|ui| self.workspace_menu(ui));
         if !self.workspace_collapsed && ui.available_height() > 0.0 {
