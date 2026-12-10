@@ -246,18 +246,25 @@ Perguntas a levar para os donos do framework (mesmo formato das "Questions for t
 
 Métricas que dizem se o port anda (atualizar ao fim de cada onda):
 
-| Métrica | Início | Meta |
-|---|---|---|
-| Linhas de UI do app que desenham componente próprio | ~44 k | só o que o MAP.md marcar `app-only` |
-| Parte visível coberta pelo MAP.md | 164 partes inventariadas, 0 mapeadas | 164 mapeadas, 0 `todo` |
-| Partes com comparação antigo×novo aprovada | 0 | todas |
-| `Color32::from_rgb` em `app/src` | 192 | 0 (fora de arquivos `app-only` justificados) |
-| `egui::Window::new` | 28 | 0 |
-| `Key::` em `app/src` | 108 | só em `app-only` |
-| `use super::*` | vários | 0 |
-| Arquivos com `unsafe` no app | 3 | 0 |
-| Testes | 245 | reescritos + suíte compartilhada |
-| Design lint | não roda | limpo |
+| Métrica | Início | Agora (P0.7) | Meta |
+|---|---|---|---|
+| Parte visível inventariada | 0 | **164** | 164 |
+| Partes portadas (código sobre o framework) | 0 | tokens, i18n e o runtime (A17, A18, chrome/console herdados) | todas as do MAP |
+| Partes com comparação antigo×novo aprovada | 0 | 0 (depende de P0.5/P0.6) | todas |
+| `Color32::from_rgb` em `src/` (ocorrências) | 226 | **226** | 0, fora de `app-only` justificado |
+| `egui::Window::new` | 28 | 28 | 0 |
+| `Key::` | 120 | 120 | só em `app-only` |
+| `use super::*` | 50 | 50 | 0 |
+| Arquivos com `unsafe` | 3 arquivos, 6 sítios | 6 | 0 (adapter) |
+| `dock.rs`, `icons.rs`, `widgets.rs`, `look.rs`, `shot.rs` | existem | existem (widgets sem cor) | deletados |
+| Testes | 245 | **209 no app + os das 3 crates** | reescritos + suíte compartilhada |
+| Design lint | não roda | não roda (sem o binário no grafo) | limpo |
+
+**Nota sobre os números de cor.** A primeira medição do PLAN (192) contou *linhas* com
+`Color32::from_rgb`; o `xtask hygiene` conta *ocorrências* (226). São bases diferentes — o que
+importa daqui para a frente é a linha de base versionada em `docs/port/hygiene.baseline.tsv`, que
+o CI compara a cada push. A queda esperada vem de: figuras (`ORDER` e amostras → `data.*`),
+`icons.rs` (tinta → pacote de ícones) e `chart.rs` (deletado na F9).
 
 Custo por onda (preencher):
 
