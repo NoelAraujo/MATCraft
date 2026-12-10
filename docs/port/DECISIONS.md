@@ -271,6 +271,9 @@ tabela de chords é lida a cada quadro por `Cmd::ALL` (15 comandos, desprezível
 
 ## D30–D32 — o que a B1b decide antes de renderizar
 
+> **Fecho:** D30.1, D31 e D32 estão feitas. A segunda metade da D30 (a faixa como `IconicColumn`)
+> fechou em contrário — ver **D33**.
+
 Ver `docs/port/reports/B1.md` §«O desenho que falta decidir». Em resumo:
 
 - **D30**: a faixa de ícones vira `IconicColumn` e o painel de ferramentas vira `Panel::Tools` no
@@ -409,277 +412,28 @@ formato da seção.
 
 ---
 
-## D13 — Teste do divisor do dock fica `#[ignore]` até a B1
-
-**Decisão.** `restaurar_altura_da_divisoria_entre_files_e_workspace` ficou `#[ignore]` com
-motivo escrito, em vez de ser deletado ou contorcido.
-
-**Motivo.** No 0.37 o `PanelState` de um painel é guardado sob `Panel::id(ui_pai)`, derivado do
-Ui que contém o painel, e não sob o `Id` que o app passa como sal. O teste procurava o estado
-pelo `Id` da chave e recebia `None`. O divisor do dock é substituído pelo dock do framework em
-B1, e o teste é reescrito lá; manter o teste contorcido agora só criaria dívida.
-
-**Consequência.** 7 testes ignorados (6 já eram, por exigirem kernel). O `#[ignore]` carrega o
-motivo, e a B1 tem o item "reescrever este teste" no done-when.
-
----
-
-## D14 — `craft` pina `main`, não `next` (que não existe em público)
-
-**Decisão.** A dependência `craft` fica em `craft-libs` **`main`**, rev
-`bd743607618fb75dd502b546b4d5a57db2c40887`.
-
-**Motivo.** O `git ls-remote` do repositório só tem `main`; a branch `next` que o porting
-descreve não está publicada. O próprio porting diz que apps pinam `main` até o port terminar.
-
-**Consequência.** O app segue o ramo que os outros apps usam hoje. Quando `next` aparecer
-(ou o merge para `main` acontecer), o repin é a tarefa de sempre (PLAN §4.5).
-
----
-
-## D15 — O `Cargo.lock` foi re-resolvido por inteiro
-
-**Decisão.** `cargo update` completo, uma vez, para aceitar o `craft`.
-
-**Motivo.** Os manifestos do craft pinam versões exatas (`toml = "=1.1.8"`, `icu_locale_core
-~2.3`). O lock do app, congelado desde antes, fixava `toml 1.2.3`, e o resolver recusava
-("all possible versions conflict with previously selected packages"). Re-resolver deixou o
-cargo escolher um conjunto compatível.
-
-**Consequência.** O grafo passou de 591 para **846 pacotes** (85 crates do craft) e algumas
-dependências subiram de patch/minor (por exemplo `xcursor`). É a maior mudança de lock do
-port; fica registrada aqui e no commit. O pin do egui/winit continua o do fork
-(`cargo xtask check-lockfile` confirma as 10 crates).
-
----
-
-## D16 — P0.3 dividida em P0.3a (dependência) e P0.3b (Host + embed)
-
-**Decisão.** A P0.3 vira duas tarefas: **P0.3a** declara, resolve e compila o `craft`
-(sem usar); **P0.3b** instala o `Host` e os hooks `embed`.
-
-**Motivo.** A superfície de integração é grande e cheia de tipos novos: `InstallSpec` tem 17
-campos (`ShellInfo`, `WindowSystem`, `StyleReplacements`, `SystemReader`, `WheelModifiers`,
-`PenSource`, …), `FrameInput` exige `RootEnv`, `CommandInput`, `Host` e `WindowInput`, e o
-`Host` só existe com serviços (`SectionStore`, `Commands`, `Files`, `Jobs`). Fazer isso de uma
-vez junto com a mudança de lock mistura dois riscos: "o grafo resolve?" e "o runtime instala?".
-Separadas, cada uma tem um sinal binário de sucesso.
-
-**Consequência.** P0.3a termina com `craft` compilando nos dois alvos e a suíte intacta.
-P0.3b começa com um `Host` mínimo (`thread jobs`, seções em memória, `NoCommands`,
-`NoPickFiles`) e só então os hooks.
-
----
-
-## D17 — `NoWindows` como sistema de janelas (temporário)
-
-**Decisão.** O `InstallSpec` usa `Arc::new(craft::window::system::NoWindows)`.
-
-**Motivo.** O runtime só precisa hospedar janelas que o app abra como viewport próprio; hoje o
-MATCraft abre as janelas de ferramenta com `show_viewport_immediate` do egui, que continuam
-sendo do egui. Ligar `SystemWindows` agora sem as janelas ainda portadas só criaria um
-caminho de janela que ninguém usa.
-
-**Consequência.** A tarefa B (painéis destacados) troca para `SystemWindows`/`ListingWindows` e
-liga `before_ui` de verdade (hoje ele roda, mas o runtime não tem janela para rotear).
-
----
-
-## D18 — A fonte do app passa a ser `app_face` do `UiFonts`
-
-**Decisão.** `setup_style` não chama mais `ctx.set_fonts`; a Liberation Sans entra como
-`UiFonts::app_face("Liberation Sans", …, &[FontRef::proportional()])` em
-`craft_runtime::Runtime::install`.
-
-**Motivo.** O `embed::install` instala o runtime e depois as fontes; um `set_fonts` posterior
-apagaria as famílias que o framework registra. A face do app é justamente o que o `UiFonts`
-existe para carregar.
-
-**Consequência.** Uma fonte, um dono. `setup_style` fica só com o look (cores, tamanhos de
-texto, espaçamentos), que a P1.1 troca pelo tema.
-
----
-
-## D19 — wasm instala o `Host`, mas não o runtime `embed`
-
-**Decisão.** No wasm, `Runtime::install` instala só o `Host`; `embed::install`, `before_input`,
-`logic` e `before_ui` são nativos por enquanto.
-
-**Motivo.** `InstallSpec` precisa de `ShellInfo`/`WindowSystem`/`SystemReader` nativos, e a
-plataforma web do framework (`craft-web-api`) é a tarefa G3. Instalar meio runtime no
-navegador não daria paridade nenhuma.
-
-**Consequência.** `craft::host::default_jobs()` já escolhe `InlineJobs` no wasm, então o `Host`
-funciona nos dois alvos. A área G3 fecha a paridade.
-
----
-
-## D20 — `FrameOutput` é descartado até a P1.6
-
-**Decisão.** O closure de `before_input` ignora o `FrameOutput` e devolve só `RootEnv::default()`
-+ `Host`.
-
-**Motivo.** O `FrameOutput` traz os comandos que o runtime disparou (⌘Q, F6, Esc como
-`Intent`). O app ainda tem a sua tabela de atalhos (P1.6), e executar os dois ao mesmo tempo
-duplicaria ações.
-
-**Consequência.** O runtime já toma as teclas (Tab/F6/Esc/F10/⌘Q) mas o app não reage aos
-comandos dele; a P1.6 liga a tabela de comandos e apaga a tabela antiga.
-
----
-
-## D21 — O tema do app é embutido, não lido do suite
-
-**Decisão.** `matcraft.json` e `sizes.json` entram por `include_bytes!` em `craft_runtime`, e o
-`RootEnv` é montado com `library_theme`.
-
-**Motivo.** O app ainda não tem settings (P1.8) nem o store do suite; ler de disco no arranque
-criaria um segundo caminho de configuração antes de existir o primeiro. O tema também é
-identidade do app, não preferência: ele é o default que o usuário pode trocar depois.
-
-**Consequência.** Quando a escolha do usuário existir (`AppChoice`/`selection.json`), ela é
-aplicada por cima. O caminho de leitura de disco já está pronto no `craft-theme-store`, então
-nada é jogado fora.
-
----
-
-## D22 — `sizes.json` que não valida cai no default, com teste guardando
-
-**Decisão.** `AppSizes::parse_or_default` no arranque, mais um teste que exige que o arquivo
-embutido passe no `parse`.
-
-**Motivo.** Um override de tamanho quebrado não pode impedir o app de abrir. Mas o arquivo é
-nosso, e o teste garante que o caminho de fallback nunca é o que roda de verdade.
-
-**Consequência.** O erro aparece no CI (teste vermelho) em vez de na tela do usuário.
-
----
-
-## D23 — A varredura de cor é por arquivo, com o dono da área
-
-**Decisão.** O sweep de `const` de cor para `theme::*()` é feito arquivo por arquivo, por quem é
-dono do arquivo, com `cargo check` entre um e outro. Só `widgets.rs` (fundação) foi convertido
-pelo lead de uma vez.
-
-**Motivo.** Um sweep global de 346 sítios atravessa definições homônimas que não são a paleta da
-UI: `chart.rs` tem um `const BG: Rgb = [255,255,255]` do seu rasterizador, `editor.rs` tem um
-`pub const TEXT` da sintaxe, e uma lista de `use` de várias linhas em `app.rs` foi atingida na
-continuação. Nenhuma dessas é cor de interface, e todas quebraram o build.
-
-**Consequência.** O diff de cada área mostra só as cores dela, e o `cargo check` localiza o erro
-no arquivo que o autor está tocando. O `widgets.rs` já não tem literal de cor.
-
----
-
-## D24 — A tradução procura pela fonte em inglês
-
-**Decisão.** O catálogo do app tem contexto vazio e o **inglês** como fonte (`\tClose\tFechar`), e o
-código chama `crate::tr("Close")`. A chave semântica da extração (`chrome.about.tooltip`) fica só
-no registro em `docs/port/i18n/`.
-
-**Motivo.** O `craft-i18n` resolve por `I18n::t(lang, fonte)`, e o fixture do crate usa contexto
-vazio. Uma busca por chave exigiria `get(lang, contexto, fonte)` e obrigaria o app a carregar as
-duas colunas em cada chamada — o oposto de "a interface pede significado".
-
-**Consequência.** Duas fontes iguais com traduções diferentes colidem; aconteceu 2 vezes em 1120.
-Se uma área precisar das duas, a linha ganha contexto e a chamada passa a `I18n::get`.
-
----
-
-## D25 — `tr()` é um atalho para código sem `Ui`
-
-**Decisão.** `crate::tr(fonte)` lê um `I18n` em thread-local, instalado no arranque com o **mesmo**
-`Arc` que vai no `Host`.
-
-**Motivo.** Muito do desenho do app (rótulos de ação, nomes de painel, textos de menu) acontece em
-funções sem `ui` à mão; exigir `ui` só para traduzir forçaria plumbing em centenas de sítios.
-Não há segundo catálogo: é o mesmo objeto que o `Host` carrega.
-
-**Consequência.** Sem tradutor instalado (testes que não montam o runtime) `tr()` devolve a fonte,
-então nenhum teste existente muda. A área que quiser o caminho canônico usa `Host::of(ui).i18n()`.
-
----
-
-## D26 — Chords contextuais ficam na tabela antiga até a área migrar
-
-**Decisão.** `commands.rs` declara os 15 comandos globais; `shortcuts()` mantém os chords
-contextuais (busca do editor, marcadores), os alternativos do navegador e o Esc do menu.
-
-**Motivo.** Esses chords dependem de foco e de widgets que ainda não são componentes do
-framework (o editor de código é a área D, a busca é D3). Mover o chord sem mover o widget
-mudaria o roteamento de foco. O que é global e incondicional já está no keymap.
-
-**Consequência.** `shortcuts()` encolheu de ~120 para ~40 linhas e some quando as áreas D e A
-migrarem. Nenhum chord é tratado nos dois lugares: o que está em `commands.rs` saiu de
-`shortcuts()` na mesma mudança.
-
----
-
-## D27 — O console em baixo é um split, não um dock
-
-**Decisão.** A `Zone::Bottom` do app (Command Window / Terminal) vira `Node::split(Axis::Y, …)` no
-nó central, e não uma coluna de dock. Só `Zone::Left`/`Zone::Right` viram docks (`DockEdge` tem
-apenas `Start`/`End`).
-
-**Motivo.** O dock do framework organiza colunas nas duas bordas; o "embaixo" não é um dock de
-coluna. Tentar forçá-lo criaria um modelo que o framework não tem.
-
-**Consequência.** A B1 desenha o divisor do split com `SplitArea`, e o painel de baixo continua
-podendo ser arrastado para uma coluna depois (é `replace` do nó). A comparação da B1 precisa
-julgar a diferença de comportamento do divisor.
-
----
-
-## D28 — `workspace_collapsed` (faixa de 22 px) vira `Group::minimized`
-
-**Decisão.** O estado colapsado do Workspace usa `Group::minimized` (o grupo mostra só o strip).
-A aparência de "corpo a 22 px" do app não é reproduzida.
-
-**Motivo.** O framework não tem um grupo com corpo de 22 px; `DockHeights::compact` muda a altura
-dos grupos, não a forma. Reproduzir os 22 px exigiria um componente próprio para o painel.
-
-**Consequência.** Diferença visual registrada para a comparação da B1 (o colapsado fica igual em
-comportamento, diferente em altura). Se a diferença incomodar na revisão, a saída é a área B
-declarar um grupo com altura própria.
-
----
-
-## D29 — Em `embed`, o app resolve os chords da declaração
-
-**Decisão.** Os chords globais são resolvidos por `Cmd::shortcut()`, que lê o chord padrão dos
-`defs()` do `#[derive(CommandSet)]`, e não de uma tabela própria. Quando o runtime entregar um
-comando em `FrameOutput::fired`, a resolução local é pulada (`runtime_fired`).
-
-**Motivo.** O key stage do keymap só roda na pipeline de pass do Craft (`frame.rs::begin_pass` →
-`keys::begin` → `commands::begin`); um app em `embed` desenha a própria UI e não executa esse
-estágio, então `fired` fica sempre vazio. Sem a resolução local, a P1.6 teria deixado o app sem
-atalho global nenhum.
-
-**Consequência.** Uma declaração, uma resolução. O dia em que o framework expuser o key stage em
-`embed`, basta o `accept_fired` entregar: a resolução local se desliga sozinha. O custo é que a
-tabela de chords é lida a cada quadro por `Cmd::ALL` (15 comandos, desprezível).
-
----
-
-## D30–D32 — o que a B1b decide antes de renderizar
-
-Ver `docs/port/reports/B1.md` §«O desenho que falta decidir». Em resumo:
-
-- **D30**: a faixa de ícones vira `IconicColumn` e o painel de ferramentas vira `Panel::Tools` no
-  dock; `tool_panels.docked_in`/`floating_open` saem.
-- **D31**: `Saved.dock` vira `Saved.workspace` (JSON do `Workspace`), com migração de uma versão a
-  partir das zonas antigas; `dock_sizes` é descartado.
-- **D32**: painel destacado vira `Floating`/`FloatingGroup`; o `show_viewport_immediate` por painel
-  sai.
-
-**Motivo.** Sem estas três, a `DockArea` não pode substituir o desenho: o app tem duas laterais
-paralelas, um formato de persistência que não é o do layout e um mecanismo próprio de janelas
-destacadas.
-
----
-
 ## Revisitar
 
 - D1: se a migração do egui provar que metade dos arquivos divididos precisa ser reescrita, avaliar juntar as duas tarefas.
 - D2: se o webview do Plotly for substituído por iframe em todos os alvos, reavaliar o root sem janela.
 - D8: se o acesso a `craft-libs` aparecer, L1–L5 destravam e as ondas W7+ voltam ao plano original.
+
+## D33 — A faixa de ícones fica `app-only` (D30 fecha assim)
+
+**Decisão.** A faixa de 4 ícones (`sidebar_icons`) **não** vira `IconicColumn`. O painel de
+ferramentas, esse sim, é `Panel::Tools` no dock (feito na D30.1).
+
+**Motivo.** São duas coisas diferentes, e a diferença é de interação, não de estilo:
+
+| Faixa do app | `IconicColumn` do framework |
+|---|---|
+| lança ações/painéis (Files, Workspace, Find, Add-ons) | é o estado **colapsado** de uma coluna do dock |
+| clicar abre o painel | clicar expande a coluna e mostra um flyout |
+| grupos arrastáveis e reordenáveis | as entradas são os painéis da coluna, na ordem da coluna |
+
+Fazer a faixa ser `IconicColumn` obrigaria a coluna da esquerda a nascer **colapsada** (escondendo
+Files/Workspace, que o MATLAB mostra expandidos) e a perder os grupos que o utilizador reordena.
+
+**Consequência.** `sidebar_icons` fica no app, classificado `app-only` no `MAP` com esta
+justificativa — como as figuras e o terminal (D3). O que a D30 prometia de concreto (as ferramentas
+como painel do dock) está feito; o que sobra da faixa é decisão de desenho, não lacuna de biblioteca.
