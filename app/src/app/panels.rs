@@ -761,7 +761,10 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             }
         }
         self.var_sel = self.var_selection.iter().next().cloned();
-        if ready && !self.var_selection.is_empty() && !egui::Popup::is_any_open(ui.ctx())
+        // O Delete só apaga quando o foco está no painel: sem esta guarda, apagar no editor
+        // apagava as variáveis selecionadas do Workspace (achado da revisão da B1–B6).
+        let focused = self.active_pane == ActivePane::Docked(Panel::Workspace);
+        if focused && ready && !self.var_selection.is_empty() && !egui::Popup::is_any_open(ui.ctx())
             && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Delete))
         {
             if let Some(kernel) = self.active.clone().filter(|kernel| self.workspace_kernel_ready(kernel)) {
