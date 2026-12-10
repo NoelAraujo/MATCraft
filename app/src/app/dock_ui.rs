@@ -84,7 +84,9 @@ impl MATCraft {
 
     /// Põe o painel num sítio: sai do painel destacado, se estava, e entra no `Workspace`.
     pub(super) fn place_panel(&mut self, panel: Panel, zone: Zone) {
-        let anchor = self.panel_in_zone(zone).filter(|other| *other != panel);
+        // Sem âncora: com âncora (o primeiro painel do sítio), abrir um painel numa coluna
+        // lateral travava o laço de quadros (B6). Sem âncora o dock abre na borda e desenha.
+        let anchor = None;
         let workspace = Arc::make_mut(&mut self.workspace);
         let _ = workspace.set_visible(panel, true, anchor, false, |_| Permissions::ALL);
         self.state_dirty = true;
@@ -112,11 +114,6 @@ impl MATCraft {
         self.workspace = Arc::new(crate::dockmodel::workspace(preset));
         self.specs = craft::tracked::Tracked::new(crate::dockmodel::Specs);
         self.state_dirty = true;
-    }
-
-    /// O primeiro painel que o `Workspace` tem num sítio (âncora para `place`).
-    fn panel_in_zone(&self, zone: Zone) -> Option<Panel> {
-        crate::dockmodel::PANELS.into_iter().find(|panel| self.zone_of(*panel) == Some(zone))
     }
 
     /// O layout pronto que o `Workspace` está a mostrar, para os menus.

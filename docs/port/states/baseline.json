@@ -76,6 +76,18 @@
           }
         }
       ]
+    },
+    {
+      "id": "tools",
+      "title": "Painel Tools no dock",
+      "steps": [
+        {
+          "method": "ui.set",
+          "params": {
+            "panel": "tools"
+          }
+        }
+      ]
     }
   ]
 }
