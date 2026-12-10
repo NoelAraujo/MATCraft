@@ -85,3 +85,19 @@ P1.5 está fechada: o catálogo do app está instalado no `Host`; cada área tro
 | W5 | P1.5 | **done** | catálogo no `Host`; `tr()` no código |
 | W0 | P0.7 | **done** | portão de higiene com linha de base no CI; `--workspace` verde (287 testes) |
 | W3+ | resto | blocked | ver acima |
+
+## `main` recebeu o port (2026-12-10)
+
+`main` foi avançada em fast-forward para o topo de `port` (**87 commits** sobre `b81ec24`, o commit
+anterior em `main`). Sem divergência: `git rev-list --count port..main` = 0.
+
+Portões antes e depois do merge:
+
+| Verificação | Resultado |
+|---|---|
+| `cargo test -p matcraft --lib` | 219 passam, 7 ignorados |
+| `cargo check --target wasm32-unknown-unknown` | exit 0 |
+| `cargo xtask check-lockfile` | 10 crates do fork; aviso de `egui_kittest` (dependência **dev** de uma crate do fork, não entra no lock — falso positivo) |
+| `cargo xtask hygiene --baseline` | dentro da linha de base |
+
+**Não enviado ao `origin`**: o remoto continua em `b81ec24`. O push é do dono do repositório.
