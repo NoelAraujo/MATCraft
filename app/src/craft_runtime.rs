@@ -39,6 +39,8 @@ pub(crate) struct Runtime {
     fired: Mutex<Vec<Action>>,
     /// Ações pedidas de fora por `ui.set`: não são teclas, então o foco no terminal não as barra.
     pending: Mutex<Vec<Action>>,
+    /// Código pedido de fora por `engine.execute`, à espera de o app o mandar ao kernel.
+    engine: Mutex<Vec<String>>,
     /// O canal de controle (`--control`), que traz pedidos de fora para o app responder (P0.5).
     #[cfg(not(target_arch = "wasm32"))]
     control: Mutex<Option<ControlChannel>>,
@@ -201,6 +203,7 @@ impl Runtime {
             root: root_env(),
             fired: Mutex::new(Vec::new()),
             pending: Mutex::new(Vec::new()),
+            engine: Mutex::new(Vec::new()),
             #[cfg(not(target_arch = "wasm32"))]
             control: Mutex::new(control),
             #[cfg(not(target_arch = "wasm32"))]
@@ -321,6 +324,18 @@ impl Runtime {
                     }
                     Err(error) => Reply::from_result(Err(error)),
                 },
+                // `engine.execute`: manda o código ao kernel ativo no próximo quadro. A resposta
+                // é imediata (`submitted`): o kernel corre em segundo plano, e quem captura espera
+                // com `ui.wait`.
+                "engine.execute" => match request.params.get("code").and_then(|code| code.as_str()).filter(|code| !code.trim().is_empty()) {
+                    Some(code) => {
+                        if let Ok(mut queue) = self.engine.lock() {
+                            queue.push(code.to_string());
+                        }
+                        Reply::from_result(Ok(serde_json::json!({ "submitted": true })))
+                    }
+                    None => Reply::from_result(Err("`engine.execute` espera `code`".into())),
+                },
                 "ui.set" => match crate::commands::set_actions(&request.params) {
                     Ok(actions) => {
                         let applied = actions.len();
@@ -374,6 +389,11 @@ impl Runtime {
     /// Os comandos que o runtime disparou desde a última chamada.
     pub(crate) fn take_actions(&self) -> Vec<Action> {
         self.fired.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
+    }
+
+    /// O código pedido de fora (por `engine.execute`), para o app mandar ao kernel.
+    pub(crate) fn take_engine(&self) -> Vec<String> {
+        self.engine.lock().map(|mut queue| std::mem::take(&mut *queue)).unwrap_or_default()
     }
 
     /// As ações pedidas de fora (por `ui.set`), que não passam pelo guard de foco.

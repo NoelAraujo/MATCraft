@@ -325,6 +325,11 @@ impl MATCraft {
     /// Com o teclado no terminal, os chords são do programa que roda nele, como antes da
     /// migração: o disparo é descartado.
     pub(super) fn accept_fired(&mut self, ctx: &egui::Context) {
+        // Código pedido de fora (`engine.execute`): vai ao kernel ativo como se tivesse sido
+        // escrito na Command Window.
+        for code in self.runtime.take_engine() {
+            self.submit_command(code);
+        }
         // As ações pedidas de fora (`ui.set`) não são teclas: o foco no terminal não as barra.
         // Entram na fila normal e são aplicadas no fim do quadro, como as da UI.
         self.actions.extend(self.runtime.take_pending());

@@ -34,6 +34,24 @@
           }
         }
       ]
+    },
+    {
+      "id": "workspace-vars",
+      "title": "Workspace com variáveis",
+      "steps": [
+        {
+          "method": "engine.execute",
+          "params": {
+            "code": "a = 1; b = [1 2 3]; c = 'texto';"
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 2500
+          }
+        }
+      ]
     }
   ]
 }

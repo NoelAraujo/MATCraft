@@ -112,6 +112,12 @@ impl App {
             .expect("redimensiona");
         println!("  ui.resize em {:?}", started.elapsed());
         for (method, params) in steps {
+            // `ui.wait` é do harness: espera o kernel antes da captura (o canal responde na hora).
+            if method == "ui.wait" {
+                let ms = params.get("ms").and_then(|ms| ms.as_u64()).unwrap_or(500);
+                std::thread::sleep(Duration::from_millis(ms));
+                continue;
+            }
             let started = Instant::now();
             let reply = self.client.call(method, params.clone()).unwrap_or_else(|error| panic!("{method}: {error}"));
             println!("  {method} {params} -> {reply} em {:?}", started.elapsed());
