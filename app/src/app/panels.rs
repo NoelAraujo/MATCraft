@@ -252,6 +252,7 @@ impl MATCraft {
             Panel::Console => self.command_window(ui),
             Panel::Terminal => self.terminal_panel(ui),
             Panel::Figures => { self.dock_header(ui, panel); self.figures_view(ui); },
+            Panel::Documents => self.documents(ui),
         }
     }
 

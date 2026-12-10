@@ -288,7 +288,7 @@ impl MATCraft {
                         self.tool_panels.addons_open = false;
                         self.leave_history_sidebar();
                     }
-                    Panel::Figures => {}
+                    Panel::Figures | Panel::Documents => {}
                 }
             }
             Action::SaveCurrentLayout => self.layout_name = Some(String::new()),

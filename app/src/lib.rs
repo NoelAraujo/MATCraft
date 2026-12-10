@@ -16,6 +16,7 @@ mod craft_runtime;
 pub(crate) use craft_runtime::tr;
 #[allow(dead_code)]
 mod dock;
+mod dockmodel;
 mod editor;
 mod figure;
 mod icons;

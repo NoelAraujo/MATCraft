@@ -19,9 +19,13 @@ pub enum Panel {
     Console,
     Figures,
     Terminal,
+    /// A área de documentos (scripts, figuras soltas): o nó central do dock, que não se move.
+    Documents,
 }
 
 impl Panel {
+    /// Os painéis que se podem mover. `Documents` fica de fora: é o nó central do dock e não
+    /// tem menu de "mover para".
     pub const ALL: [Panel; 5] = [Panel::Files, Panel::Workspace, Panel::History, Panel::Console, Panel::Terminal];
 
     pub fn label(self) -> &'static str {
@@ -32,6 +36,7 @@ impl Panel {
             Panel::Console => "Command Window",
             Panel::Figures => "Figures",
             Panel::Terminal => "Terminal",
+            Panel::Documents => "Documents",
         }
     }
 
@@ -42,6 +47,7 @@ impl Panel {
             Panel::History => Icon::Clock,
             Panel::Console | Panel::Terminal => Icon::Terminal,
             Panel::Figures => Icon::LineChart,
+            Panel::Documents => Icon::Script,
         }
     }
 
@@ -51,6 +57,7 @@ impl Panel {
             Panel::Files | Panel::Workspace | Panel::History => Zone::Left,
             Panel::Console | Panel::Terminal => Zone::Bottom,
             Panel::Figures => Zone::Center,
+            Panel::Documents => Zone::Center,
         }
     }
 }
