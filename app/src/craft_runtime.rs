@@ -281,6 +281,30 @@ impl Runtime {
             channel.settle(shot.request, reply, None, 0.0);
         }
 
+        // Entrada sintética primeiro (o `next_request_if` só tira do topo da fila): um passo por
+        // pass, como a entrada de verdade. A resposta sai quando o host terminar de aplicar
+        // (`Reply::AfterInput`), o que o `poll_input` fecha.
+        let host = WindowHost::of(ctx);
+        while let Some(request) = channel.next_request_if(craft::automation::synthetic::is_input_method) {
+            let method = request.method.clone();
+            // O app não tem canvas: coordenada de documento não mapeia para a tela.
+            let no_map: craft::automation::synthetic::DocumentMap<'_> = &|_, _| None;
+            let outcome = craft::automation::synthetic::input_method(
+                &method,
+                &request.params,
+                &host,
+                egui::ViewportId::ROOT,
+                no_map,
+            );
+            let reply = match outcome {
+                Some(Ok(())) => Reply::AfterInput,
+                Some(Err(error)) => Reply::from_result(Err(error)),
+                None => Reply::from_result(Err(format!("método não implementado: {method}"))),
+            };
+            channel.settle(request, reply, None, 0.0);
+        }
+        channel.poll_input(&host);
+
         while let Some(request) = channel.next_request() {
             let method = request.method.clone();
             let reply = match method.as_str() {
@@ -315,7 +339,12 @@ impl Runtime {
                     }
                     Err(error) => Reply::from_result(Err(error)),
                 },
-                other => Reply::from_result(Err(format!("método não implementado: {other}"))),
+                // `ui.find` (e o que mais o módulo de acesso responder) sobre a árvore de acesso
+                // que o `poll_input` mantém.
+                other => match craft::automation::access::access_method(other, &request.params, &host, egui::ViewportId::ROOT) {
+                    Some(result) => Reply::from_result(result),
+                    None => Reply::from_result(Err(format!("método não implementado: {other}"))),
+                },
             };
             channel.settle(request, reply, None, 0.0);
         }
