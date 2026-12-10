@@ -1142,10 +1142,27 @@ fn setup_style(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 
     ctx.options_mut(|options| options.zoom_with_keyboard = false);
+    // O fork (0.37) traz `Cmd+Q` em `quit_shortcuts` por padrão: ele fecharia a janela por
+    // cima da guarda de "não salvo". O app nunca tratou ⌘Q, então limpar mantém o
+    // comportamento de antes da migração. (DECISIONS: migração sem mudança de comportamento.)
+    ctx.options_mut(|options| options.quit_shortcuts.clear());
     ctx.set_visuals(egui::Visuals::light());
-    ctx.style_mut(|s| {
+    ctx.global_style_mut(|s| {
         s.spacing.item_spacing = vec2(6.0, 4.0);
         s.spacing.button_padding = vec2(6.0, 2.0);
+        // O 0.37 subiu `interact_size` de 18 para 20 pt e os cantos dos widgets de 2/3
+        // para 4/6. As barras do app têm altura fixa (abas 30, ribbon 96, status 28), então
+        // os valores de 0.33 voltam aqui para a migração não mexer no layout.
+        s.spacing.interact_size = vec2(40.0, 18.0);
+        for w in [
+            &mut s.visuals.widgets.noninteractive,
+            &mut s.visuals.widgets.inactive,
+            &mut s.visuals.widgets.hovered,
+            &mut s.visuals.widgets.open,
+        ] {
+            w.corner_radius = egui::CornerRadius::same(2);
+        }
+        s.visuals.widgets.active.corner_radius = egui::CornerRadius::same(3);
         s.visuals.panel_fill = BG;
         s.visuals.window_fill = PANEL_HEAD;
         s.visuals.extreme_bg_color = Color32::WHITE;
