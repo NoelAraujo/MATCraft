@@ -1154,16 +1154,8 @@ impl MATCraft {
             }
             let shot = self.shot_slot.as_ref().and_then(|slot| slot.lock().ok().and_then(|mut guard| guard.take()));
             if let Some(img) = shot {
-                let [w, h] = img.size;
-                let mut raw = Vec::with_capacity(w * h * 4);
-                for p in &img.pixels {
-                    raw.extend_from_slice(&[p.r(), p.g(), p.b(), 255]);
-                }
-                if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                if let Err(e) = image::save_buffer(&path, &raw, w as u32, h as u32, image::ExtendedColorType::Rgba8) {
-                    eprintln!("screenshot: {e}");
+                if let Err(error) = crate::png::write_png(&path, &img) {
+                    eprintln!("screenshot: {error}");
                 }
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }

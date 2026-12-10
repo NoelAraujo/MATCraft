@@ -43,6 +43,17 @@ pub(crate) struct Runtime {
     /// O servidor do canal: vive enquanto o app roda.
     #[cfg(not(target_arch = "wasm32"))]
     control_server: Mutex<Option<Listening>>,
+    /// Capturas pedidas pelo canal que ainda não voltaram do backend.
+    #[cfg(not(target_arch = "wasm32"))]
+    pending_shots: Mutex<Vec<PendingShot>>,
+}
+
+/// Um `ui.screenshot` à espera da imagem: o pedido, o destino e onde o callback deixa o resultado.
+#[cfg(not(target_arch = "wasm32"))]
+struct PendingShot {
+    request: craft::automation::control::ControlRequest,
+    path: std::path::PathBuf,
+    result: Arc<Mutex<Option<Result<(), String>>>>,
 }
 
 /// Os `--control`/`--control-token`/`--control-token-file` da linha de comando.
@@ -191,6 +202,8 @@ impl Runtime {
             control: Mutex::new(control),
             #[cfg(not(target_arch = "wasm32"))]
             control_server: Mutex::new(server),
+            #[cfg(not(target_arch = "wasm32"))]
+            pending_shots: Mutex::new(Vec::new()),
         }
     }
 
@@ -243,6 +256,31 @@ impl Runtime {
             Err(_) => return,
         };
         let Some(channel) = guard.as_mut() else { return };
+        // Primeiro, as capturas que já voltaram do backend.
+        let finished = {
+            let mut pending = match self.pending_shots.lock() {
+                Ok(pending) => pending,
+                Err(_) => return,
+            };
+            let mut finished = Vec::new();
+            let mut waiting = Vec::with_capacity(pending.len());
+            for shot in pending.drain(..) {
+                match shot.result.lock().ok().and_then(|mut slot| slot.take()) {
+                    Some(outcome) => finished.push((shot, outcome)),
+                    None => waiting.push(shot),
+                }
+            }
+            *pending = waiting;
+            finished
+        };
+        for (shot, outcome) in finished {
+            let reply = Reply::from_result(match outcome {
+                Ok(()) => Ok(serde_json::json!({ "path": shot.path.display().to_string() })),
+                Err(error) => Err(error),
+            });
+            channel.settle(shot.request, reply, None, 0.0);
+        }
+
         while let Some(request) = channel.next_request() {
             let method = request.method.clone();
             let reply = match method.as_str() {
@@ -253,6 +291,27 @@ impl Runtime {
                             "width": size.x,
                             "height": size.y,
                         })))
+                    }
+                    Err(error) => Reply::from_result(Err(error)),
+                },
+                "ui.screenshot" => match shot_params(&request.params) {
+                    Ok(path) => {
+                        let result: Arc<Mutex<Option<Result<(), String>>>> = Arc::new(Mutex::new(None));
+                        let written = Arc::clone(&result);
+                        let target = path.clone();
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(
+                            move |image| {
+                                let outcome = crate::png::write_png(&target, &image);
+                                if let Ok(mut slot) = written.lock() {
+                                    *slot = Some(outcome);
+                                }
+                            },
+                        )));
+                        if let Ok(mut pending) = self.pending_shots.lock() {
+                            pending.push(PendingShot { request, path, result });
+                        }
+                        // A resposta sai quando a imagem chegar, no próximo quadro.
+                        continue;
                     }
                     Err(error) => Reply::from_result(Err(error)),
                 },
@@ -355,7 +414,7 @@ fn resize_params(params: &serde_json::Value) -> Result<egui::Vec2, String> {
 /// O canal de controle, de ponta a ponta: cliente real, servidor real, autenticação e resposta.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod control_tests {
-    use super::{resize_params, ControlChannel, Reply, WindowHost};
+    use super::{resize_params, shot_params, ControlChannel, Reply, WindowHost};
     use craft::automation::client::ControlClient;
     use craft::automation::security::generate_token;
     use craft::automation::server;
@@ -367,6 +426,24 @@ mod control_tests {
         assert_eq!((size.x, size.y), (900.0, 700.0));
         assert!(resize_params(&serde_json::json!({ "width": 900.0 })).is_err());
         assert!(resize_params(&serde_json::json!({ "width": 0.0, "height": 10.0 })).is_err());
+    }
+
+    #[test]
+    fn a_screenshot_request_names_a_path_and_the_writer_makes_a_readable_png() {
+        assert!(shot_params(&serde_json::json!({})).is_err());
+        assert!(shot_params(&serde_json::json!({ "path": "   " })).is_err());
+        let path = shot_params(&serde_json::json!({ "path": "/tmp/x.png" })).expect("path válido");
+
+        let dir = std::env::temp_dir().join(format!("matcraft-shot-{}", std::process::id()));
+        let nested = dir.join("nested");
+        let target = nested.join("shot.png");
+        let image = egui::ColorImage::new([3, 2], vec![egui::Color32::from_rgb(10, 20, 30); 6]);
+        crate::png::write_png(&target, &image).expect("grava o png");
+        let decoded = image::open(&target).expect("lê o png").to_rgba8();
+        assert_eq!(decoded.dimensions(), (3, 2));
+        assert_eq!(decoded.get_pixel(1, 1).0, [10, 20, 30, 255]);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(path.to_string_lossy(), "/tmp/x.png");
     }
 
     #[test]
@@ -407,4 +484,14 @@ mod control_tests {
         let error = unknown.expect_err("método desconhecido tem de falhar");
         assert!(error.contains("não implementado"), "erro inesperado: {error}");
     }
+}
+
+/// `ui.screenshot`: `{ "path": "…png" }` — onde a captura é gravada.
+#[cfg(not(target_arch = "wasm32"))]
+fn shot_params(params: &serde_json::Value) -> Result<std::path::PathBuf, String> {
+    let path = params.get("path").and_then(serde_json::Value::as_str).ok_or("falta `path`")?;
+    if path.trim().is_empty() {
+        return Err("`path` vazio".into());
+    }
+    Ok(std::path::PathBuf::from(path))
 }

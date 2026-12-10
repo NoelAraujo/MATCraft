@@ -30,6 +30,7 @@ mod platform;
 mod repl;
 // log de diagnóstico dos gráficos: as chamadas `plog!` ficam comentadas no código e se reativam tirando o `// `
 #[allow(dead_code)]
+mod png;
 mod plotlog;
 #[cfg(not(target_arch = "wasm32"))]
 mod selftest;
