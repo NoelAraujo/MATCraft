@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use craft::behavior::dock::{ColumnLocation, DockEdge, GroupLocation, Layout, Permissions, Workspace};
 use craft::ui::contract::{Bind, BodyCx};
-use craft::ui::docking::{DockConfig, DockPanels};
+use craft::ui::docking::{DockConfig, DockEvent, DockPanels};
 use craft::ui::patterns::dock::DockArea;
 
 use crate::app::{MATCraft, Preset, Zone};
@@ -51,6 +51,11 @@ impl MATCraft {
         }
         let mut workspace = Arc::clone(&self.workspace);
         let specs = self.specs.clone();
+        let maximize_id = ui.scope_id().with("matcraft dock maximized");
+        let saved_maximized = ui.data(|data| data.get_temp::<Panel>(maximize_id));
+        let maximized = saved_maximized.filter(|panel| {
+            workspace.layout().location(panel).is_ok_and(|location| location.floating.is_none())
+        });
         // O painel em que o utilizador está a trabalhar: o dock desenha a regra `line.focus` no topo
         // do grupo dele (`current_outline`), que é a marca azul de painel ativo do MATLAB.
         let current = match self.active_pane {
@@ -59,8 +64,11 @@ impl MATCraft {
         };
         let output = {
             let mut bodies = Bodies { app: self };
-            let config = DockConfig::default().current_outline(true);
+            let config = DockConfig::default().current_outline(true).close_others_item(true).maximize_item(true);
             let mut area = DockArea::new("MatCraft dock", Bind::bound(&mut workspace), &specs, &mut bodies, config);
+            if let Some(panel) = maximized {
+                area = area.maximized(panel);
+            }
             if let Some(panel) = current {
                 area = area.current_panel(panel);
             }
@@ -68,6 +76,24 @@ impl MATCraft {
         };
         self.workspace = workspace;
         self.dock_focused = output.focused;
+        // O framework emite o pedido, e o host mantém qual grupo aparece maximizado.
+        // Ao trocar de aba dentro dele, a nova aba passa a oferecer Restaurar.
+        let mut next_maximized = maximized.map(|panel| output.picked.unwrap_or(panel));
+        for event in output.events {
+            if let DockEvent::ToggleMaximize { panel, .. } = event {
+                next_maximized = if next_maximized.is_some() { None } else { Some(panel) };
+            }
+        }
+        if next_maximized != saved_maximized {
+            ui.data_mut(|data| {
+                if let Some(panel) = next_maximized {
+                    data.insert_temp(maximize_id, panel);
+                } else {
+                    data.remove::<Panel>(maximize_id);
+                }
+            });
+            ui.ctx().request_repaint();
+        }
         // O grupo pode ser escolhido pela aba, ou receber um clique no próprio corpo. `focused`
         // não cobre o segundo caso (os widgets do host mantêm o foco deles), então seguimos
         // `picked`/`pressed`, que representam a interação do usuário nesta passagem.

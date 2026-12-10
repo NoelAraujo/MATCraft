@@ -4,6 +4,12 @@
 use super::menus::*;
 use super::*;
 
+fn disabled_ribbon_button(ui: &mut egui::Ui, label: &str, icon: Icon, color: Color32, reason: &str) {
+    ui.add_enabled_ui(false, |ui| large_button(ui, label, icon, color, false, false, false))
+        .inner
+        .on_disabled_hover_text(reason);
+}
+
 impl MATCraft {
     pub(super) fn dock_size(&self, key: &str, default: f32) -> f32 {
         self.dock_sizes.get(key).copied()
@@ -855,34 +861,73 @@ impl MATCraft {
     }
 
     fn ribbon_apps(&mut self, ui: &mut egui::Ui) {
-        let mut menus: Vec<(&'static str, egui::Response)> = vec![];
         widgets::main_ribbon_group(ui, "File", |ui| {
             let _ = large_button(ui, "Design App", Icon::Layout, BLUE, true, false, false);
             let _ = large_button(ui, "Get More Apps", Icon::Database, BLUE, true, false, false);
             let _ = large_button(ui, "Install App", Icon::FolderOpen, BLUE, true, false, false);
         });
         widgets::main_ribbon_group(ui, "Apps", |ui| {
-            for (l, ic, c) in [
-                ("Class Diagram\nViewer", Icon::PathTree, GRAY),
-                ("Code Analyzer", Icon::Help, GREEN),
-                ("Code\nCompatibilit...", Icon::Help, GREEN),
-                ("Data Cleaner", Icon::LineChart, ORANGE),
-                ("Dependency\nAnalyzer", Icon::PathTree, AMBER),
-                ("Experiment\nManager", Icon::Cpu, RED),
-                ("Hardware\nManager", Icon::Cpu, GREEN),
-                ("Profiler", Icon::Clock, BLUE),
-                ("Test Browser", Icon::Script, GREEN),
+            let ready = self.active.as_ref().is_some_and(|kernel| {
+                self.status(kernel) == KStatus::Idle && !self.busy(kernel)
+            });
+            let clean: Result<fn(&mut Self), &str> = if self.active_lang() != Lang::Julia {
+                Err("A limpeza de dados está disponível no kernel Julia.")
+            } else if !ready {
+                Err("Aguarde o kernel Julia ficar pronto.")
+            } else if self.var_sel.is_none() {
+                Err("Selecione uma variável no Workspace.")
+            } else {
+                Ok(|app| app.act(Action::CleanVariable))
+            };
+            for (label, icon, color, tool) in [
+                ("Class Diagram\nViewer", Icon::PathTree, GRAY, Err("O visualizador de diagramas de classes ainda não está disponível.")),
+                ("Code Analyzer", Icon::Help, GREEN, Err("A análise estática de código ainda não está disponível.")),
+                ("Code\nCompatibilit...", Icon::Help, GREEN, Err("A análise de compatibilidade ainda não está disponível.")),
+                ("Data Cleaner", Icon::LineChart, ORANGE, clean),
+                ("Dependency\nAnalyzer", Icon::PathTree, AMBER, Err("A análise de dependências ainda não está disponível.")),
+                ("Experiment\nManager", Icon::Cpu, RED, Err("O gerenciador de experimentos ainda não está disponível.")),
+                ("Hardware\nManager", Icon::Cpu, GREEN, Err("O gerenciamento de hardware ainda não está disponível.")),
+                ("Profiler", Icon::Clock, BLUE, Ok(|app: &mut Self| app.profiler_open = true)),
+                ("Test Browser", Icon::Script, GREEN, Err("O navegador de testes ainda não está disponível.")),
             ] {
-                let _ = large_button(ui, l, ic, c, true, false, false);
+                match tool {
+                    Ok(open) => {
+                        if large_button(ui, label, icon, color, true, false, false).clicked() {
+                            open(self);
+                        }
+                    }
+                    Err(reason) => disabled_ribbon_button(ui, label, icon, color, reason),
+                }
             }
-            let r = large_button(ui, "", Icon::Plus, GRAY, true, true, false);
-            if r.clicked() {
-                menus.push(("apps_gallery", r));
-            }
+
+            let more = large_button(ui, "", Icon::Plus, GRAY, true, true, false)
+                .on_hover_text("Mais ferramentas do MATCraft");
+            egui::Popup::menu(&more).show(|ui| {
+                for (label, action) in [
+                    ("Workspace", Action::FocusPanel(Panel::Workspace)),
+                    ("Command History", Action::FocusPanel(Panel::History)),
+                    ("Plot Gallery", Action::ShowTab(Tab::Plots)),
+                ] {
+                    if ui.button(label).clicked() {
+                        if matches!(action, Action::ShowTab(Tab::Plots)) {
+                            self.plots_gallery = true;
+                        }
+                        self.act(action);
+                        ui.close();
+                    }
+                }
+                let figure = self.figwin.figs.get(self.figwin.cur).or_else(|| self.figwin.figs.first());
+                if ui.add_enabled(figure.is_some(), egui::Button::new("Figures"))
+                    .on_disabled_hover_text("Crie um gráfico para abrir a janela Figures.")
+                    .clicked()
+                {
+                    if let Some(figure) = figure {
+                        self.act(Action::ShowFigure(figure.number));
+                        ui.close();
+                    }
+                }
+            });
         });
-        for (k, r) in menus {
-            self.open_menu(k, &r, false);
-        }
     }
 
     fn ribbon_editor(&mut self, ui: &mut egui::Ui) {
@@ -915,11 +960,10 @@ impl MATCraft {
             if menu.clicked() {
                 menus.push(("save", menu));
             }
-            let _ = large_button(ui, "Print", Icon::Print, GRAY, false, false, false);
-            let r = large_button(ui, "Compare", Icon::Layout, GRAY, false, true, false);
-            if r.clicked() {
-                menus.push(("compare", r));
-            }
+            disabled_ribbon_button(ui, "Print", Icon::Print, GRAY,
+                "O editor ainda não oferece impressão de scripts.");
+            disabled_ribbon_button(ui, "Compare", Icon::Layout, GRAY,
+                "O editor ainda não oferece comparação entre scripts ou versões.");
         });
         widgets::main_ribbon_group(ui, "Navigate", |ui| {
             let (primary, menu) = widgets::split_button(ui, "Go To", Icon::GoTo, BLUE, has,
@@ -1023,7 +1067,8 @@ impl MATCraft {
             if menu.clicked() {
                 menus.push(("run_menu", menu));
             }
-            let _ = large_button(ui, "Step", Icon::StepOver, BLUE, false, false, false);
+            disabled_ribbon_button(ui, "Step", Icon::StepOver, BLUE,
+                "A execução passo a passo precisa de um depurador integrado.");
             if large_button(ui, "Stop", Icon::Stop, RED, busy, false, false).clicked() {
                 acts.push(Action::Interrupt);
             }
@@ -1046,13 +1091,19 @@ impl MATCraft {
             }
         });
         widgets::main_ribbon_group(ui, "Display", |ui| {
-            let _ = large_button(ui, "Highlight\nCurrent Line", Icon::Script, AMBER, true, false, false);
+            disabled_ribbon_button(ui, "Highlight\nCurrent Line", Icon::Script, AMBER,
+                "O editor ainda não oferece destaque de fundo para a linha do cursor.");
             if large_button(ui, "Line\nNumbers", Icon::LineNumbers, GRAY, true, false, ln).clicked() {
                 acts.push(Action::ToggleLineNumbers);
             }
-            let _ = large_button(ui, "Datatips", Icon::Help, BLUE, true, false, false);
-            let _ = large_button(ui, "Wrap Code\nLines", Icon::Indent, GRAY, true, false, false);
-            let _ = large_button(ui, "Full Screen", Icon::Layout, BLUE, true, false, false);
+            disabled_ribbon_button(ui, "Datatips", Icon::Help, BLUE,
+                "O editor ainda não mostra valores do kernel ao passar sobre variáveis.");
+            disabled_ribbon_button(ui, "Wrap Code\nLines", Icon::Indent, GRAY,
+                "A numeração e o dobramento ainda precisam suportar linhas quebradas.");
+            let fullscreen = ui.input(|input| input.viewport().fullscreen.unwrap_or(false));
+            if large_button(ui, "Full Screen", Icon::Layout, BLUE, true, false, fullscreen).clicked() {
+                acts.push(Action::ToggleFullscreen);
+            }
         });
         widgets::main_ribbon_group(ui, "Zoom", |ui| {
             widgets::main_ribbon_stack(ui, 3, |ui| {

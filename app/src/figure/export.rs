@@ -60,6 +60,7 @@ pub fn to_json(f: &Fig) -> serde_json::Value {
         "data": f.data.grid,
         "title": f.title, "subtitle": f.subtitle, "xlabel": f.xlabel, "ylabel": f.ylabel, "zlabel": f.zlabel, "zgrid": f.zgrid,
         "legend": f.legend, "colorbar": f.colorbar, "xgrid": f.xgrid, "ygrid": f.ygrid, "minor_grid": f.minor_grid, "box": f.box_on,
+        "inspector": f.inspector,
         "axes_color": hex(f.axes_color), "edge_color": hex(f.edge_color), "axes_width": f.axes_width,
         "font_size": f.font_size, "font_name": f.font_name, "title_bold": f.title_bold, "title_italic": f.title_italic,
         "dark": f.dark, "colormap": f.colormap.label(),
@@ -88,6 +89,9 @@ pub fn from_json(v: &serde_json::Value, number: usize) -> Option<Fig> {
     f.ylabel = s("ylabel");
     f.legend = b("legend", false);
     f.colorbar = b("colorbar", f.colorbar);
+    if let Some(inspector) = v.get("inspector") {
+        f.inspector = serde_json::from_value(inspector.clone()).ok()?;
+    }
     f.xgrid = b("xgrid", false);
     f.ygrid = b("ygrid", false);
     f.minor_grid = b("minor_grid", false);
@@ -136,4 +140,92 @@ pub fn from_json(v: &serde_json::Value, number: usize) -> Option<Fig> {
         .filter(|index| *index < STAT_NAMES.len())
         .collect();
     Some(f)
+}
+
+#[cfg(test)]
+mod inspector_tests {
+    use super::{from_json, to_json};
+    use crate::figure::model::Fig;
+    use crate::figure::model::FigData;
+    use crate::figure::model::FigKind;
+    use crate::figure::model::{
+        AxisProps, AxisScale, ColorbarLocation, ColorbarProps, InspectorProps, LegendLocation,
+        LegendOrientation, LegendProps,
+    };
+    use serde_json::json;
+
+    #[test]
+    fn inspector_round_trip() {
+        let mut fig = Fig::new(
+            1,
+            "data",
+            FigKind::Plot,
+            FigData { grid: vec![vec![Some(2.0), Some(3.0)]] },
+        );
+        fig.legend = true;
+        fig.colorbar = true;
+        fig.view = Some([2.0, 20.0, 0.0, 5.0]);
+        fig.inspector = InspectorProps {
+            x_axis: AxisProps {
+                scale: Some(AxisScale::Log),
+                limits: Some([1.0, 100.0]),
+                ticks: Some(vec![1.0, 10.0, 100.0]),
+            },
+            y_axis: AxisProps {
+                scale: Some(AxisScale::Linear),
+                limits: None,
+                ticks: Some(vec![]),
+            },
+            z_axis: AxisProps {
+                scale: None,
+                limits: Some([-2.0, 2.0]),
+                ticks: Some(vec![-2.0, 0.0, 2.0]),
+            },
+            legend: LegendProps {
+                location: LegendLocation::SouthOutside,
+                orientation: LegendOrientation::Horizontal,
+                labels: vec![Some("Medição".into()), None],
+            },
+            colorbar: ColorbarProps {
+                location: ColorbarLocation::West,
+                ticks: Some(vec![0.0, 0.5, 1.0]),
+            },
+        };
+
+        let saved = to_json(&fig);
+        let bytes = serde_json::to_vec(&saved).unwrap();
+        let restored = from_json(&serde_json::from_slice(&bytes).unwrap(), 2).unwrap();
+        assert_eq!(restored.inspector, fig.inspector);
+        assert_eq!(to_json(&restored), saved);
+    }
+
+    #[test]
+    fn inspector_defaults_for_legacy_figures() {
+        let legacy = json!({
+            "format": "matcraft-figure",
+            "version": 1,
+            "kind": "semilogx",
+            "data": [[2.0], [4.0]],
+            "legend": true,
+            "view": [1.0, 10.0, 0.0, 5.0]
+        });
+        let restored = from_json(&legacy, 1).unwrap();
+        assert_eq!(restored.inspector, InspectorProps::default());
+        assert!(restored.legend);
+        assert!(!restored.colorbar);
+        assert!(restored.auto_limits().1);
+        assert_eq!(restored.view, Some([1.0, 10.0, 0.0, 5.0]));
+
+        let legacy_grid = json!({
+            "format": "matcraft-figure",
+            "version": 1,
+            "kind": "imagesc",
+            "data": [[1.0, 2.0], [3.0, 4.0]]
+        });
+        let restored = from_json(&legacy_grid, 2).unwrap();
+        assert_eq!(restored.inspector, InspectorProps::default());
+        assert!(!restored.legend);
+        assert!(restored.colorbar);
+        assert!(restored.view.is_none());
+    }
 }

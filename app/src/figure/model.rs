@@ -3,6 +3,7 @@
 use super::axes::{log_limits, nice_ticks};
 use super::analysis::{fit, histogram, Fit, FitKind};
 use egui::Color32;
+use serde::{Deserialize, Serialize};
 use wire::{Kind, VarSlice, Variable};
 use std::sync::Arc;
 
@@ -566,6 +567,97 @@ pub struct RenderedImage {
     pub revision: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AxisScale {
+    Linear,
+    Log,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AxisProps {
+    /// Sem override, a escala vem do tipo de gráfico (plot, semilog, loglog etc.).
+    pub scale: Option<AxisScale>,
+    /// Limites em coordenadas dos dados. `None` mantém o ajuste automático.
+    pub limits: Option<[f64; 2]>,
+    /// `None` gera ticks automaticamente. Uma lista vazia oculta as marcas.
+    pub ticks: Option<Vec<f64>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LegendLocation {
+    #[default]
+    Northeast,
+    North,
+    Northwest,
+    East,
+    West,
+    Southeast,
+    South,
+    Southwest,
+    NortheastOutside,
+    NorthOutside,
+    NorthwestOutside,
+    EastOutside,
+    WestOutside,
+    SoutheastOutside,
+    SouthOutside,
+    SouthwestOutside,
+    Best,
+    BestOutside,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LegendOrientation {
+    #[default]
+    Vertical,
+    Horizontal,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LegendProps {
+    pub location: LegendLocation,
+    pub orientation: LegendOrientation,
+    /// Rótulos indexados como `Fig::lines`. Uma entrada ausente usa o texto automático.
+    pub labels: Vec<Option<String>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ColorbarLocation {
+    North,
+    South,
+    East,
+    West,
+    NorthOutside,
+    SouthOutside,
+    #[default]
+    EastOutside,
+    WestOutside,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ColorbarProps {
+    pub location: ColorbarLocation,
+    /// `None` gera ticks automaticamente. Uma lista vazia oculta as marcas.
+    pub ticks: Option<Vec<f64>>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct InspectorProps {
+    pub x_axis: AxisProps,
+    pub y_axis: AxisProps,
+    pub z_axis: AxisProps,
+    pub legend: LegendProps,
+    pub colorbar: ColorbarProps,
+}
+
 #[derive(Clone, Debug)]
 pub struct Fig {
     pub number: usize,
@@ -591,6 +683,7 @@ pub struct Fig {
     pub ylabel: String,
     pub legend: bool,
     pub colorbar: bool,
+    pub inspector: InspectorProps,
     pub xgrid: bool,
     pub zgrid: bool,
     pub ygrid: bool,
@@ -731,6 +824,7 @@ impl Fig {
             ylabel: String::new(),
             legend: false,
             colorbar: kind.uses_grid(),
+            inspector: InspectorProps::default(),
             xgrid: false,
             zgrid: false,
             ygrid: false,

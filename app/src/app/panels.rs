@@ -694,7 +694,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
     fn workspace_table(&mut self, ui: &mut egui::Ui) {
         use craft::behavior::item_source::keyed;
         use craft::behavior::selection::Selection;
-        use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnSpec, SelectMode, ShowCollection as _};
+        use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnLayout, ColumnSpec, SelectMode, ShowCollection as _};
         use craft::ui::contract::ShowContainer as _;
         use craft::behavior::columns::ColumnWidth;
         use craft::ui::list::ListRow;
@@ -706,21 +706,25 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             Some(_) => "O Workspace aparece quando o kernel estiver pronto.",
             None => "Sem kernel ativo.",
         };
-        if self.vars.is_empty() {
-            ui.add_space(10.0);
-            ui.label(RichText::new(format!("   {msg}")).color(crate::theme::muted()));
-            return;
-        }
-
         // Colunas e linhas: a chave é o id estável da variável (não o nome, que muda ao renomear).
         let (name, value, size, class) =
             (ColumnKey::new("name"), ColumnKey::new("value"), ColumnKey::new("size"), ColumnKey::new("class"));
-        let columns = vec![
+        let statistics = ["Min", "Max", "Range", "Mean", "Median", "Mode", "Var", "Std"];
+        let bytes = ColumnKey::new("Bytes");
+        let optional_columns = statistics.into_iter().chain(["Bytes"]);
+        let default_layout = ColumnLayout {
+            hidden: optional_columns.clone().map(ColumnKey::new).collect(),
+            ..Default::default()
+        };
+        let mut columns = vec![
             ColumnSpec::new(name, "Name", ColumnWidth::fill(1.4)),
             ColumnSpec::new(value.clone(), "Value", ColumnWidth::fill(1.2)),
             ColumnSpec::new(size.clone(), "Size", ColumnWidth::fill(0.6)),
             ColumnSpec::new(class.clone(), "Class", ColumnWidth::fill(0.8)),
         ];
+        columns.extend(optional_columns.map(|label| {
+            ColumnSpec::new(ColumnKey::new(label), label, ColumnWidth::Content).hideable()
+        }));
         let rows: Vec<(u64, wire::Variable)> = self
             .vars
             .iter()
@@ -735,6 +739,9 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         let selection: Selection<u64> = Selection::new(chosen, None, None);
 
         let output = Table::<u64>::new("Workspace", columns)
+            .column_layout(Bind::kept().reset(default_layout))
+            .plain_header_menu(true)
+            .empty(msg)
             .select(SelectMode::Multi)
             .selection(Bind::given(selection))
             .show_items(ui, &source, &mut |key, icx| {
@@ -742,13 +749,19 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
                     return ListRow::new(String::new()).cells(icx.cells());
                 };
                 let variable = &row.1;
-                ListRow::new(variable.name.clone())
+                let row = ListRow::new(variable.name.clone())
                     .row_menu()
                     .cells(icx.cells())
                     .cell(value.clone(), variable.summary.clone())
                     .cell(size.clone(), shape_text(variable))
                     .cell(class.clone(), variable.type_name.clone())
+                    .cell(bytes.clone(), variable.size_bytes.to_string());
+                statistics.into_iter().fold(row, |row, label| row.cell(ColumnKey::new(label), "—"))
             });
+
+        if rows.is_empty() {
+            return;
+        }
 
         let menu_target = output.menu.as_ref().map(|request| request.key);
         if let Some(id) = menu_target {
