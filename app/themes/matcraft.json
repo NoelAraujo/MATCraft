@@ -41,7 +41,7 @@
     "line.border": "#bfbfbf",
     "line.control_edge": "#bfbfbf",
     "line.divider": "#bfbfbf",
-    "state.hover": "#f5f5f5",
+    "state.hover": "#e6e6e6",
     "state.selected": "#b4deff",
     "state.selected_hover": "#b4deff",
     "state.text_selection": "#b4deff",
@@ -54,11 +54,19 @@
     "surface.raised": "#f5f5f5",
     "surface.shadow": "#00000000",
     "surface.sunken": "#ffffff",
-    "text.disabled": "#a7a7a7",
+    "text.disabled": "#757575",
     "text.muted": "#616161",
     "text.normal": "#212121",
     "text.on_accent": "#ffffff",
-    "text.on_selected": "#212121"
+    "text.on_selected": "#212121",
+    "data.series.0": "#1171be",
+    "data.series.1": "#dd5400",
+    "data.series.2": "#edb120",
+    "data.series.3": "#8516d1",
+    "data.series.4": "#3baa32",
+    "data.series.5": "#2fbeef",
+    "data.series.6": "#d1048b",
+    "data.series.7": "#ffd60a"
   },
   "apps": {
     "matcraft": {

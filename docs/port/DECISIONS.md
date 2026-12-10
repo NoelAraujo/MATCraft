@@ -485,21 +485,42 @@ Medido nas capturas, antes e depois:
 trocado. A correção é de tema, não de código — e é o tipo de diferença que a comparação de capturas
 pega em segundos e o olho leva a atribuir ao framework.
 
-## D36 — A ordem de cores dos gráficos: a clássica, não a do R2026b
+## D36 — A referência de cor é o MATLAB **atual** (R2026b)
 
-**Decisão.** As cores de série ficam as **clássicas** (`#0072bd`, `#d95319`, `#edb120`, `#7e2f8e`,
-`#77ac30`, `#4dbeee`, `#a2142f`), que é o que o app tinha e o que as capturas `old-*` mostram.
+**Decisão.** O tema do app copia o **MATLAB R2026b instalado nesta máquina**, não a ordem clássica
+(R2014b). A fonte é o tema real do desktop:
+`/usr/local/MATLAB/R2026b/toolbox/matlab/ui_themes/resources/themes.json` (376 variáveis por
+variante, `light` e `dark`).
 
-**O que o MATLAB instalado diz.** O Codex leu o tema real do MATLAB desta máquina
-(`/usr/local/MATLAB/R2026b/toolbox/matlab/ui_themes/resources/themes.json`) e o R2026b traz uma
-**ordem nova**: `#1171BE`, `#DD5400`, `#EDB120`, `#8516D1`, `#3BAA32`, `#2FBEEF`, `#D1048B`,
-`#FFD60A` (tema claro) — e outra no escuro.
+### O que foi copiado
 
-**Por que ficamos com a clássica.** O port é a continuação do app que o utilizador tem: os gráficos
-que ele já fez usam a ordem clássica, e mudá-la mudaria a cor das séries de scripts existentes (um
-`plot` de 3 linhas sairia com cores diferentes). Adotar a ordem de 2026 é uma decisão de produto, não
-um detalhe do port — e fica registada como mudança possível em `matlab-colors.md`.
+| Peça | Valor do R2026b | Onde |
+|---|---|---|
+| fundo do corpo do painel (`surface.panel`) | `#ffffff` (`backgroundColor-tertiary`) | tema |
+| fundo do desktop (`surface.background`) | `#e6e6e6` (`backgroundColor-secondary`) | tema |
+| barras (`surface.chrome`) | `#f5f5f5` (`backgroundColor-primary`) | tema |
+| cabeçalho (`accent.strong`) | `#004073` (`backgroundColor-header`) | tema |
+| azul de destaque (`accent.solid`) | `#1171be` (`color-hyperlink`, `iconuiFill-quaternary`) | tema |
+| bordas (`line.*`) | `#bfbfbf` (`borderColor-secondary`) | tema |
+| seleção (`state.selected`) | `#b4deff` (`backgroundColor-selectedFocus`) | tema |
+| hover (`state.hover`) | `#e6e6e6` (`backgroundColor-secondary-hover`) | tema |
+| texto desabilitado (`text.disabled`) | `#757575` (`color-ghostedText`) | tema |
+| séries 0–7 | `#1171be #dd5400 #edb120 #8516d1 #3baa32 #2fbeef #d1048b #ffd60a` | tema (`data.series.*`) |
+| palavra-chave do editor | `#0e00ff` (`color-matlabKeyword`) | `editor.rs` |
+| comentário do editor | `#008013` (`color-matlabComment`) | `editor.rs` |
+| ANSI do terminal (16) | `--mw-ansiColor-*` | `terminal/view.rs` |
+| texto e seleção do terminal | `#212121`, `#b4deff` | `terminal/view.rs` |
 
-**Onde está a referência.** `docs/port/reports/matlab-colors.md` (do Codex) tem a tabela das duas
-ordens, o azul de destaque e o que não foi encontrado (o fundo do editor não está no `themes.json`;
-o R2026b guarda-o noutro sítio).
+### Limite do framework, registado
+
+O R2026b define **9** cores na ordem (`colorOrder-9-primary` = `#6582fd`), e o formato do tema do
+Craft só conhece `data.series.0..7`: `data.series.8` é recusado
+(`FormatError { path: ["light","data.series.8"], kind: UnknownToken }`, apanhado pelo teste do tema).
+Ficam as 8 primeiras — a 9ª fica como pergunta no PLAN §6 (o `data.*` do tema precisa de mais
+séries).
+
+### O que muda para o utilizador
+
+Um `plot` com 3 linhas passa a usar `#1171be`, `#dd5400`, `#edb120` — as cores do MATLAB atual, não
+as clássicas. Foi uma decisão tua ("faça cópia do matlab atual"); a anterior (manter a clássica) está
+substituída.

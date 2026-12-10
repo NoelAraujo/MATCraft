@@ -9,9 +9,9 @@ use egui::{Color32, FontId};
 
 pub const BASE_FONT_SIZE: f32 = 13.0;
 
-pub const KW: Color32 = Color32::from_rgb(0x00, 0x00, 0xff);
+pub const KW: Color32 = Color32::from_rgb(0x0e, 0x00, 0xff);
 pub const STR: Color32 = Color32::from_rgb(0xa7, 0x09, 0xf5);
-pub const COMMENT: Color32 = Color32::from_rgb(0x02, 0x80, 0x09);
+pub const COMMENT: Color32 = Color32::from_rgb(0x00, 0x80, 0x13);
 pub const NUM: Color32 = Color32::from_rgb(0x21, 0x21, 0x21);
 
 pub fn highlight(text: &str, lang: Lang, size: f32) -> LayoutJob {
