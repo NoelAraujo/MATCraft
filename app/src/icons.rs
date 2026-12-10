@@ -333,7 +333,7 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
     let rr = |x0: f32, y0: f32, x1: f32, y1: f32| Rect::from_min_max(at(x0, y0), at(x1, y1));
     let w = (1.3 * u).max(1.0);
     let tone = |color: Color32| {
-        if c == crate::widgets::DISABLED {
+        if c == crate::theme::disabled() {
             let gray = (u16::from(color.r()) + u16::from(color.g()) + u16::from(color.b())) / 3;
             lerp(Color32::from_gray(gray as u8), Color32::WHITE, 0.37)
         } else {
@@ -464,13 +464,13 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             }
             if icon == Icon::SidebarHistory {
                 let center = at(11.0, 11.0);
-                p.circle_filled(center, 4.1 * u, crate::widgets::BG);
+                p.circle_filled(center, 4.1 * u, crate::theme::bg());
                 p.circle_stroke(center, 4.1 * u, ink);
                 line(p, &[at(11.0, 8.3), center, at(12.9, 12.2)], ink);
             }
             if icon == Icon::SidebarFindFiles {
                 let center = at(11.9, 10.1);
-                p.circle_filled(center, 3.6 * u, crate::widgets::BG);
+                p.circle_filled(center, 3.6 * u, crate::theme::bg());
                 p.circle_stroke(center, 3.6 * u, ink);
                 line(p, &[at(9.4, 12.7), at(6.1, 15.5)], s(1.1, c));
             }
@@ -480,7 +480,7 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
         }
         Icon::SidebarAddOns => {
             let ink = s(0.8, c);
-            let fill = crate::widgets::BG;
+            let fill = crate::theme::bg();
             for (x, y) in [(0.5, 8.2), (8.2, 8.2), (4.35, 3.3)] {
                 let top = [at(x, y), at(x + 3.65, y - 2.0), at(x + 7.3, y), at(x + 3.65, y + 2.0)];
                 let lower = [at(x, y), at(x + 3.65, y + 2.0), at(x + 7.3, y),
@@ -669,7 +669,7 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             }
         }
         Icon::GoTo | Icon::StepOver => {
-            let (fill, edge) = if c == crate::widgets::DISABLED {
+            let (fill, edge) = if c == crate::theme::disabled() {
                 (Color32::from_rgb(0xde, 0xec, 0xf8), Color32::from_rgb(0xa6, 0xbd, 0xd9))
             } else { (PALE_BLUE, ICON_BLUE_OUTLINE) };
             let tail = if icon == Icon::GoTo { 1.2 } else { 4.8 };
@@ -707,7 +707,7 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
                 }
                 Icon::Debugger => {
                     let edge = Color32::from_rgb(0x90, 0x26, 0x22);
-                    let fill = if c == crate::widgets::DISABLED { shine(PALE_RED, 0.40) } else { PALE_RED };
+                    let fill = if c == crate::theme::disabled() { shine(PALE_RED, 0.40) } else { PALE_RED };
                     p.circle(at(4.7, 10.0), 3.5 * u, fill, s(0.8 * u, edge));
                 }
                 _ => paint(p, rr(-0.7, -0.8, 10.4, 10.3), Icon::Play, c),
@@ -764,7 +764,7 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             block(p, rr(13.0, 3.0, 14.8, 13.0), 0.5 * u, c);
         }
         Icon::Stop => {
-            let (fill, edge) = if c == crate::widgets::DISABLED {
+            let (fill, edge) = if c == crate::theme::disabled() {
                 (Color32::from_rgb(0xf8, 0xd6, 0xd5), Color32::from_rgb(0xd1, 0xac, 0xaa))
             } else { (PALE_RED, ICON_RED_OUTLINE) };
             p.rect(rr(2.5, 2.5, 13.5, 13.5), 1.1 * u, fill, s(0.75 * u, edge), egui::StrokeKind::Inside);

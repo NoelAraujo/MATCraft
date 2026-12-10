@@ -821,7 +821,7 @@ impl MATCraft {
             view::report_band(ui, "Benchmark Selection", report, &report.script_name);
             ui.add_space(8.0);
             ui.label(RichText::new(format!("BenchmarkTools · {} amostras · {} alocações · {} bytes por execução",
-                benchmark.samples, benchmark.allocations, benchmark.bytes)).color(MUTED));
+                benchmark.samples, benchmark.allocations, benchmark.bytes)).color(crate::theme::muted()));
             view::benchmark_chart(ui, benchmark);
             ui.separator();
             if ui.add_enabled(can_run, egui::Button::new("Executar script uma vez e medir por linha"))

@@ -192,7 +192,7 @@ impl Sessions {
                 }
             }
             RemoteStatus::Closed(reason) => {
-                ui.label(RichText::new(format!("O REPL encerrou ({reason}).")).color(MUTED));
+                ui.label(RichText::new(format!("O REPL encerrou ({reason}).")).color(crate::theme::muted()));
                 if ui.button("Reabrir REPL").clicked() {
                     self.close_web_repl(platform);
                 }
@@ -201,7 +201,7 @@ impl Sessions {
                 if status == RemoteStatus::Opening && console.grid.columns == 0 {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label(RichText::new("Abrindo o console do kernel…").color(MUTED));
+                        ui.label(RichText::new("Abrindo o console do kernel…").color(crate::theme::muted()));
                     });
                 }
                 if let Some(console) = &mut self.web_repl {
@@ -277,10 +277,10 @@ impl Sessions {
                 s.show(ui, 13.0, focus, &mut |id, request| platform.console_send(id, request));
             }
             Some(s) => {
-                ui.label(RichText::new(format!("{}: {}", s.title, closed_reason(&s.status))).color(MUTED));
+                ui.label(RichText::new(format!("{}: {}", s.title, closed_reason(&s.status))).color(crate::theme::muted()));
             }
             None => {
-                ui.label(RichText::new("Nenhum terminal aberto.").color(MUTED));
+                ui.label(RichText::new("Nenhum terminal aberto.").color(crate::theme::muted()));
             }
         }
     }
@@ -433,7 +433,7 @@ impl MATCraft {
             ui.vertical(|ui| {
                 for (error, text) in notices.iter().rev() {
                     let line = text.lines().next().unwrap_or_default();
-                    ui.add(egui::Label::new(RichText::new(line).small().color(if *error { RED } else { MUTED })).truncate()).on_hover_text(text);
+                    ui.add(egui::Label::new(RichText::new(line).small().color(if *error { RED } else { crate::theme::muted() })).truncate()).on_hover_text(text);
                 }
             });
         });
@@ -679,7 +679,7 @@ impl MATCraft {
                     s.term.show(ui, 13.0, take);
                 }
                 None => {
-                    ui.label(RichText::new("Nenhum terminal aberto.").color(MUTED));
+                    ui.label(RichText::new("Nenhum terminal aberto.").color(crate::theme::muted()));
                 }
             }
         }

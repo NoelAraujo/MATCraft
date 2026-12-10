@@ -46,10 +46,10 @@ impl FindOption {
         }
         let painter = ui.painter();
         if enabled && (*selected || response.hovered()) {
-            let fill = if *selected { SELECT } else { HOVER };
-            painter.rect(rect, 3.0, fill, Stroke::new(1.0_f32, BORDER), egui::StrokeKind::Inside);
+            let fill = if *selected { crate::theme::select() } else { crate::theme::hover() };
+            painter.rect(rect, 3.0, fill, Stroke::new(1.0_f32, crate::theme::border()), egui::StrokeKind::Inside);
         }
-        let color = if enabled { MUTED } else { DISABLED };
+        let color = if enabled { crate::theme::muted() } else { crate::theme::disabled() };
         let stroke = Stroke::new(1.0_f32, color);
         let center = rect.center();
         let point = |x, y| center + vec2(x, y);
@@ -236,7 +236,7 @@ impl EditorFind {
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style())
                     .fill(Color32::from_gray(249))
-                    .stroke(Stroke::new(1.0_f32, BORDER))
+                    .stroke(Stroke::new(1.0_f32, crate::theme::border()))
                     .inner_margin(8)
                     .show(ui, |ui| {
                         ui.set_width((width - 18.0).max(0.0));
@@ -254,7 +254,7 @@ impl EditorFind {
                                 [vec2(-2.0, -4.0), vec2(-2.0, 4.0), vec2(3.0, 0.0)]
                             };
                             ui.painter().add(egui::Shape::convex_polygon(
-                                triangle.map(|offset| center + offset).to_vec(), MUTED, Stroke::NONE,
+                                triangle.map(|offset| center + offset).to_vec(), crate::theme::muted(), Stroke::NONE,
                             ));
                             ui.add_sized([55.0, 22.0], egui::Label::new("Find"));
                             let input = ui.add(egui::TextEdit::singleline(&mut self.query)
@@ -304,7 +304,7 @@ impl EditorFind {
                             });
                         }
                         if !self.feedback.is_empty() {
-                            ui.label(RichText::new(&self.feedback).size(11.0).color(MUTED));
+                            ui.label(RichText::new(&self.feedback).size(11.0).color(crate::theme::muted()));
                         }
                     });
             });

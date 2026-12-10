@@ -80,7 +80,6 @@ impl Runtime {
     pub(crate) fn before_input(&self, ctx: &egui::Context) {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            use craft::ui::runtime::env::RootEnv;
             use craft::ui::runtime::frame::FrameInput;
             use craft::ui::shell::embed;
 
@@ -131,12 +130,12 @@ mod tests {
         assert_eq!(
             resolved.tokens.color.surface.panel,
             craft::theme::Rgba([0xe6, 0xe6, 0xe6, 0xff]),
-            "surface.panel é o BG do MATLAB"
+            "surface.panel é o crate::theme::bg() do MATLAB"
         );
         assert_eq!(
             resolved.tokens.color.text.normal,
             craft::theme::Rgba([0x21, 0x21, 0x21, 0xff]),
-            "text.normal é o TEXT do MATLAB"
+            "text.normal é o crate::theme::text() do MATLAB"
         );
         assert!(
             resolved.warnings.is_empty(),

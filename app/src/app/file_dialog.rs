@@ -205,7 +205,7 @@ impl MATCraft {
                     }
                 }
                 if dialog.state.entries.is_empty() && !dialog.state.loading {
-                    ui.label(RichText::new("Pasta vazia").color(MUTED));
+                    ui.label(RichText::new("Pasta vazia").color(crate::theme::muted()));
                 }
             });
             if dialog.state.loading {

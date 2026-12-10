@@ -163,6 +163,22 @@ nosso, e o teste garante que o caminho de fallback nunca é o que roda de verdad
 
 ---
 
+## D23 — A varredura de cor é por arquivo, com o dono da área
+
+**Decisão.** O sweep de `const` de cor para `theme::*()` é feito arquivo por arquivo, por quem é
+dono do arquivo, com `cargo check` entre um e outro. Só `widgets.rs` (fundação) foi convertido
+pelo lead de uma vez.
+
+**Motivo.** Um sweep global de 346 sítios atravessa definições homônimas que não são a paleta da
+UI: `chart.rs` tem um `const BG: Rgb = [255,255,255]` do seu rasterizador, `editor.rs` tem um
+`pub const TEXT` da sintaxe, e uma lista de `use` de várias linhas em `app.rs` foi atingida na
+continuação. Nenhuma dessas é cor de interface, e todas quebraram o build.
+
+**Consequência.** O diff de cada área mostra só as cores dela, e o `cargo check` localiza o erro
+no arquivo que o autor está tocando. O `widgets.rs` já não tem literal de cor.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -429,6 +445,22 @@ embutido passe no `parse`.
 nosso, e o teste garante que o caminho de fallback nunca é o que roda de verdade.
 
 **Consequência.** O erro aparece no CI (teste vermelho) em vez de na tela do usuário.
+
+---
+
+## D23 — A varredura de cor é por arquivo, com o dono da área
+
+**Decisão.** O sweep de `const` de cor para `theme::*()` é feito arquivo por arquivo, por quem é
+dono do arquivo, com `cargo check` entre um e outro. Só `widgets.rs` (fundação) foi convertido
+pelo lead de uma vez.
+
+**Motivo.** Um sweep global de 346 sítios atravessa definições homônimas que não são a paleta da
+UI: `chart.rs` tem um `const BG: Rgb = [255,255,255]` do seu rasterizador, `editor.rs` tem um
+`pub const TEXT` da sintaxe, e uma lista de `use` de várias linhas em `app.rs` foi atingida na
+continuação. Nenhuma dessas é cor de interface, e todas quebraram o build.
+
+**Consequência.** O diff de cada área mostra só as cores dela, e o `cargo check` localiza o erro
+no arquivo que o autor está tocando. O `widgets.rs` já não tem literal de cor.
 
 ---
 

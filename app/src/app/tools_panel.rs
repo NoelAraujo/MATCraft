@@ -318,7 +318,7 @@ impl MATCraft {
         let dragging = self.tool_panels.sidebar.dragging;
 
         egui::Panel::left("sidebar_icons").exact_size(34.0)
-            .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(2, 4)))
+            .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin::symmetric(2, 4)))
             .show(root, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 let mut rows = Vec::new();
@@ -336,11 +336,11 @@ impl MATCraft {
                             ui.painter().rect_filled(group_rect, 2.0, Color32::WHITE);
                         }
                         ui.painter().rect_stroke(group_rect, 2.0,
-                            Stroke::new(1.0_f32, if selected { MUTED } else { BORDER }), egui::StrokeKind::Inside);
+                            Stroke::new(1.0_f32, if selected { crate::theme::muted() } else { crate::theme::border() }), egui::StrokeKind::Inside);
                         if selected && group.len() > 1 {
                             let stripe = egui::Rect::from_min_max(group_rect.min + vec2(1.0, 2.0),
                                 pos2(group_rect.left() + 3.0, group_rect.bottom() - 2.0));
-                            ui.painter().rect_filled(stripe, 0.0, MUTED);
+                            ui.painter().rect_filled(stripe, 0.0, crate::theme::muted());
                         }
                     }
                     for (row_index, &item) in group.iter().enumerate() {
@@ -349,9 +349,9 @@ impl MATCraft {
                         let (label, icon) = item.appearance();
                         let response = ui.interact(row, ui.id().with(item), Sense::click_and_drag());
                         if response.hovered() && dragging.is_none() {
-                            ui.painter().rect_filled(row.shrink(3.0), 2.0, HOVER);
+                            ui.painter().rect_filled(row.shrink(3.0), 2.0, crate::theme::hover());
                         }
-                        let color = if is_visible(item) { TEXT } else { MUTED };
+                        let color = if is_visible(item) { crate::theme::text() } else { crate::theme::muted() };
                         icons::paint(ui.painter(), egui::Rect::from_center_size(row.center() + vec2(1.0, 0.0),
                             vec2(20.0, 20.0)), icon, color);
                         if response.drag_started_by(egui::PointerButton::Primary) {
@@ -528,14 +528,14 @@ impl MATCraft {
                     [vec2(-3.0, -2.0), vec2(3.0, -2.0), vec2(0.0, 3.0)]
                 };
                 ui.painter().add(egui::Shape::convex_polygon(
-                    points.into_iter().map(|point| center + point).collect(), MUTED, Stroke::NONE,
+                    points.into_iter().map(|point| center + point).collect(), crate::theme::muted(), Stroke::NONE,
                 ));
                 let query = find_files_field(ui, &mut tools.query, "Find", field_width, 19);
                 let ready = !tools.query.trim().is_empty() && tools.search.is_none()
                     && !(tools.exclude_filenames && tools.names_only);
                 let glass = egui::Rect::from_center_size(pos2(query.rect.right() - 9.0, query.rect.center().y), vec2(15.0, 15.0));
                 let search_icon = ui.interact(glass, query.id.with("search_icon"), if ready { Sense::click() } else { Sense::hover() });
-                icons::paint(ui.painter(), glass, Icon::Search, MUTED);
+                icons::paint(ui.painter(), glass, Icon::Search, crate::theme::muted());
                 let search_button = find_files_button(ui, "Search", ready);
                 start_search = search_icon.on_hover_text("Search").clicked()
                     || search_button.clicked()
@@ -550,7 +550,7 @@ impl MATCraft {
                 ui.painter().add(egui::Shape::closed_line(
                     [vec2(-6.0, -5.0), vec2(6.0, -5.0), vec2(2.0, 0.0), vec2(2.0, 5.0), vec2(-2.0, 3.0), vec2(-2.0, 0.0)]
                         .into_iter().map(|point| center + point).collect(),
-                    Stroke::new(1.0_f32, TEXT),
+                    Stroke::new(1.0_f32, crate::theme::text()),
                 ));
                 let filter = filter.on_hover_text("Filtros de busca");
                 let popup = egui::Popup::menu(&filter)
@@ -666,10 +666,10 @@ impl MATCraft {
                 });
                 ui.ctx().request_repaint();
             } else if tools.searched {
-                ui.label(RichText::new(format!("{} resultado(s)", tools.results.len())).small().color(MUTED));
+                ui.label(RichText::new(format!("{} resultado(s)", tools.results.len())).small().color(crate::theme::muted()));
             } else {
                 ui.with_layout(Layout::top_down(Align::Center), |ui| {
-                    ui.label(RichText::new("Busque nos nomes e no conteúdo dos arquivos da pasta atual.").small().color(MUTED));
+                    ui.label(RichText::new("Busque nos nomes e no conteúdo dos arquivos da pasta atual.").small().color(crate::theme::muted()));
                 });
             }
             if !tools.results.is_empty() {
@@ -915,7 +915,7 @@ impl MATCraft {
             ui.horizontal(|ui| {
                 let width = (ui.available_width() - 90.0).max(80.0);
                 ui.add(egui::TextEdit::singleline(&mut tools.package_filter)
-                    .desired_width(width).background_color(PANEL_HEAD).hint_text("Search add-ons"));
+                    .desired_width(width).background_color(crate::theme::panel_head()).hint_text("Search add-ons"));
                 refresh = ui.add_enabled(ready && supported, egui::Button::new("Refresh")).clicked();
             });
             ui.horizontal(|ui| {
@@ -1074,7 +1074,7 @@ fn tool_panel(
         let panel = if current.right { egui::Panel::right(egui::Id::new((id, true, current.wide))) } else { egui::Panel::left(egui::Id::new((id, false, current.wide))) };
         panel.resizable(true).default_size(if current.wide { 560.0 } else { 300.0 })
             .size_range(240.0..=640.0)
-            .frame(egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(6))
+            .frame(egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(6))
             .show(ui, |ui| contents(ui, open));
     }
 }
@@ -1098,7 +1098,7 @@ fn find_files_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Res
     let button = if enabled {
         button.fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, FIND_FILES_OUTLINE))
     } else {
-        button.stroke(Stroke::new(1.0_f32, BORDER))
+        button.stroke(Stroke::new(1.0_f32, crate::theme::border()))
     };
     ui.add_enabled(enabled, button)
 }

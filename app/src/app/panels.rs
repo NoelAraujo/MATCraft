@@ -9,11 +9,11 @@ impl MATCraft {
         let mut acts = vec![];
         egui::Panel::top("address")
             .exact_size(28.0)
-            .frame(egui::Frame::new().fill(PANEL_HEAD).inner_margin(egui::Margin::symmetric(6, 3)).stroke(Stroke::new(1.0_f32, BORDER)))
+            .frame(egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(egui::Margin::symmetric(6, 3)).stroke(Stroke::new(1.0_f32, crate::theme::border())))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
-                    let c = CONTEXT_BLUE;
+                    let c = crate::theme::context_blue();
                     let folder_button = |ui: &mut egui::Ui, icon, color, enabled| {
                         sized_icon_button(ui, icon, color, vec2(21.0, 20.0), 16.0, enabled)
                     };
@@ -66,7 +66,7 @@ impl MATCraft {
                     ui.add_space(4.0);
                     let path_width = ui.available_width();
                     let path_frame = egui::Frame::new().fill(Color32::WHITE)
-                        .stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::symmetric(6, 1));
+                        .stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(egui::Margin::symmetric(6, 1));
                     path_frame.show(ui, |ui| {
                         ui.set_width((path_width - path_frame.total_margin().sum().x).max(0.0));
                         egui::ScrollArea::horizontal()
@@ -83,9 +83,9 @@ impl MATCraft {
                                         acc.push(comp.as_os_str());
                                         let label = if i == 0 { "/".to_string() } else { comp.as_os_str().to_string_lossy().to_string() };
                                         if i > 1 {
-                                            ui.label(RichText::new("›").color(MUTED));
+                                            ui.label(RichText::new("›").color(crate::theme::muted()));
                                         }
-                                        let r = ui.add(egui::Label::new(RichText::new(label).color(TEXT)).sense(Sense::click()));
+                                        let r = ui.add(egui::Label::new(RichText::new(label).color(crate::theme::text())).sense(Sense::click()));
                                         if r.hovered() {
                                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                                         }
@@ -126,21 +126,21 @@ impl MATCraft {
         let mut open_kernel = None;
         egui::Panel::bottom("status")
             .exact_size(28.0)
-            .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(8, 3)).stroke(Stroke::new(1.0_f32, BORDER)))
+            .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin::symmetric(8, 3)).stroke(Stroke::new(1.0_f32, crate::theme::border())))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     let r = egui::Frame::new()
-                        .fill(PANEL_HEAD)
-                        .stroke(Stroke::new(1.0_f32, BORDER))
+                        .fill(crate::theme::panel_head())
+                        .stroke(Stroke::new(1.0_f32, crate::theme::border()))
                         .corner_radius(4)
                         .inner_margin(egui::Margin::symmetric(8, 1))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 let (r, _) = ui.allocate_exact_size(vec2(9.0, 9.0), Sense::hover());
                                 ui.painter().circle_filled(r.center(), 4.0, dot);
-                                ui.label(RichText::new(&label).color(TEXT));
+                                ui.label(RichText::new(&label).color(crate::theme::text()));
                                 let (cr, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
-                                widgets::caret(ui.painter(), cr.center(), MUTED);
+                                widgets::caret(ui.painter(), cr.center(), crate::theme::muted());
                             });
                         })
                         .response
@@ -150,7 +150,7 @@ impl MATCraft {
                         open_kernel = Some(r.clone());
                     }
                     ui.add_space(6.0);
-                    ui.label(RichText::new(status).color(TEXT));
+                    ui.label(RichText::new(status).color(crate::theme::text()));
                     if !self.connection.is_connected() {
                         ui.add_space(10.0);
                         ui.label(RichText::new(self.connection.label()).color(RED));
@@ -165,12 +165,12 @@ impl MATCraft {
                             let s = &self.scripts[i];
                             let line = editor::line_of(&s.text, s.sel.1);
                             let col = s.sel.1.saturating_sub(editor::line_start_char(&s.text, line)) + 1;
-                            ui.label(RichText::new(format!("Ln {}  Col {}", line + 1, col)).color(TEXT));
-                            ui.label(RichText::new(s.lang.file_label()).color(TEXT));
+                            ui.label(RichText::new(format!("Ln {}  Col {}", line + 1, col)).color(crate::theme::text()));
+                            ui.label(RichText::new(s.lang.file_label()).color(crate::theme::text()));
                         }
-                        ui.label(RichText::new("LF").color(TEXT));
-                        ui.label(RichText::new("UTF-8").color(TEXT));
-                        ui.label(RichText::new(format!("Editor: {:.0}%", self.font_size / editor::BASE_FONT_SIZE * 100.0)).color(TEXT));
+                        ui.label(RichText::new("LF").color(crate::theme::text()));
+                        ui.label(RichText::new("UTF-8").color(crate::theme::text()));
+                        ui.label(RichText::new(format!("Editor: {:.0}%", self.font_size / editor::BASE_FONT_SIZE * 100.0)).color(crate::theme::text()));
                     });
                 });
             });
@@ -186,7 +186,7 @@ impl MATCraft {
         if self.workspace_collapsed && panels.contains(&workspace) {
             panels.retain(|panel| *panel != workspace);
             egui::Panel::bottom(egui::Id::new(("collapsed_workspace", zone)))
-                .exact_size(22.0).frame(egui::Frame::new().fill(BG))
+                .exact_size(22.0).frame(egui::Frame::new().fill(crate::theme::bg()))
                 .show_inside(ui, |ui| self.workspace_panel(ui));
         }
         let h = ui.available_height();
@@ -228,7 +228,7 @@ impl MATCraft {
                 }
                 let response = egui::Panel::top(id)
                     .exact_size(height.clamp(min_height, max_height))
-                    .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
+                    .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
                     .show_inside(ui, |ui| {
                         widgets::panel_frame().show(ui, |ui| {
                             ui.set_min_size(ui.available_size());
@@ -288,7 +288,7 @@ impl MATCraft {
         let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(16.0, 16.0));
         let cr = ui.interact(close, ui.id().with(("dock_close", panel)), Sense::click());
         if !self.panel_headers_on_hover || ui.rect_contains_pointer(rect) || resp.context_menu_opened() {
-            ui.painter().text(close.center(), Align2::CENTER_CENTER, "×", FontId::proportional(15.0), if accent { Color32::WHITE } else if cr.hovered() { RED } else { MUTED });
+            ui.painter().text(close.center(), Align2::CENTER_CENTER, "×", FontId::proportional(15.0), if accent { Color32::WHITE } else if cr.hovered() { RED } else { crate::theme::muted() });
         }
         if cr.on_hover_text("Ocultar painel (View ▸ Panels traz de volta)").clicked() {
             self.dock.hide(panel);
@@ -361,7 +361,7 @@ impl MATCraft {
         if let Some(pos) = pos {
             let hit = self.drops.iter().find(|(_, r)| r.contains(pos)).map(|(z, r)| (*z, *r));
             if let Some((zone, rect)) = hit {
-                painter.rect_filled(rect, 2.0, SELECT.gamma_multiply(0.45));
+                painter.rect_filled(rect, 2.0, crate::theme::select().gamma_multiply(0.45));
                 painter.rect_stroke(rect, 2.0, Stroke::new(2.0_f32, BLUE), egui::StrokeKind::Inside);
                 let tag = format!("{} → {}", panel.label(), zone.label());
                 let font = FontId::proportional(13.0);
@@ -413,7 +413,7 @@ impl MATCraft {
         let off_path = self.file_view.mark_off_path && self.file_view.search_paths.as_ref().is_some_and(|paths| {
             !paths.iter().any(|path| std::path::Path::new(path) == self.cwd)
         });
-        ui.painter().rect_filled(r, 0.0, BG);
+        ui.painter().rect_filled(r, 0.0, crate::theme::bg());
         // Cabeçalho como no MATLAB: um clique ordena pela coluna, outro inverte a ordem.
         let split = if self.file_view.hide_size { r.right() } else { (r.right() - 64.0).max(r.left()) };
         for (by_size, label, column) in [(false, "Name", r.with_max_x(split)), (true, "Size", r.with_min_x(split))] {
@@ -423,32 +423,32 @@ impl MATCraft {
             let response = ui.interact(column, ui.id().with(("files_column", label)), Sense::click());
             response.context_menu(|ui| self.folder_context_menu(ui));
             if response.hovered() {
-                ui.painter().rect_filled(column, 0.0, HOVER);
+                ui.painter().rect_filled(column, 0.0, crate::theme::hover());
             }
             if response.clicked() {
                 self.file_view.sort_by(by_size);
             }
             let (x, align) = if by_size { (r.right() - 10.0, Align2::RIGHT_CENTER) } else { (r.left() + 26.0, Align2::LEFT_CENTER) };
-            let text = ui.painter().text(pos2(x, r.center().y), align, label, FontId::proportional(11.5), MUTED);
+            let text = ui.painter().text(pos2(x, r.center().y), align, label, FontId::proportional(11.5), crate::theme::muted());
             if self.file_view.sort_by_size == by_size {
                 // seta da ordem: no fim da coluna Name, e à esquerda do texto Size
                 let center = pos2(if by_size { text.left() - 7.0 } else { column.right() - 12.0 }, r.center().y);
                 let up = if self.file_view.descending { -1.0 } else { 1.0 };
-                let stroke = Stroke::new(1.2_f32, TEXT);
+                let stroke = Stroke::new(1.2_f32, crate::theme::text());
                 let tip = center - vec2(0.0, 4.5 * up);
                 ui.painter().line_segment([center + vec2(0.0, 4.5 * up), tip], stroke);
                 ui.painter().line_segment([tip, tip + vec2(-3.0, 3.5 * up)], stroke);
                 ui.painter().line_segment([tip, tip + vec2(3.0, 3.5 * up)], stroke);
             }
         }
-        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0_f32, BORDER));
+        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
         let mut acts = vec![];
 
         egui::ScrollArea::vertical().id_salt("files").auto_shrink([false, false]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             if self.files.is_empty() {
                 ui.add_space(8.0);
-                ui.label(RichText::new("   (pasta vazia)").color(MUTED));
+                ui.label(RichText::new("   (pasta vazia)").color(crate::theme::muted()));
             }
             self.file_tree_rows(ui, self.files.clone(), 0, off_path, &mut acts);
             let top = ui.next_widget_position().y;
@@ -494,9 +494,9 @@ impl MATCraft {
             let click_rect = if f.expandable { r.with_min_x(arrow.right().min(r.right())) } else { r };
             let resp = ui.interact(click_rect, ui.id().with((&path, "row")), Sense::click());
             if self.file_selection.contains(&path) || (self.file_selection.is_empty() && self.file_sel.as_deref() == Some(path.as_path())) {
-                ui.painter().rect_filled(r, 0.0, SELECT);
+                ui.painter().rect_filled(r, 0.0, crate::theme::select());
             } else if resp.hovered() {
-                ui.painter().rect_filled(r, 0.0, HOVER);
+                ui.painter().rect_filled(r, 0.0, crate::theme::hover());
             }
             if f.expandable {
                 let center = arrow.center();
@@ -507,7 +507,7 @@ impl MATCraft {
                 };
                 ui.painter().add(egui::Shape::convex_polygon(
                     offsets.into_iter().map(|offset| center + offset).collect(),
-                    TEXT,
+                    crate::theme::text(),
                     Stroke::NONE,
                 ));
             }
@@ -526,10 +526,10 @@ impl MATCraft {
             }
             ui.painter().with_clip_rect(r.with_max_x(name_end)).text(
                 pos2(name_start, r.center().y), Align2::LEFT_CENTER, &f.name,
-                FontId::proportional(12.5), if off_path && !f.is_dir { MUTED } else { TEXT },
+                FontId::proportional(12.5), if off_path && !f.is_dir { crate::theme::muted() } else { crate::theme::text() },
             );
             if !f.is_dir && !self.file_view.hide_size {
-                ui.painter().text(pos2(r.right() - 10.0, r.center().y), Align2::RIGHT_CENTER, human_size(f.size), FontId::proportional(11.5), MUTED);
+                ui.painter().text(pos2(r.right() - 10.0, r.center().y), Align2::RIGHT_CENTER, human_size(f.size), FontId::proportional(11.5), crate::theme::muted());
             }
             if resp.clicked() {
                 if ui.input(|input| input.modifiers.command) {
@@ -642,7 +642,7 @@ impl MATCraft {
                         self.file_tree_rows(ui, children, depth + 1, child_off_path, acts);
                     },
                     Err(error) => {
-                        ui.label(RichText::new(format!("Não foi possível abrir a pasta: {error}")).color(MUTED));
+                        ui.label(RichText::new(format!("Não foi possível abrir a pasta: {error}")).color(crate::theme::muted()));
                     }
                 }
             }
@@ -722,10 +722,10 @@ impl MATCraft {
         }
         let popup = egui::Popup::menu(&menu);
         let accent = self.active_pane == pane;
-        let foreground = if accent { Color32::WHITE } else { TEXT };
-        painter.rect_filled(header, 0.0, if accent { HEADER_BLUE } else { Color32::WHITE });
+        let foreground = if accent { Color32::WHITE } else { crate::theme::text() };
+        painter.rect_filled(header, 0.0, if accent { crate::theme::header_blue() } else { Color32::WHITE });
         if menu.hovered() {
-            painter.rect_filled(menu.rect, 0.0, if accent { CONTEXT_BLUE } else { HOVER });
+            painter.rect_filled(menu.rect, 0.0, if accent { crate::theme::context_blue() } else { crate::theme::hover() });
         }
         let center = toggle.center();
         let arrow = if self.workspace_collapsed {
@@ -829,14 +829,14 @@ impl MATCraft {
         let value_column = (0.26_f32 * w).max(91.0);
         let cols = [("Name", 0.0), ("Value", value_column / w.max(1.0)), ("Size", 0.66), ("Class", 0.80)];
         let (r, _) = ui.allocate_exact_size(vec2(w, 20.0), Sense::hover());
-        ui.painter().rect_filled(r, 0.0, BG);
-        let divider = Stroke::new(1.0_f32, BORDER);
+        ui.painter().rect_filled(r, 0.0, crate::theme::bg());
+        let divider = Stroke::new(1.0_f32, crate::theme::border());
         for (name, fraction) in cols {
             let x = r.left() + w * fraction;
             if fraction > 0.0 {
                 ui.painter().line_segment([pos2(x, r.top()), pos2(x, r.bottom())], divider);
             }
-            ui.painter().text(pos2(x + 4.0, r.center().y), Align2::LEFT_CENTER, name, FontId::proportional(11.5), TEXT);
+            ui.painter().text(pos2(x + 4.0, r.center().y), Align2::LEFT_CENTER, name, FontId::proportional(11.5), crate::theme::text());
         }
         ui.painter().line_segment([r.left_bottom(), r.right_bottom()], divider);
         let mut acts = vec![];
@@ -851,15 +851,15 @@ impl MATCraft {
             ui.spacing_mut().item_spacing.y = 0.0;
             if self.vars.is_empty() {
                 ui.add_space(10.0);
-                ui.label(RichText::new(format!("   {msg}")).color(MUTED));
+                ui.label(RichText::new(format!("   {msg}")).color(crate::theme::muted()));
             }
             for v in &self.vars {
                 let (_, r) = ui.allocate_space(vec2(w, 21.0));
                 let resp = ui.interact(r, ui.id().with(("workspace_variable", &v.name)), Sense::click());
                 if self.var_selection.contains(&v.name) || (self.var_selection.is_empty() && self.var_sel.as_deref() == Some(&v.name)) {
-                    ui.painter().rect_filled(r, 0.0, SELECT);
+                    ui.painter().rect_filled(r, 0.0, crate::theme::select());
                 } else if resp.hovered() {
-                    ui.painter().rect_filled(r, 0.0, HOVER);
+                    ui.painter().rect_filled(r, 0.0, crate::theme::hover());
                 }
                 let scalar = matches!(v.kind, wire::Kind::Scalar);
                 let ic = if scalar || matches!(v.kind, wire::Kind::Other) { Icon::Script } else { Icon::Table };
@@ -869,8 +869,8 @@ impl MATCraft {
                     let cr = egui::Rect::from_min_max(pos2(x0, r.top()), pos2(x1 - 6.0, r.bottom()));
                     p.with_clip_rect(cr).text(pos2(x0, r.center().y), Align2::LEFT_CENTER, text, FontId::proportional(12.5), c);
                 };
-                let dim = TEXT;
-                clip(r.left() + 24.0, r.left() + value_column + 8.0, &v.name, TEXT);
+                let dim = crate::theme::text();
+                clip(r.left() + 24.0, r.left() + value_column + 8.0, &v.name, crate::theme::text());
                 clip(r.left() + 8.0 + value_column, r.left() + w * 0.66 + 8.0, &v.summary, dim);
                 clip(r.left() + 8.0 + w * 0.66, r.left() + w * 0.80 + 8.0, &shape_text(v), dim);
                 clip(r.left() + 8.0 + w * 0.80, r.right(), &v.type_name, dim);
@@ -924,7 +924,7 @@ impl MATCraft {
                                 if kinds.is_empty() {
                                     continue;
                                 }
-                                ui.label(RichText::new(category.label()).small().color(MUTED));
+                                ui.label(RichText::new(category.label()).small().color(crate::theme::muted()));
                                 for kind in kinds {
                                     if ui.button(kind.label()).clicked() {
                                         new_sel = Some(v.name.clone());
@@ -1016,17 +1016,17 @@ impl MATCraft {
                     let command = &self.history[index];
                     if let Some((&at, mark)) = self.history_marks.range(..=index).next_back() {
                         if previous_mark != Some(at) {
-                            ui.label(RichText::new(mark).small().color(MUTED));
+                            ui.label(RichText::new(mark).small().color(crate::theme::muted()));
                             previous_mark = Some(at);
                         }
                     }
                     let selected = self.history_result == Some(index);
                     let (rect, row) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
                     if selected || row.hovered() {
-                        ui.painter().rect_filled(rect, 0.0, if selected { SELECT } else { HOVER });
+                        ui.painter().rect_filled(rect, 0.0, if selected { crate::theme::select() } else { crate::theme::hover() });
                     }
                     ui.painter().with_clip_rect(rect).text(pos2(rect.left() + 8.0, rect.center().y),
-                        Align2::LEFT_CENTER, command, FontId::monospace(12.0), TEXT);
+                        Align2::LEFT_CENTER, command, FontId::monospace(12.0), crate::theme::text());
                     if selected && direction != 0 {
                         row.scroll_to_me(Some(Align::Center));
                     }
@@ -1036,7 +1036,7 @@ impl MATCraft {
                 }
                 if query.is_empty() {
                     if let Some(mark) = self.history_marks.get(&self.history.len()) {
-                        ui.label(RichText::new(mark).small().color(MUTED));
+                        ui.label(RichText::new(mark).small().color(crate::theme::muted()));
                     }
                 }
             });

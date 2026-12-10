@@ -108,7 +108,7 @@ impl MATCraft {
         let bar = Rect::from_min_size(canvas.min, vec2(canvas.width(), 26.0));
         ui.painter().rect_filled(canvas, 0.0, Color32::WHITE);
         ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(vec2(6.0, 2.0))).layout(Layout::left_to_right(Align::Center)), |ui| {
-            ui.label(RichText::new(if wgl { "WGLMakie: arraste para girar, role para ampliar" } else { "Plotly: arraste para girar, role para ampliar" }).small().color(MUTED));
+            ui.label(RichText::new(if wgl { "WGLMakie: arraste para girar, role para ampliar" } else { "Plotly: arraste para girar, role para ampliar" }).small().color(crate::theme::muted()));
             if !wgl && self.figwin.figs.iter().find(|fig| fig.number == number).is_some_and(|fig| fig.colorbar && !fig.kind.plotly_colorscale()) {
                 ui.label(RichText::new("· este tipo não tem escala de cores").small().color(Color32::from_rgb(0xb4, 0x53, 0x09)));
             }
@@ -144,7 +144,7 @@ impl MATCraft {
             };
             let (mut commit, mut cancel) = (false, false);
             ui.scope_builder(egui::UiBuilder::new().max_rect(edit_bar.shrink2(vec2(6.0, 3.0))).layout(Layout::left_to_right(Align::Center)), |ui| {
-                ui.label(RichText::new(format!("{name}:")).color(TEXT));
+                ui.label(RichText::new(format!("{name}:")).color(crate::theme::text()));
                 let te = ui.add(egui::TextEdit::singleline(&mut text).desired_width((canvas.width() - 230.0).max(120.0)));
                 if focus {
                     te.request_focus();
@@ -173,7 +173,7 @@ impl MATCraft {
         let rect = Rect::from_min_max(pos2(canvas.left(), top), canvas.max);
         match &self.web_unavailable {
             Some(reason) => {
-                ui.painter().text(rect.center(), Align2::CENTER_CENTER, format!("{reason}\nUse \"Abrir no navegador\"."), FontId::proportional(13.0), MUTED);
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, format!("{reason}\nUse \"Abrir no navegador\"."), FontId::proportional(13.0), crate::theme::muted());
             }
             None => {
                 let host = if self.figwin.embedded { WebHost::Root } else { WebHost::Figures };

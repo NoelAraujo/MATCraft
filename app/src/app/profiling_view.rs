@@ -19,7 +19,7 @@ pub(super) fn report_band(ui: &mut Ui, title: &str, report: &ProfileReport, curr
         ui.horizontal(|ui| {
             ui.label(RichText::new(title).size(17.0).strong().color(BAND));
             ui.label(RichText::new(format!("{}  ·  {}", current_file, report.lang.name()))
-                .color(MUTED));
+                .color(crate::theme::muted()));
         });
     });
 }
@@ -201,7 +201,7 @@ impl ProfileView {
                         .strong().color(BAND));
                 });
                 ui.label(RichText::new(format!("{}{}", report.method, report.compile_ns.map_or(String::new(), |ns|
-                    format!("  ·  Compilation: {}", format_benchmark_time(ns as f64))))).small().color(MUTED));
+                    format!("  ·  Compilation: {}", format_benchmark_time(ns as f64))))).small().color(crate::theme::muted()));
                 ui.add_space(6.0);
                 if !report.details.is_empty() {
                     section(ui, "Flame Graph", "summary_flame_graph", |ui| flame(ui, report, &page, &search, false, &mut open));
@@ -374,7 +374,7 @@ fn profiler_ribbon(ui: &mut Ui, view: &mut ProfileView, report: &ProfileReport, 
                         } else {
                             format!("{} matches", matches.len())
                         };
-                        ui.label(RichText::new(count).small().color(MUTED));
+                        ui.label(RichText::new(count).small().color(crate::theme::muted()));
                     });
                 });
                 ribbon_group(ui, row_top, "VIEW", |ui| {
@@ -421,7 +421,7 @@ fn ribbon_group(ui: &mut Ui, row_top: f32, label: &str, add: impl FnOnce(&mut Ui
     let rect = group.response.rect;
     let painter = ui.painter();
     painter.text(pos2(rect.center().x, row_top + 56.0),
-        Align2::CENTER_CENTER, label, FontId::proportional(9.0), MUTED);
+        Align2::CENTER_CENTER, label, FontId::proportional(9.0), crate::theme::muted());
     painter.line_segment(
         [pos2(rect.right(), row_top + 2.0), pos2(rect.right(), row_top + 63.0)],
         egui::Stroke::new(1.0_f32, Color32::from_rgb(205, 215, 227)),
@@ -585,7 +585,7 @@ fn display_name(name: &str, report: &ProfileReport) -> String {
 fn timing_bar(ui: &mut Ui, measure: &Measure, max: u64) {
     let (rect, _) = ui.allocate_exact_size(vec2(120.0, 9.0), Sense::hover());
     let width = |time| rect.width() * (time as f32 / max.max(1) as f32).clamp(0.0, 1.0);
-    ui.painter().rect_filled(rect, 3.0, widgets::PANEL_HEAD);
+    ui.painter().rect_filled(rect, 3.0, crate::theme::panel_head());
     for (time, color) in [(measure.total, TOTAL_BAR), (measure.own, SELF_BAR)] {
         ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width(time), rect.height())), 3.0, color);
     }
@@ -594,7 +594,7 @@ fn timing_bar(ui: &mut Ui, measure: &Measure, max: u64) {
 fn chart_bar(ui: &mut Ui, ns: f64, max: f64, color: Color32) {
     let width = ui.available_width().clamp(1.0, 240.0);
     let (rect, _) = ui.allocate_exact_size(vec2(width, 14.0), Sense::hover());
-    ui.painter().rect_filled(rect, 4.0, widgets::PANEL_HEAD);
+    ui.painter().rect_filled(rect, 4.0, crate::theme::panel_head());
     if ns > 0.0 {
         let width = (rect.width() * (ns / max.max(1.0)) as f32).clamp(1.0, rect.width());
         ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width, rect.height())), 4.0, color);
@@ -741,7 +741,7 @@ fn flame(ui: &mut Ui, report: &ProfileReport, page: &Page, search: &str, highlig
         }
     }
     if truncated {
-        ui.label(RichText::new("A visualização atingiu o limite de barras ou profundidade.").small().color(MUTED));
+        ui.label(RichText::new("A visualização atingiu o limite de barras ou profundidade.").small().color(crate::theme::muted()));
     }
     let row = 23.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, depth as f32 * row + 12.0), Sense::hover());
@@ -763,7 +763,7 @@ fn flame(ui: &mut Ui, report: &ProfileReport, page: &Page, search: &str, highlig
         let color = if highlight && index != 0 && !search.is_empty() && label.to_lowercase().contains(search) {
             Color32::from_rgb(156, 79, 16)
         } else if index < selected {
-            MUTED
+            crate::theme::muted()
         } else {
             colors[frame.level % colors.len()]
         };
@@ -838,7 +838,7 @@ fn detail(ui: &mut Ui, report: &ProfileReport, page: &Page, search: &str, highli
             };
             let measured_count = rows.len() + blocks.keys().filter(|line| !rows.contains_key(line)).count();
             section(ui, &file_label(&file, report), &format!("source_{file}"), |ui| {
-                ui.label(RichText::new(format!("{} linhas com medições · {} linhas no arquivo", measured_count, source_lines.len())).color(MUTED));
+                ui.label(RichText::new(format!("{} linhas com medições · {} linhas no arquivo", measured_count, source_lines.len())).color(crate::theme::muted()));
                 line_grid(ui, report, &file, &source_lines, (1..=source_lines.len()).map(|n| (n, rows.get(&n).copied())),
                     &format!("source_listing_{file}"), &blocks, maximum, highlight, jump);
             });

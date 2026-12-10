@@ -99,9 +99,9 @@ impl MATCraft {
                     let response = ui.interact(rect, ui.id().with(("tile_cell", script.uid, shape)), Sense::click());
                     let selected = self.tile_tabs == shape;
                     if response.hovered() || selected {
-                        ui.painter().rect_filled(rect, 2.0, HOVER);
+                        ui.painter().rect_filled(rect, 2.0, crate::theme::hover());
                     }
-                    ui.painter().rect_stroke(rect, 2.0, Stroke::new(1.0_f32, if selected { BLUE } else { MUTED }), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(rect, 2.0, Stroke::new(1.0_f32, if selected { BLUE } else { crate::theme::muted() }), egui::StrokeKind::Inside);
                     if response.on_hover_text(format!("{} × {}", shape.0, shape.1)).clicked() {
                         acts.extend([Action::ShowDoc(doc.clone()), Action::TileTabs(shape.0, shape.1)]);
                         ui.close();
@@ -144,11 +144,11 @@ impl MATCraft {
             self.focus_pane_on_press(ui, ui.available_rect_before_wrap(), ActivePane::Editor);
             let (header, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
             let active = self.active_pane == ActivePane::Editor;
-            let fill = if active { HEADER_BLUE } else { Color32::WHITE };
-            let text = if active { Color32::WHITE } else { TEXT };
+            let fill = if active { crate::theme::header_blue() } else { Color32::WHITE };
+            let text = if active { Color32::WHITE } else { crate::theme::text() };
             ui.painter().rect_filled(header, 0.0, fill);
             ui.painter().line_segment([header.left_bottom(), header.right_bottom()],
-                Stroke::new(1.0_f32, BORDER));
+                Stroke::new(1.0_f32, crate::theme::border()));
             ui.painter().text(header.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER,
                 "Editor", FontId::proportional(13.0), text);
             ui.add_space(-ui.spacing().item_spacing.y);
@@ -235,13 +235,13 @@ impl MATCraft {
 
     fn document_tabs(&mut self, ui: &mut egui::Ui) {
         let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::hover());
-        ui.painter().rect_filled(bar, 0.0, PANEL_HEAD);
-        ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0_f32, BORDER));
+        ui.painter().rect_filled(bar, 0.0, crate::theme::panel_head());
+        ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
         let tabs = self.tab_entries();
         let mut x = bar.left();
         let mut acts = vec![];
         for (k, (d, label, col)) in tabs.into_iter().enumerate() {
-            let g = ui.painter().layout_no_wrap(label.clone(), FontId::proportional(12.5), TEXT);
+            let g = ui.painter().layout_no_wrap(label.clone(), FontId::proportional(12.5), crate::theme::text());
             let tr = egui::Rect::from_min_size(pos2(x, bar.top()), vec2(g.size().x + 52.0, 27.0));
             if tr.left() > bar.right() {
                 break;
@@ -262,9 +262,9 @@ impl MATCraft {
                 ui.painter().rect_filled(tr, 0.0, Color32::WHITE);
                 ui.painter().line_segment([tr.left_top() + vec2(0.0, 1.0), tr.right_top() + vec2(0.0, 1.0)], Stroke::new(2.0_f32, BLUE));
             } else if resp.hovered() {
-                ui.painter().rect_filled(tr, 0.0, HOVER);
+                ui.painter().rect_filled(tr, 0.0, crate::theme::hover());
             }
-            ui.painter().line_segment([tr.right_top(), tr.right_bottom()], Stroke::new(1.0_f32, BORDER));
+            ui.painter().line_segment([tr.right_top(), tr.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
             let ic = match d {
                 Doc::Script(_) => Icon::Script,
                 Doc::Figures => Icon::LineChart,
@@ -272,11 +272,11 @@ impl MATCraft {
                 Doc::Panel(p) => p.icon(),
             };
             icons::paint(ui.painter(), egui::Rect::from_min_size(pos2(tr.left() + 6.0, tr.center().y - 7.0), vec2(14.0, 14.0)), ic, col.unwrap_or(BLUE));
-            ui.painter().text(pos2(tr.left() + 24.0, tr.center().y), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), TEXT);
+            ui.painter().text(pos2(tr.left() + 24.0, tr.center().y), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), crate::theme::text());
             let cx = egui::Rect::from_center_size(pos2(tr.right() - 13.0, tr.center().y), vec2(14.0, 14.0));
             let cresp = ui.interact(cx, ui.id().with(("close", k)), Sense::click());
             if active || resp.hovered() || cresp.hovered() {
-                ui.painter().text(cx.center(), Align2::CENTER_CENTER, "×", FontId::proportional(14.0), if cresp.hovered() { RED } else { MUTED });
+                ui.painter().text(cx.center(), Align2::CENTER_CENTER, "×", FontId::proportional(14.0), if cresp.hovered() { RED } else { crate::theme::muted() });
             }
             if cresp.clicked() {
                 acts.push(Action::CloseDoc(d));
@@ -287,7 +287,7 @@ impl MATCraft {
         }
         let plus = egui::Rect::from_min_size(pos2(x + 4.0, bar.top() + 4.0), vec2(20.0, 19.0));
         let presp = ui.interact(plus, ui.id().with("newtab"), Sense::click());
-        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(16.0), if presp.hovered() { BLUE } else { MUTED });
+        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(16.0), if presp.hovered() { BLUE } else { crate::theme::muted() });
         if presp.on_hover_text("Novo script (Ctrl+N)").clicked() {
             acts.push(Action::NewScript);
         }
@@ -319,7 +319,7 @@ impl MATCraft {
                 } else if !self.scripts.is_empty() {
                     self.doc = Doc::Script(0);
                 } else {
-                    ui.centered_and_justified(|ui| ui.label(RichText::new("Nenhum documento aberto. Clique em + para criar um script.").color(MUTED)));
+                    ui.centered_and_justified(|ui| ui.label(RichText::new("Nenhum documento aberto. Clique em + para criar um script.").color(crate::theme::muted())));
                 }
             }
         }
@@ -353,29 +353,29 @@ impl MATCraft {
                 ui.painter().rect_stroke(
                     rect,
                     0.0,
-                    Stroke::new(1.0_f32, if is_active { BLUE } else { BORDER }),
+                    Stroke::new(1.0_f32, if is_active { BLUE } else { crate::theme::border() }),
                     egui::StrokeKind::Inside,
                 );
                 let inner = rect.shrink(1.0);
                 ui.scope_builder(egui::UiBuilder::new().id_salt(("tile", cell, i)).max_rect(inner), |ui| {
                     ui.set_clip_rect(ui.clip_rect().intersect(inner));
                     let (bar_rect, _) = ui.allocate_exact_size(vec2(inner.width(), 24.0), Sense::hover());
-                    ui.painter().rect_filled(bar_rect, 0.0, PANEL_HEAD);
-                    ui.painter().line_segment([bar_rect.left_bottom(), bar_rect.right_bottom()], Stroke::new(1.0_f32, BORDER));
+                    ui.painter().rect_filled(bar_rect, 0.0, crate::theme::panel_head());
+                    ui.painter().line_segment([bar_rect.left_bottom(), bar_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
 
                     let galley = ui.painter().layout_no_wrap(
                         self.scripts[i].name.clone(),
                         FontId::proportional(12.0),
-                        if is_active { TEXT } else { MUTED },
+                        if is_active { crate::theme::text() } else { crate::theme::muted() },
                     );
                     let tab_w = (galley.size().x + 34.0).min((bar_rect.width() - 26.0).max(48.0));
                     let tab_rect = egui::Rect::from_min_size(bar_rect.min, vec2(tab_w, bar_rect.height()));
-                    ui.painter().rect_filled(tab_rect, 0.0, if is_active { BG } else { PANEL_HEAD });
-                    ui.painter().line_segment([tab_rect.right_top(), tab_rect.right_bottom()], Stroke::new(1.0_f32, BORDER));
+                    ui.painter().rect_filled(tab_rect, 0.0, if is_active { crate::theme::bg() } else { crate::theme::panel_head() });
+                    ui.painter().line_segment([tab_rect.right_top(), tab_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
                     if is_active {
                         ui.painter().line_segment([tab_rect.left_top(), tab_rect.right_top()], Stroke::new(2.0_f32, BLUE));
                     } else {
-                        ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(1.0_f32, BORDER));
+                        ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
                     }
 
                     let close_rect = egui::Rect::from_min_size(
@@ -385,11 +385,11 @@ impl MATCraft {
                     let tab_resp = ui.interact(tab_rect, ui.id().with(("tile_tab", cell, i)), Sense::click());
                     let close_resp = ui.interact(close_rect, ui.id().with(("tile_close", cell, i)), Sense::click());
 
-                    ui.painter().galley(pos2(tab_rect.left() + 8.0, tab_rect.center().y - galley.size().y * 0.5), galley, TEXT);
+                    ui.painter().galley(pos2(tab_rect.left() + 8.0, tab_rect.center().y - galley.size().y * 0.5), galley, crate::theme::text());
                     if close_resp.hovered() {
-                        ui.painter().rect_filled(close_rect, 2.0, HOVER);
+                        ui.painter().rect_filled(close_rect, 2.0, crate::theme::hover());
                     }
-                    ui.painter().text(close_rect.center(), Align2::CENTER_CENTER, "×", FontId::proportional(13.0), MUTED);
+                    ui.painter().text(close_rect.center(), Align2::CENTER_CENTER, "×", FontId::proportional(13.0), crate::theme::muted());
 
                     if close_resp.on_hover_text("Close").clicked() {
                         self.actions.push(Action::CloseDoc(Doc::Script(i)));
@@ -404,9 +404,9 @@ impl MATCraft {
                     if plus_rect.right() <= bar_rect.right() {
                         let plus_resp = ui.interact(plus_rect, ui.id().with(("tile_plus", cell, i)), Sense::click());
                         if plus_resp.hovered() {
-                            ui.painter().rect_filled(plus_rect, 2.0, HOVER);
+                            ui.painter().rect_filled(plus_rect, 2.0, crate::theme::hover());
                         }
-                        ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(14.0), MUTED);
+                        ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(14.0), crate::theme::muted());
                         if plus_resp.on_hover_text("New Script").clicked() {
                             self.actions.push(Action::NewScript);
                         }
@@ -415,20 +415,20 @@ impl MATCraft {
                     self.editor_view(ui, i);
                 });
             } else {
-                ui.painter().rect_filled(rect, 0.0, PANEL_HEAD);
-                ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0_f32, BORDER), egui::StrokeKind::Inside);
+                ui.painter().rect_filled(rect, 0.0, crate::theme::panel_head());
+                ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0_f32, crate::theme::border()), egui::StrokeKind::Inside);
                 let inner = rect.shrink(1.0);
                 ui.scope_builder(egui::UiBuilder::new().id_salt(("tile_empty", cell)).max_rect(inner), |ui| {
                     ui.set_clip_rect(ui.clip_rect().intersect(inner));
                     let (tab_rect, _) = ui.allocate_exact_size(vec2(inner.width(), 24.0), Sense::hover());
-                    ui.painter().rect_filled(tab_rect, 0.0, PANEL_HEAD);
-                    ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(1.0_f32, BORDER));
+                    ui.painter().rect_filled(tab_rect, 0.0, crate::theme::panel_head());
+                    ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
                     let plus_rect = egui::Rect::from_min_size(pos2(tab_rect.left() + 6.0, tab_rect.top() + 2.0), vec2(20.0, 20.0));
                     let plus_resp = ui.interact(plus_rect, ui.id().with(("tile_plus", cell)), Sense::click());
                     if plus_resp.hovered() {
-                        ui.painter().rect_filled(plus_rect, 2.0, HOVER);
+                        ui.painter().rect_filled(plus_rect, 2.0, crate::theme::hover());
                     }
-                    ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(14.0), MUTED);
+                    ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(14.0), crate::theme::muted());
                     if plus_resp.on_hover_text("New Script").clicked() {
                         self.actions.push(Action::NewScript);
                     }
@@ -501,9 +501,9 @@ impl MATCraft {
         }
         if let Some(path) = self.scripts[i].path.as_ref().filter(|_| self.editor_file_paths) {
             let path = path.to_string_lossy();
-            egui::Frame::new().fill(PANEL_HEAD).inner_margin(egui::Margin::symmetric(6, 2)).show(ui, |ui| {
+            egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(egui::Margin::symmetric(6, 2)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.add(egui::Label::new(RichText::new(path.as_ref()).size(12.0).color(TEXT)).truncate())
+                ui.add(egui::Label::new(RichText::new(path.as_ref()).size(12.0).color(crate::theme::text())).truncate())
                     .on_hover_text(path.as_ref());
             });
         }
@@ -533,7 +533,7 @@ impl MATCraft {
         ui.add_space(3.0);
         ui.horizontal(|ui| {
             ui.add_space(6.0);
-            ui.label(RichText::new(if self.figwin.figs.is_empty() { "Nenhuma figura".to_string() } else { format!("{} figura(s)", self.figwin.figs.len()) }).color(TEXT));
+            ui.label(RichText::new(if self.figwin.figs.is_empty() { "Nenhuma figura".to_string() } else { format!("{} figura(s)", self.figwin.figs.len()) }).color(crate::theme::text()));
             ui.add_space(12.0);
             if ui.button("Abrir a janela Figures").clicked() {
                 self.figwin.open = true;
@@ -541,7 +541,7 @@ impl MATCraft {
         });
         ui.separator();
         if self.figwin.figs.is_empty() {
-            ui.centered_and_justified(|ui| ui.label(RichText::new("Os gráficos do Workspace e as imagens que o código produz (plt.show, Plots.jl…) aparecem na janela Figures.").color(MUTED)));
+            ui.centered_and_justified(|ui| ui.label(RichText::new("Os gráficos do Workspace e as imagens que o código produz (plt.show, Plots.jl…) aparecem na janela Figures.").color(crate::theme::muted())));
         }
         for fig in &self.figwin.figs {
             let kind = if fig.external { "imagem do código".to_string() } else { format!("{} de {}", fig.kind.label(), fig.var) };
@@ -570,10 +570,10 @@ impl MATCraft {
                 ui.add_space(3.0);
                 ui.horizontal(|ui| {
                     ui.add_space(8.0);
-                    ui.label(RichText::new(&sl.name).strong().color(TEXT));
-                    ui.label(RichText::new(format!("{} × {}  ({:?})", sl.shape[0], sl.shape[1], sl.kind).to_lowercase()).color(MUTED));
+                    ui.label(RichText::new(&sl.name).strong().color(crate::theme::text()));
+                    ui.label(RichText::new(format!("{} × {}  ({:?})", sl.shape[0], sl.shape[1], sl.kind).to_lowercase()).color(crate::theme::muted()));
                     if sl.shape[0] > sl.rows.len() as u64 {
-                        ui.label(RichText::new(format!("mostrando as primeiras {} linhas", sl.rows.len())).small().color(MUTED));
+                        ui.label(RichText::new(format!("mostrando as primeiras {} linhas", sl.rows.len())).small().color(crate::theme::muted()));
                     }
                 });
                 ui.separator();
@@ -622,7 +622,7 @@ impl MATCraft {
                 });
                 let status = hr.with_min_x(hr.left() + 148.0).with_max_x(hr.right() - 25.0);
                 if status.is_positive() {
-                    let color = if self.active_pane == ActivePane::Docked(Panel::Console) { Color32::WHITE } else { MUTED };
+                    let color = if self.active_pane == ActivePane::Docked(Panel::Console) { Color32::WHITE } else { crate::theme::muted() };
                     ui.painter().with_clip_rect(status).text(pos2(status.right(), hr.center().y), Align2::RIGHT_CENTER, t, FontId::proportional(11.5), color);
                 }
             }
@@ -661,7 +661,7 @@ impl MATCraft {
         let mono = FontId::monospace(editor::BASE_FONT_SIZE);
         if let Some((k, id, prompt, pw)) = self.input_req.clone() {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(if prompt.is_empty() { "input>".to_string() } else { prompt.clone() }).font(mono.clone()).strong().color(TEXT));
+                ui.label(RichText::new(if prompt.is_empty() { "input>".to_string() } else { prompt.clone() }).font(mono.clone()).strong().color(crate::theme::text()));
                 let r = ui.add(
                     egui::TextEdit::singleline(&mut self.input_text)
                         .font(mono.clone())
@@ -871,12 +871,12 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
                     );
                     if clip.intersects(rect) {
                         let painter = ui.painter();
-                        painter.rect_filled(rect, 2.0, BG);
-                        painter.rect_stroke(rect, 2.0, Stroke::new(1.0_f32, MUTED), egui::StrokeKind::Inside);
+                        painter.rect_filled(rect, 2.0, crate::theme::bg());
+                        painter.rect_stroke(rect, 2.0, Stroke::new(1.0_f32, crate::theme::muted()), egui::StrokeKind::Inside);
                         let color = if (s.sel.0.min(s.sel.1)..s.sel.0.max(s.sel.1)).contains(&view.to_source(marker)) {
                             BLUE
                         } else {
-                            MUTED
+                            crate::theme::muted()
                         };
                         for offset in [-1.0, 0.0, 1.0] {
                             painter.circle_filled(rect.center() + vec2(offset * fs * 0.32, 0.0), fs * 0.085, color);
@@ -886,8 +886,8 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
             }
             if ln || gutter {
                 let full = egui::Rect::from_min_max(pos2(gr.left(), clip.top()), pos2(gr.right(), clip.bottom()));
-                ui.painter().rect_filled(full, 0.0, PANEL_HEAD);
-                ui.painter().line_segment([full.right_top(), full.right_bottom()], Stroke::new(1.0_f32, BORDER));
+                ui.painter().rect_filled(full, 0.0, crate::theme::panel_head());
+                ui.painter().line_segment([full.right_top(), full.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
             }
             let cur = editor::line_of(&s.text, s.sel.1);
             let mut guides = Vec::new();
@@ -919,13 +919,13 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
                     continue;
                 }
                 if ln {
-                    let c = if line == cur { TEXT } else { MUTED };
+                    let c = if line == cur { crate::theme::text() } else { crate::theme::muted() };
                     ui.painter().text(pos2(gr.right() - fold_width - 8.0, y), Align2::RIGHT_TOP,
                         (line + 1).to_string(), FontId::monospace(fs * 0.9), c);
                 }
             }
             for (start, bottom) in guides {
-                let stroke = Stroke::new(1.0_f32, BORDER);
+                let stroke = Stroke::new(1.0_f32, crate::theme::border());
                 ui.painter().line_segment([start, pos2(start.x, bottom)], stroke);
                 ui.painter().line_segment([pos2(start.x, bottom), pos2(start.x + 4.0, bottom)], stroke);
             }
@@ -935,8 +935,8 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(if collapsed { "Expand block" } else { "Collapse block" });
                 let square = egui::Rect::from_center_size(center, vec2(10.0, 10.0));
-                ui.painter().rect_filled(square, 0.0, if response.hovered() { HOVER } else { BG });
-                let stroke = Stroke::new(1.0_f32, MUTED);
+                ui.painter().rect_filled(square, 0.0, if response.hovered() { crate::theme::hover() } else { crate::theme::bg() });
+                let stroke = Stroke::new(1.0_f32, crate::theme::muted());
                 ui.painter().rect_stroke(square, 0.0, stroke, egui::StrokeKind::Inside);
                 ui.painter().line_segment([center - vec2(3.0, 0.0), center + vec2(3.0, 0.0)], stroke);
                 if collapsed {
@@ -985,7 +985,7 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
             let galley = painter.layout_no_wrap(label, FontId::monospace(15.0), Color32::WHITE);
             let corner = scroll.inner_rect.right_bottom() - vec2(5.0, 5.0);
             let badge = egui::Rect::from_min_max(corner - galley.size() - vec2(22.0, 14.0), corner);
-            painter.rect_filled(badge, 2.0, MUTED);
+            painter.rect_filled(badge, 2.0, crate::theme::muted());
             painter.galley(badge.center() - galley.size() / 2.0, galley, Color32::WHITE);
         } else {
             ui.data_mut(|data| data.remove::<Instant>(zoom_id));

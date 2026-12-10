@@ -8,14 +8,14 @@ const MENU_W: f32 = 250.0;
 const EDITOR_COMMAND_BLUE: Color32 = Color32::from_rgb(0x16, 0x56, 0xa7);
 
 fn file_menu_row(ui: &mut egui::Ui, icon: Icon, title: &str, detail: &str, shortcut: &str, enabled: bool) -> egui::Response {
-    let (icon_color, title_color, detail_color) = if enabled { (BLUE, TEXT, MUTED) } else { (DISABLED, DISABLED, DISABLED) };
+    let (icon_color, title_color, detail_color) = if enabled { (BLUE, crate::theme::text(), crate::theme::muted()) } else { (crate::theme::disabled(), crate::theme::disabled(), crate::theme::disabled()) };
     detailed_menu_row(ui, Some((icon, icon_color, 18.0)), title, detail, shortcut, enabled, [title_color, detail_color])
 }
 
 fn editor_menu_row(
     ui: &mut egui::Ui, icon: Icon, title: &str, detail: &str, shortcut: &str, enabled: bool, color: Color32,
 ) -> egui::Response {
-    let (icon_color, title_color, detail_color) = if enabled { (color, EDITOR_COMMAND_BLUE, TEXT) } else { (DISABLED, DISABLED, DISABLED) };
+    let (icon_color, title_color, detail_color) = if enabled { (color, EDITOR_COMMAND_BLUE, crate::theme::text()) } else { (crate::theme::disabled(), crate::theme::disabled(), crate::theme::disabled()) };
     detailed_menu_row(ui, Some((icon, icon_color, 22.0)), title, detail, shortcut, enabled, [title_color, detail_color])
 }
 
@@ -28,7 +28,7 @@ fn detailed_menu_row(
         if enabled { Sense::click() } else { Sense::hover() });
     let painter = ui.painter();
     if enabled && response.hovered() {
-        painter.rect_filled(rect, 3.0, HOVER);
+        painter.rect_filled(rect, 3.0, crate::theme::hover());
         painter.rect_filled(egui::Rect::from_min_size(rect.min, vec2(2.0, height)), 1.0, BLUE);
     }
     if let Some((icon, color, size)) = icon {
@@ -38,10 +38,10 @@ fn detailed_menu_row(
     let x = rect.left() + 32.0;
     let y = rect.center().y - if detail.is_empty() { 0.0 } else { 8.0 };
     let shortcut_font = FontId::proportional(11.0);
-    let shortcut_width = painter.layout_no_wrap(shortcut.into(), shortcut_font.clone(), MUTED).size().x;
+    let shortcut_width = painter.layout_no_wrap(shortcut.into(), shortcut_font.clone(), crate::theme::muted()).size().x;
     painter.with_clip_rect(rect.with_max_x(rect.right() - shortcut_width - 12.0))
         .text(pos2(x, y), Align2::LEFT_CENTER, title, FontId::proportional(12.5), title_color);
-    painter.text(pos2(rect.right() - 8.0, y), Align2::RIGHT_CENTER, shortcut, shortcut_font, MUTED);
+    painter.text(pos2(rect.right() - 8.0, y), Align2::RIGHT_CENTER, shortcut, shortcut_font, crate::theme::muted());
     if !detail.is_empty() {
         painter.with_clip_rect(rect.shrink2(vec2(8.0, 0.0))).text(pos2(x, y + 16.0),
             Align2::LEFT_CENTER, detail, FontId::proportional(10.5), detail_color);
@@ -66,7 +66,7 @@ impl MATCraft {
             .pivot(if above { Align2::LEFT_BOTTOM } else { Align2::LEFT_TOP })
             .fixed_pos(pos)
             .show(ctx, |ui| {
-                egui::Frame::menu(ui.style()).fill(PANEL_HEAD).inner_margin(4).show(ui, |ui| {
+                egui::Frame::menu(ui.style()).fill(crate::theme::panel_head()).inner_margin(4).show(ui, |ui| {
                     if key == "run_menu" {
                         ui.set_width(294.0);
                     } else if key.starts_with("home_") {
@@ -413,7 +413,7 @@ impl MATCraft {
                                     (Icon::EnableBreakpoint, "Enable or Disable Breakpoint", "Change the current breakpoint's state"),
                                 ] {
                                     detailed_menu_row(ui, Some((icon, BLUE, 24.0)), title, detail, "", false,
-                                        [EDITOR_COMMAND_BLUE, TEXT])
+                                        [EDITOR_COMMAND_BLUE, crate::theme::text()])
                                         .on_hover_text("Depuração por breakpoints ainda indisponível");
                                 }
                                 widgets::menu_header(ui, "Error Handling");
@@ -423,7 +423,7 @@ impl MATCraft {
                                     ("Pause on NaN or Inf", "Pause when a calculation returns NaN or Inf"),
                                     ("Pause on Unsuppressed Output", "Pause when output is displayed"),
                                 ] {
-                                    detailed_menu_row(ui, None, title, detail, "", false, [EDITOR_COMMAND_BLUE, TEXT])
+                                    detailed_menu_row(ui, None, title, detail, "", false, [EDITOR_COMMAND_BLUE, crate::theme::text()])
                                         .on_hover_text("Pausa automática ainda indisponível");
                                 }
                             });
@@ -447,7 +447,7 @@ impl MATCraft {
                             widgets::menu_header(ui, "Mover painel");
                             for p in Panel::ALL {
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new(format!("{}:", p.label())).color(MUTED).size(11.5));
+                                    ui.label(RichText::new(format!("{}:", p.label())).color(crate::theme::muted()).size(11.5));
                                     for z in Zone::ALL {
                                         if ui.selectable_label(self.dock.zone_of(p) == Some(z), z.short()).clicked() {
                                             self.actions.push(Action::DockTo(p, z));
@@ -657,7 +657,7 @@ impl MATCraft {
                 }
                 if self.platform.is_web() {
                     ui.separator();
-                    ui.label(RichText::new("No navegador, Ctrl+N/Ctrl+T/Ctrl+W são do próprio navegador:").color(MUTED));
+                    ui.label(RichText::new("No navegador, Ctrl+N/Ctrl+T/Ctrl+W são do próprio navegador:").color(crate::theme::muted()));
                     for (key, action) in [
                         ("Ctrl+Alt+N", "Novo script"), ("Ctrl+Alt+T", "Terminal ↔ Command Window"),
                         ("Ctrl+Alt+W", "Fechar o arquivo atual"), ("Ctrl+Alt+R", "Executar"),
@@ -758,7 +758,7 @@ impl MATCraft {
                         .small(),
                 );
                 ui.add_space(6.0);
-                ui.label(RichText::new("Licença: GNU AGPL v3 ou posterior.").small().color(MUTED));
+                ui.label(RichText::new("Licença: GNU AGPL v3 ou posterior.").small().color(crate::theme::muted()));
             });
             self.about = open;
         }
@@ -865,7 +865,7 @@ impl MATCraft {
                                 let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                                 ui.painter().circle_filled(r.center(), 4.5, if k.ok { GREEN } else { RED });
                                 ui.label(RichText::new(&k.display_name).strong());
-                                ui.label(RichText::new(format!("({}, {})", k.name, k.language)).color(MUTED));
+                                ui.label(RichText::new(format!("({}, {})", k.name, k.language)).color(crate::theme::muted()));
                             });
                             if k.ok {
                                 ui.label(RichText::new("   OK").color(GREEN));
@@ -878,7 +878,7 @@ impl MATCraft {
                             }
                         }
                         ui.add_space(8.0);
-                        ui.label(RichText::new(format!("Pastas de kernelspecs: {}", d.search_dirs.join(", "))).small().color(MUTED));
+                        ui.label(RichText::new(format!("Pastas de kernelspecs: {}", d.search_dirs.join(", "))).small().color(crate::theme::muted()));
                     });
                 }
                 None => {}
@@ -898,7 +898,7 @@ impl MATCraft {
                     });
                 }
                 Some(Some(Ok(v))) => {
-                    ui.label(RichText::new("Pastas onde o kernel procura módulos e pacotes, em ordem:").color(MUTED));
+                    ui.label(RichText::new("Pastas onde o kernel procura módulos e pacotes, em ordem:").color(crate::theme::muted()));
                     ui.separator();
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         for p in v {
@@ -1080,7 +1080,7 @@ pub(super) fn cell(ui: &mut egui::Ui, text: &str, head: bool, w: f32) {
         if head { Align2::CENTER_CENTER } else { Align2::RIGHT_CENTER },
         text,
         FontId::proportional(12.0),
-        if head { MUTED } else { TEXT },
+        if head { crate::theme::muted() } else { crate::theme::text() },
     );
 }
 

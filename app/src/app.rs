@@ -8,10 +8,7 @@ use crate::kernel::{strip_ansi, UiEvent};
 use crate::platform::{DialogRequest, PlatformNotice};
 use crate::session::Session;
 use crate::lang::Lang;
-use crate::widgets::{
-    self, human_size, large_button, small_button, BG, BORDER, CONTEXT_BLUE, DISABLED, HEADER_BLUE, HOVER,
-    MUTED, PANEL_HEAD, SELECT, TEXT,
-};
+use crate::widgets::{self, human_size, large_button, small_button};
 use egui::text::{CCursor, CCursorRange};
 use egui::{pos2, vec2, Align, Align2, Color32, FontId, Key, Layout, RichText, Sense, Stroke};
 use serde::{Deserialize, Serialize};
@@ -1164,20 +1161,20 @@ fn setup_style(ctx: &egui::Context) {
             w.corner_radius = egui::CornerRadius::same(2);
         }
         s.visuals.widgets.active.corner_radius = egui::CornerRadius::same(3);
-        s.visuals.panel_fill = BG;
-        s.visuals.window_fill = PANEL_HEAD;
+        s.visuals.panel_fill = crate::theme::bg();
+        s.visuals.window_fill = crate::theme::panel_head();
         s.visuals.extreme_bg_color = Color32::WHITE;
-        s.visuals.selection.bg_fill = SELECT;
-        s.visuals.selection.stroke = Stroke::new(1.0_f32, CONTEXT_BLUE);
-        s.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT);
-        s.visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT);
+        s.visuals.selection.bg_fill = crate::theme::select();
+        s.visuals.selection.stroke = Stroke::new(1.0_f32, crate::theme::context_blue());
+        s.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, crate::theme::text());
+        s.visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, crate::theme::text());
         s.visuals.window_corner_radius = egui::CornerRadius::same(4);
         s.visuals.menu_corner_radius = egui::CornerRadius::ZERO;
         s.visuals.popup_shadow = egui::Shadow::NONE;
-        s.visuals.widgets.inactive.weak_bg_fill = PANEL_HEAD;
-        s.visuals.widgets.hovered.weak_bg_fill = SELECT;
-        s.visuals.widgets.active.weak_bg_fill = SELECT;
-        s.visuals.widgets.noninteractive.bg_stroke.color = BORDER;
+        s.visuals.widgets.inactive.weak_bg_fill = crate::theme::panel_head();
+        s.visuals.widgets.hovered.weak_bg_fill = crate::theme::select();
+        s.visuals.widgets.active.weak_bg_fill = crate::theme::select();
+        s.visuals.widgets.noninteractive.bg_stroke.color = crate::theme::border();
         for (t, size) in [
             (egui::TextStyle::Body, 12.5),
             (egui::TextStyle::Button, 12.5),

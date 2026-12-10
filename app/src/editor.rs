@@ -23,7 +23,7 @@ pub fn highlight(text: &str, lang: Lang, size: f32) -> LayoutJob {
     let mut block_comment = None;
     for (li, line) in text.split('\n').enumerate() {
         if li > 0 {
-            job.append("\n", 0.0, fmt(TEXT));
+            job.append("\n", 0.0, fmt(crate::theme::text()));
         }
         if lang == Lang::Matlab {
             let delimiter = line.trim();
@@ -64,7 +64,7 @@ pub fn highlight(text: &str, lang: Lang, size: f32) -> LayoutJob {
                 if before.chars().next_back().is_some_and(|ch| {
                     identifier_continue(ch, lang) || matches!(ch, ')' | ']' | '}' | '\'')
                 }) {
-                    job.append("'", 0.0, fmt(TEXT));
+                    job.append("'", 0.0, fmt(crate::theme::text()));
                     i += 1;
                     continue;
                 }
@@ -98,7 +98,7 @@ pub fn highlight(text: &str, lang: Lang, size: f32) -> LayoutJob {
                     j -= 1;
                 }
                 let w = &line[i..j];
-                job.append(w, 0.0, fmt(if kws.contains(&w) || (lang == Lang::Matlab && OCTAVE_BLOCK_ENDS.contains(&w)) { KW } else { TEXT }));
+                job.append(w, 0.0, fmt(if kws.contains(&w) || (lang == Lang::Matlab && OCTAVE_BLOCK_ENDS.contains(&w)) { KW } else { crate::theme::text() }));
                 i = j;
                 continue;
             }
@@ -116,7 +116,7 @@ pub fn highlight(text: &str, lang: Lang, size: f32) -> LayoutJob {
                 matches!(ch, '#' | '%' | '"' | '\'') || ch.is_alphanumeric() || ch == '_'
             }).unwrap_or(rest.len());
             let j = i + c.len_utf8() + tail;
-            job.append(&line[i..j], 0.0, fmt(TEXT));
+            job.append(&line[i..j], 0.0, fmt(crate::theme::text()));
             i = j;
         }
     }

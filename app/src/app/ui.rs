@@ -41,7 +41,7 @@ impl MATCraft {
                     .resizable(true)
                     .default_size(self.dock_size(&key, h / n as f32))
                     .size_range(70.0..=(h - 70.0).max(80.0))
-                    .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
+                    .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
                     .show_inside(ui, |ui| {
                         widgets::panel_frame().show(ui, |ui| {
                             ui.set_min_size(ui.available_size());
@@ -56,7 +56,7 @@ impl MATCraft {
 
 impl eframe::App for MATCraft {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        BG.to_normalized_gamma_f32()
+        crate::theme::bg().to_normalized_gamma_f32()
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, _input: &mut egui::RawInput) {
@@ -297,7 +297,7 @@ impl MATCraft {
                 .resizable(true)
                 .default_size(self.dock_size(id, 300.0))
                 .size_range(200.0..=620.0)
-                .frame(egui::Frame::new().fill(BG).inner_margin(margin))
+                .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(margin))
                 .show(ui, |ui| {
                     self.drops.push((zone, ui.max_rect()));
                     self.zone_column(ui, zone, panels);
@@ -315,14 +315,14 @@ impl MATCraft {
                 .resizable(true)
                 .default_size(self.dock_size("dock_bottom", 260.0))
                 .size_range(110.0..=640.0)
-                .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin { left: 3, right: 3, top: 3, bottom: 3 }))
+                .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin { left: 3, right: 3, top: 3, bottom: 3 }))
                 .show(ui, |ui| {
                     self.bottom_panels(ui, &lower);
                 });
             self.remember_dock_size("dock_bottom", response.response.rect.height());
         }
 
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(3)).show(ui, |ui| {
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(3)).show(ui, |ui| {
             let center = ui.max_rect();
             if self.drag.is_some() {
                 let w = (center.width() * 0.2).clamp(45.0, 110.0);
@@ -548,7 +548,7 @@ impl MATCraft {
     fn top_tabs(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         let mut acts = vec![];
         let mut open_search = None;
-        egui::Panel::top("tabs").exact_size(30.0).frame(egui::Frame::new().fill(HEADER_BLUE)).show(ui, |ui| {
+        egui::Panel::top("tabs").exact_size(30.0).frame(egui::Frame::new().fill(crate::theme::header_blue())).show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(6.0);
@@ -566,15 +566,15 @@ impl MATCraft {
                     let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 34.0, 30.0), Sense::click());
                     let active = self.tab == t;
                     let fill = if active {
-                        PANEL_HEAD
+                        crate::theme::panel_head()
                     } else if context || resp.hovered() {
-                        CONTEXT_BLUE
+                        crate::theme::context_blue()
                     } else {
-                        HEADER_BLUE
+                        crate::theme::header_blue()
                     };
                     let r2 = if active { r.with_min_y(r.top() + 3.0) } else { r };
                     ui.painter().rect_filled(r2, egui::CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, fill);
-                    let tc = if active { TEXT } else { Color32::WHITE };
+                    let tc = if active { crate::theme::text() } else { Color32::WHITE };
                     ui.painter().text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, label, font, tc);
                     if resp.clicked() {
                         self.tab = t;
@@ -590,7 +590,7 @@ impl MATCraft {
                     if icon_button(ui, Icon::Help, BLUE, 20.0).on_hover_text("Sobre / Ajuda").clicked() {
                         acts.push(Action::About);
                     }
-                    if icon_button(ui, Icon::Save, SELECT, 20.0).on_hover_text("Salvar (Ctrl+S)").clicked() {
+                    if icon_button(ui, Icon::Save, crate::theme::select(), 20.0).on_hover_text("Salvar (Ctrl+S)").clicked() {
                         acts.push(Action::Save);
                     }
                     ui.add_space(6.0);
@@ -600,7 +600,7 @@ impl MATCraft {
                             .desired_width(220.0)
                             .margin(vec2(6.0, 2.0))
                             .background_color(Color32::WHITE)
-                            .text_color(TEXT),
+                            .text_color(crate::theme::text()),
                     );
                     if (r.changed() || r.gained_focus()) && !self.search.is_empty() {
                         open_search = Some(r.rect.left_bottom());
@@ -617,7 +617,7 @@ impl MATCraft {
     fn ribbon(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         egui::Panel::top("ribbon")
             .exact_size(96.0)
-            .frame(egui::Frame::new().fill(PANEL_HEAD).inner_margin(egui::Margin { left: 6, right: 6, top: 4, bottom: 2 }).stroke(Stroke::new(1.0_f32, BORDER)))
+            .frame(egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(egui::Margin { left: 6, right: 6, top: 4, bottom: 2 }).stroke(Stroke::new(1.0_f32, crate::theme::border())))
             .show(ui, |ui| {
                 egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
                     ui.horizontal_top(|ui| {
@@ -760,16 +760,16 @@ impl MATCraft {
                 ui.add_space(24.0);
                 match &sel_var {
                     None => {
-                        ui.label(RichText::new("No Variable Selected").color(TEXT));
+                        ui.label(RichText::new("No Variable Selected").color(crate::theme::text()));
                     }
                     Some(v) => {
                         ui.horizontal(|ui| {
                             let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                             icons::paint(ui.painter(), r, Icon::Table, if plottable.is_some() { AMBER } else { GRAY });
                             ui.add_space(4.0);
-                            ui.label(RichText::new(&v.name).color(TEXT));
+                            ui.label(RichText::new(&v.name).color(crate::theme::text()));
                         });
-                        ui.label(RichText::new(format!("{} {}", shape_text(v), v.type_name)).small().color(MUTED));
+                        ui.label(RichText::new(format!("{} {}", shape_text(v), v.type_name)).small().color(crate::theme::muted()));
                         if plottable.is_none() {
                             ui.label(RichText::new("não é plotável").small().color(Color32::from_rgb(0xb4, 0x53, 0x09)));
                         }
@@ -803,29 +803,29 @@ impl MATCraft {
                 let r = egui::Rect::from_min_size(pos2(frame.left() + 3.0 + item_w * i as f32, frame.top() + 3.0), vec2(item_w - 2.0, 66.0));
                 let resp = ui.interact(r, ui.id().with(("plotgal", i)), if on { Sense::click() } else { Sense::hover() });
                 if on && resp.hovered() {
-                    p.rect(r, 3.0, HOVER, Stroke::new(1.0_f32, Color32::from_rgb(0xa9, 0xc7, 0xe8)), egui::StrokeKind::Inside);
+                    p.rect(r, 3.0, crate::theme::hover(), Stroke::new(1.0_f32, Color32::from_rgb(0xa9, 0xc7, 0xe8)), egui::StrokeKind::Inside);
                 }
                 figure::paint_thumb(&p, egui::Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), vec2(46.0, 36.0)), *k, on);
-                p.with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(11.5), if on { TEXT } else { DISABLED });
+                p.with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(11.5), if on { crate::theme::text() } else { crate::theme::disabled() });
                 if resp.clicked() {
                     acts.push(Action::PlotKernelFig(*k));
                 }
             }
             if !on {
                 let msg = "Select variable to plot";
-                let g = p.layout_no_wrap(msg.into(), FontId::proportional(14.0), TEXT);
+                let g = p.layout_no_wrap(msg.into(), FontId::proportional(14.0), crate::theme::text());
                 let pill = egui::Rect::from_center_size(pos2(frame.left() + (frame.width() - 22.0) / 2.0, frame.center().y), g.size() + vec2(22.0, 8.0));
                 p.rect_filled(pill, 12.0, Color32::from_rgb(0xe6, 0xe6, 0xe6));
-                p.text(pill.center(), Align2::CENTER_CENTER, msg, FontId::proportional(14.0), TEXT);
-                p.text(pill.center() + vec2(0.5, 0.0), Align2::CENTER_CENTER, msg, FontId::proportional(14.0), TEXT);
+                p.text(pill.center(), Align2::CENTER_CENTER, msg, FontId::proportional(14.0), crate::theme::text());
+                p.text(pill.center() + vec2(0.5, 0.0), Align2::CENTER_CENTER, msg, FontId::proportional(14.0), crate::theme::text());
             }
             let ar = egui::Rect::from_min_max(pos2(frame.right() - 22.0, frame.top()), frame.max);
             let resp = ui.interact(ar, ui.id().with("plotgal_more"), Sense::click());
             if resp.hovered() {
-                p.rect_filled(ar.shrink(1.0), 2.0, HOVER);
+                p.rect_filled(ar.shrink(1.0), 2.0, crate::theme::hover());
             }
             p.line_segment([ar.left_top(), ar.left_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xdd, 0xdd, 0xdd)));
-            widgets::caret(&p, ar.center(), TEXT);
+            widgets::caret(&p, ar.center(), crate::theme::text());
             if resp.on_hover_text("Todos os tipos de gráfico").clicked() {
                 self.plots_gallery = !self.plots_gallery;
             }
@@ -870,9 +870,9 @@ impl MATCraft {
                                 let collapsed = self.plots_collapsed.contains(&category) && query.is_empty();
                                 let (hr, hresp) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
                                 ui.painter().rect_filled(hr, 0.0, Color32::from_rgb(0xe4, 0xe4, 0xe4));
-                                ui.painter().text(hr.left_center() + vec2(4.0, 0.0), Align2::LEFT_CENTER, category.label(), FontId::proportional(11.5), TEXT);
+                                ui.painter().text(hr.left_center() + vec2(4.0, 0.0), Align2::LEFT_CENTER, category.label(), FontId::proportional(11.5), crate::theme::text());
                                 let ac = hr.right_center() - vec2(14.0, 0.0);
-                                let (dy, st) = (if collapsed { 2.0 } else { -2.0 }, Stroke::new(1.4_f32, MUTED));
+                                let (dy, st) = (if collapsed { 2.0 } else { -2.0 }, Stroke::new(1.4_f32, crate::theme::muted()));
                                 ui.painter().line_segment([ac + vec2(-4.5, -dy), ac + vec2(0.0, dy)], st);
                                 ui.painter().line_segment([ac + vec2(0.0, dy), ac + vec2(4.5, -dy)], st);
                                 if hresp.on_hover_text(if collapsed { "Expandir" } else { "Recolher" }).clicked() {
@@ -893,10 +893,10 @@ impl MATCraft {
                                             let ok = avail.as_ref().is_some_and(|a| a.contains(k));
                                             let (r, resp) = ui.allocate_exact_size(vec2(tile_width, 66.0), if ok { Sense::click() } else { Sense::hover() });
                                             if ok && resp.hovered() {
-                                                ui.painter().rect_filled(r, 3.0, HOVER);
+                                                ui.painter().rect_filled(r, 3.0, crate::theme::hover());
                                             }
                                             figure::paint_thumb(ui.painter(), egui::Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), vec2(46.0, 36.0)), *k, ok);
-                                            ui.painter().with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(11.5), if ok { TEXT } else { DISABLED });
+                                            ui.painter().with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(11.5), if ok { crate::theme::text() } else { crate::theme::disabled() });
                                             if resp.clicked() {
                                                 acts.push(Action::PlotKernelFig(*k));
                                                 self.plots_gallery = false;
@@ -908,14 +908,14 @@ impl MATCraft {
                             }
                             if !any {
                                 ui.add_space(8.0);
-                                ui.label(RichText::new("Nenhum gráfico encontrado.").color(MUTED));
+                                ui.label(RichText::new("Nenhum gráfico encontrado.").color(crate::theme::muted()));
                             }
                         });
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
-                            ui.radio_value(&mut self.plots_all, false, RichText::new("Plots for Selection").color(TEXT));
+                            ui.radio_value(&mut self.plots_all, false, RichText::new("Plots for Selection").color(crate::theme::text()));
                             ui.add_space(12.0);
-                            ui.radio_value(&mut self.plots_all, true, RichText::new("All Plots").color(TEXT));
+                            ui.radio_value(&mut self.plots_all, true, RichText::new("All Plots").color(crate::theme::text()));
                         });
                     });
                 });
@@ -929,8 +929,8 @@ impl MATCraft {
                 ui.set_width(118.0);
                 ui.add_space(14.0);
                 ui.spacing_mut().item_spacing.y = 8.0;
-                ui.radio_value(&mut self.figwin.reuse, true, RichText::new("Reuse Figure").color(TEXT));
-                ui.radio_value(&mut self.figwin.reuse, false, RichText::new("New Figure").color(TEXT));
+                ui.radio_value(&mut self.figwin.reuse, true, RichText::new("Reuse Figure").color(crate::theme::text()));
+                ui.radio_value(&mut self.figwin.reuse, false, RichText::new("New Figure").color(crate::theme::text()));
             });
         });
         if !self.figwin.figs.is_empty() && !self.figwin.open {
