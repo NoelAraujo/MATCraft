@@ -13,7 +13,8 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
 | P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
-| P1.6 | `port-P1.6` | (este) | 15 comandos no keymap do framework; `fired` → `Action`; `shortcuts()` enxuto; 211 testes verdes |
+| B1a | `port-B1` | (este) | modelo do dock no formato do framework (`dockmodel.rs`, `Panel::Documents`); 3 testes; 214 verdes |
+| P1.6 | `port-P1.6` | 15 comandos no keymap do framework; `fired` → `Action`; `shortcuts()` enxuto; 211 testes verdes |
 | P0.7 | `port-P0.7` | `xtask hygiene --baseline` + CI; linha de base versionada; flaky sem reprodução em 8 execuções |
 | P1.5 | `port-P1.5b` | catálogo no app (498 traduções), `I18n` no `Host`, `crate::tr()` e uma palavra real da UI traduzida por ele |
 | P1.2 | `port-P1.2` | paleta lida do tema + 346 usos convertidos; 11 const apagadas; 207 testes verdes |
