@@ -135,7 +135,6 @@ impl MATCraft {
             Action::Layout(p) => {
                 self.leave_sidebar_group();
                 self.preset = p;
-                self.detached_panels.clear();
                 self.apply_layout(p);
                 if let Doc::Panel(panel) = self.doc {
                     if !self.panel_shown(panel) {
@@ -147,8 +146,8 @@ impl MATCraft {
                 // o painel Terminal só funciona no servidor com `--shell`; abrir mostra a
                 // explicação que o servidor manda em vez de esconder o recurso
                 if p == Panel::History { self.sidebar_history = false; }
-                if let Some(zone) = self.detached_panels.remove(&p) {
-                    self.place_panel(p, zone);
+                if self.dock_floating(p) {
+                    self.place_panel(p, self.zone_of(p).unwrap_or_else(|| p.home()));
                 } else {
                     self.toggle_panel(p, None);
                 }
@@ -156,24 +155,17 @@ impl MATCraft {
             }
             Action::UndockPanel(panel) => {
                 if panel == Panel::History { self.sidebar_history = false; }
-                if let Some(zone) = self.zone_of(panel) {
-                    self.detached_panels.insert(panel, zone);
-                    self.hide_panel(panel);
-                    if self.doc == Doc::Panel(panel) {
-                        self.doc = Doc::Script(0);
-                    }
+                // Soltar o painel é o *float* do framework: ele sai da coluna e passa a uma
+                // janela flutuante dentro do dock (D32).
+                self.float_panel(panel);
+                if self.doc == Doc::Panel(panel) {
+                    self.doc = Doc::Script(0);
                 }
             }
             Action::RedockPanel(panel) => {
-                if let Some(zone) = self.detached_panels.remove(&panel) {
-                    self.place_panel(panel, zone);
-                    if zone == Zone::Center {
-                        self.doc = Doc::Panel(panel);
-                    }
-                }
+                self.place_panel(panel, panel.home());
             }
             Action::DockTo(p, z) => {
-                self.detached_panels.remove(&p);
                 if p == Panel::Figures && z == Zone::Center {
                     self.hide_panel(p);
                     self.show_fig_tab = true;
@@ -269,7 +261,7 @@ impl MATCraft {
             Action::FocusPanel(panel) => {
                 self.leave_sidebar_group();
                 self.active_pane = ActivePane::Docked(panel);
-                if self.zone_of(panel).is_none() && !self.detached_panels.contains_key(&panel) {
+                if !self.panel_shown(panel) {
                     self.place_panel(panel, panel.home());
                 }
                 if self.zone_of(panel) == Some(Zone::Center) {
@@ -297,8 +289,7 @@ impl MATCraft {
                 self.leave_sidebar_group();
                 if let Some(text) = self.named_layouts.get(&name) {
                     self.workspace = std::sync::Arc::new(crate::dockmodel::load(text));
-                    self.detached_panels.clear();
-                    self.sidebar_history = false;
+                        self.sidebar_history = false;
                     self.state_dirty = true;
                 }
             }

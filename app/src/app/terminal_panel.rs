@@ -369,7 +369,7 @@ impl MATCraft {
 
     /// Traz o painel Terminal para a frente e dá-lhe o teclado.
     pub(super) fn show_terminal(&mut self) {
-        if self.zone_of(Panel::Terminal).is_none() && !self.detached_panels.contains_key(&Panel::Terminal) {
+        if !self.panel_shown(Panel::Terminal) {
             self.place_panel(Panel::Terminal, Zone::Bottom);
         }
         if self.zone_of(Panel::Terminal) == Some(Zone::Center) {
@@ -461,7 +461,7 @@ impl MATCraft {
         let covered = self.bottom_tab == Panel::Terminal
             && self.zone_of(Panel::Console) == Some(Zone::Bottom)
             && self.zone_of(Panel::Terminal) == Some(Zone::Bottom);
-        let shown = self.panel_shown(Panel::Console) || self.detached_panels.contains_key(&Panel::Console);
+        let shown = self.panel_shown(Panel::Console);
         self.frame > 0 && self.active.as_deref() == Some(kernel) && shown && !covered
     }
 

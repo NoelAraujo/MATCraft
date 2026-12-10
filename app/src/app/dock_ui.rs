@@ -63,6 +63,20 @@ impl MATCraft {
         self.workspace.layout().contains(&panel)
     }
 
+    /// Solta o painel numa janela flutuante do dock (D32).
+    pub(super) fn float_panel(&mut self, panel: Panel) {
+        let rect = egui::Rect::from_min_size(egui::pos2(120.0, 120.0), egui::vec2(430.0, 570.0));
+        let action = craft::behavior::dock::Action::float(panel, rect);
+        let workspace = std::sync::Arc::make_mut(&mut self.workspace);
+        let _ = workspace.apply(action, false, |_| craft::behavior::dock::Permissions::ALL);
+        self.state_dirty = true;
+    }
+
+    /// Se o painel está numa janela flutuante.
+    pub(super) fn dock_floating(&self, panel: Panel) -> bool {
+        self.workspace.layout().location(&panel).is_ok_and(|location| location.floating.is_some())
+    }
+
     /// Os painéis de um sítio, pela ordem de `PANELS`.
     pub(super) fn panels_in_zone(&self, zone: Zone) -> Vec<Panel> {
         crate::dockmodel::PANELS.into_iter().filter(|panel| self.zone_of(*panel) == Some(zone)).collect()
@@ -70,7 +84,6 @@ impl MATCraft {
 
     /// Põe o painel num sítio: sai do painel destacado, se estava, e entra no `Workspace`.
     pub(super) fn place_panel(&mut self, panel: Panel, zone: Zone) {
-        self.detached_panels.remove(&panel);
         let anchor = self.panel_in_zone(zone).filter(|other| *other != panel);
         let workspace = Arc::make_mut(&mut self.workspace);
         let _ = workspace.set_visible(panel, true, anchor, false, |_| Permissions::ALL);
@@ -98,7 +111,6 @@ impl MATCraft {
         self.preset = preset;
         self.workspace = Arc::new(crate::dockmodel::workspace(preset));
         self.specs = craft::tracked::Tracked::new(crate::dockmodel::Specs);
-        self.detached_panels.clear();
         self.state_dirty = true;
     }
 

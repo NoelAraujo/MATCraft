@@ -220,7 +220,7 @@ impl MATCraft {
                                     ui.close();
                                 }
                                 if ui.button("Popup").clicked() {
-                                    if !self.panel_shown(Panel::History) && !self.detached_panels.contains_key(&Panel::History) {
+                                    if !self.panel_shown(Panel::History) {
                                         self.actions.push(Action::TogglePanel(Panel::History));
                                     }
                                     self.actions.push(Action::UndockPanel(Panel::History));
@@ -709,7 +709,6 @@ impl MATCraft {
         self.replacement_window(ctx);
         self.package_confirmation(ctx);
         self.undocked_editors(ctx);
-        self.detached_panel_windows(ctx);
         self.git_output_window(ctx);
         if let Some((mut name, mut value)) = self.new_variable.take() {
             let lang = self.active_lang();

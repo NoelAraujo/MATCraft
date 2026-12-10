@@ -216,7 +216,7 @@ impl MATCraft {
         let pane = ActivePane::Docked(panel);
         self.focus_pane_on_press(ui, ui.available_rect_before_wrap(), pane);
         let accent = self.active_pane == pane;
-        let detached = self.detached_panels.contains_key(&panel);
+        let detached = self.dock_floating(panel);
         let controls_width = if detached { 60.0 } else { 22.0 };
         let (rect, resp) = widgets::panel_header_with_icon(ui, panel.icon(), panel.label(), controls_width, self.panel_headers_on_hover && !detached, accent);
         if detached {
@@ -272,30 +272,6 @@ impl MATCraft {
         }
     }
 
-    pub(super) fn detached_panel_windows(&mut self, ctx: &egui::Context) {
-        let panels: Vec<_> = self.detached_panels.keys().copied().collect();
-        for panel in panels {
-            let id = egui::ViewportId::from_hash_of(("detached_panel", panel));
-            let builder = egui::ViewportBuilder::default()
-                .with_title(panel.label()).with_inner_size([430.0, 570.0]);
-            let closed = ctx.show_viewport_immediate(id, builder, |ctx, class| {
-                self.figwin.collect_capture_screenshot(ctx);
-                if class == egui::ViewportClass::EmbeddedWindow {
-                    let mut open = true;
-                    egui::Window::new(panel.label()).id(egui::Id::new(("floating_panel", panel)))
-                        .open(&mut open).default_size([370.0, 440.0])
-                        .show(ctx, |ui| self.panel_body(ui, panel));
-                    !open
-                } else {
-                    egui::CentralPanel::default().show(ctx, |ui| self.panel_body(ui, panel));
-                    ctx.input(|input| input.viewport().close_requested())
-                }
-            });
-            if closed {
-                self.actions.push(Action::RedockPanel(panel));
-            }
-        }
-    }
 
 fn files_panel(&mut self, ui: &mut egui::Ui) {
         self.refresh_files_if_changed();
@@ -611,7 +587,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         let menu = ui.interact(menu, ui.id().with("workspace_menu"), Sense::click())
             .on_hover_text("Workspace menu");
 
-        if !self.detached_panels.contains_key(&Panel::Workspace) {
+        if !self.dock_floating(Panel::Workspace) {
             if drag.drag_started() {
             }
             drag.context_menu(|ui| self.panel_dock_menu(ui, Panel::Workspace));
@@ -655,7 +631,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
 
     fn workspace_menu(&mut self, ui: &mut egui::Ui) {
         let panel = Panel::Workspace;
-        let detached = self.detached_panels.contains_key(&panel);
+        let detached = self.dock_floating(panel);
         let ready = self.active.as_ref().is_some_and(|kernel| self.workspace_kernel_ready(kernel));
         let has_variables = !self.vars.is_empty();
         ui.set_min_width(155.0);
@@ -684,7 +660,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         ui.separator();
         ui.menu_button("Open more panels…", |ui| {
             for other in Panel::ALL.into_iter().filter(|&other| other != panel) {
-                let shown = self.panel_shown(other) || self.detached_panels.contains_key(&other);
+                let shown = self.panel_shown(other);
                 if ui.selectable_label(shown, other.label()).clicked() {
                     self.actions.push(Action::TogglePanel(other));
                     ui.close();
