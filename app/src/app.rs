@@ -171,6 +171,10 @@ pub struct MATCraft {
     fwd: Vec<PathBuf>,
 
     vars: Vec<Variable>,
+    /// Um id estável por variável (a `Table` do framework precisa de chave que sobreviva ao
+    /// renomear; o protocolo do kernel só traz o nome).
+    var_ids: std::collections::BTreeMap<String, u64>,
+    next_var_id: u64,
     var_sel: Option<String>,
     var_selection: std::collections::HashSet<String>,
     open_variables: Vec<String>,
@@ -417,6 +421,8 @@ impl MATCraft {
             back: vec![],
             fwd: vec![],
             vars: vec![],
+            var_ids: std::collections::BTreeMap::new(),
+            next_var_id: 1,
             var_sel: None,
             var_selection: Default::default(),
             open_variables: vec![],
@@ -702,7 +708,11 @@ impl MATCraft {
             "profiler_open": self.profiler_open,
             "profile_running": self.profile_running,
             "profile_report": self.profile_report.is_some(),
-            "detached": self.detached_panels.keys().map(|panel| panel.label()).collect::<Vec<_>>(),
+            "detached": crate::dockmodel::PANELS
+                .into_iter()
+                .filter(|panel| self.dock_floating(*panel))
+                .map(|panel| panel.label())
+                .collect::<Vec<_>>(),
             "undocked": self.scripts.iter().filter(|script| self.undocked.contains(&script.uid)).map(|script| script.name.clone()).collect::<Vec<_>>(),
             "find_open": self.tool_panels.find_open,
             "find_floating": self.tool_panels.floating_open(),

@@ -595,6 +595,7 @@ impl MATCraft {
                     match result {
                         Ok(ws) => {
                             self.vars = ws.variables;
+                            self.sync_var_ids();
                             self.var_selection.retain(|name| self.vars.iter().any(|v| &v.name == name));
                             if self.var_sel.as_ref().is_some_and(|name| !self.vars.iter().any(|v| &v.name == name)) {
                                 self.var_sel = None;

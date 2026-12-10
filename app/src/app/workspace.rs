@@ -304,3 +304,70 @@ mod tests {
         assert!(octave_plot_code(FigKind::Plot, "a';system('rm')").is_none());
     }
 }
+
+/// Dá um id estável a cada variável da lista (livre de `MATCraft`, para poder ser testado).
+fn assign_ids(
+    vars: &[Variable],
+    ids: &mut std::collections::BTreeMap<String, u64>,
+    next: &mut u64,
+) {
+    for variable in vars {
+        if !ids.contains_key(&variable.name) {
+            ids.insert(variable.name.clone(), *next);
+            *next += 1;
+        }
+    }
+    let names: std::collections::BTreeSet<&String> = vars.iter().map(|v| &v.name).collect();
+    ids.retain(|name, _| names.contains(name));
+}
+
+impl MATCraft {
+    /// Dá um id estável a cada variável: o nome que já tinha id mantém-no, nome novo ganha o
+    /// próximo, nome que desapareceu sai do mapa. É o que a `Table` do framework usa como chave
+    /// (e o que sobrevive a reordenar a lista ou renomear).
+    pub(super) fn sync_var_ids(&mut self) {
+        assign_ids(&self.vars, &mut self.var_ids, &mut self.next_var_id);
+    }
+
+    /// O id da variável `name`.
+    pub(super) fn var_id(&self, name: &str) -> Option<u64> {
+        self.var_ids.get(name).copied()
+    }
+}
+
+#[cfg(test)]
+mod id_tests {
+    use super::assign_ids;
+    use std::collections::BTreeMap;
+    use wire::Variable;
+
+    fn var(name: &str) -> Variable {
+        Variable {
+            name: name.to_string(),
+            type_name: "double".into(),
+            size_bytes: 8,
+            summary: "1".into(),
+            shape: Some(vec![1, 1]),
+            kind: wire::Kind::Scalar,
+        }
+    }
+
+    #[test]
+    fn the_variable_ids_survive_a_refresh_and_a_rename_gets_a_new_one() {
+        let mut ids = BTreeMap::new();
+        let mut next = 1;
+        assign_ids(&[var("a"), var("b")], &mut ids, &mut next);
+        let (a, b) = (ids["a"], ids["b"]);
+        assert_ne!(a, b);
+
+        // A lista volta noutra ordem: os ids não mudam.
+        assign_ids(&[var("b"), var("a")], &mut ids, &mut next);
+        assert_eq!((ids["a"], ids["b"]), (a, b));
+
+        // Uma variável nova ganha um id novo, e a que saiu perde o seu.
+        assign_ids(&[var("b"), var("c")], &mut ids, &mut next);
+        assert_eq!(ids["b"], b);
+        assert_ne!(ids["c"], a);
+        assert!(!ids.contains_key("a"));
+    }
+}
