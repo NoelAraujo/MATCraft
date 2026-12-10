@@ -239,7 +239,7 @@ pub(crate) fn set_actions(params: &serde_json::Value) -> Result<Vec<Action>, Str
                 let name = value.as_str().ok_or("`panel` espera texto")?;
                 let panel = Panel::ALL
                     .into_iter()
-                    .find(|panel| panel.label().to_lowercase().starts_with(name.to_lowercase().as_str()))
+                    .find(|panel| panel.label().to_lowercase().contains(name.to_lowercase().as_str()))
                     .ok_or_else(|| format!("painel desconhecido: {name}"))?;
                 actions.push(Action::FocusPanel(panel));
             }

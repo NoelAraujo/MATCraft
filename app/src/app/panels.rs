@@ -789,6 +789,10 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
     }
 
     fn history_list(&mut self, ui: &mut egui::Ui) {
+        use craft::behavior::item_source::keyed;
+        use craft::behavior::selection::Selection;
+        use craft::ui::contract::{Bind, CollectionEvent, SelectMode, ShowCollection as _};
+        use craft::ui::list::{List, ListRow};
         let mut changed = false;
         let mut direction = 0_i32;
         let mut stamp = false;
@@ -825,38 +829,41 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             };
             self.history_result = Some(matches[next]);
         }
-        let mut acts = Vec::new();
-        egui::ScrollArea::vertical().id_salt("hist").auto_shrink([false, false])
-            .stick_to_bottom(query.is_empty() && self.history_result.is_none()).show(ui, |ui| {
-                let mut previous_mark = None;
-                for index in matches {
-                    let command = &self.history[index];
-                    if let Some((&at, mark)) = self.history_marks.range(..=index).next_back() {
-                        if previous_mark != Some(at) {
-                            ui.label(RichText::new(mark).small().color(crate::theme::muted()));
-                            previous_mark = Some(at);
-                        }
-                    }
-                    let selected = self.history_result == Some(index);
-                    let (rect, row) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
-                    if selected || row.hovered() {
-                        ui.painter().rect_filled(rect, 0.0, if selected { crate::theme::select() } else { crate::theme::hover() });
-                    }
-                    ui.painter().with_clip_rect(rect).text(pos2(rect.left() + 8.0, rect.center().y),
-                        Align2::LEFT_CENTER, command, FontId::monospace(12.0), crate::theme::text());
-                    if selected && direction != 0 {
-                        row.scroll_to_me(Some(Align::Center));
-                    }
-                    if row.on_hover_text("Clique duplo para executar de novo").double_clicked() {
-                        acts.push(Action::RunCommand(command.clone()));
-                    }
-                }
-                if query.is_empty() {
-                    if let Some(mark) = self.history_marks.get(&self.history.len()) {
-                        ui.label(RichText::new(mark).small().color(crate::theme::muted()));
+        // As linhas são a `List` do framework; a chave é o índice (o histórico é append-only, e
+        // não há remoção por linha, por isso o índice não muda por baixo de uma linha).
+        let mut chosen = Vec::new();
+        if let Some(selected) = self.history_result {
+            chosen.push(selected);
+        }
+        let selection: Selection<usize> = Selection::new(chosen, None, None);
+        let rows: Vec<(usize, String)> = matches.iter().map(|index| (*index, self.history[*index].clone())).collect();
+        let source = keyed(&rows, |row| row.0).with_text(|row| std::borrow::Cow::Owned(row.1.clone()));
+        let events = List::<usize>::new("Command History")
+            .select(SelectMode::Single)
+            .selection(Bind::given(selection))
+            .show_items(ui, &source, &mut |key, icx| {
+                let text = rows.iter().find(|row| row.0 == *key).map_or_else(String::new, |row| row.1.clone());
+                ListRow::new(text).cells(icx.cells())
+            })
+            .events;
+        for event in events {
+            match event {
+                CollectionEvent::Selection { change, .. } => {
+                    use craft::behavior::selection::SelectionChange;
+                    if let SelectionChange::Set(keys) = change {
+                        self.history_result = keys.first().copied();
                     }
                 }
-            });
-        self.actions.extend(acts);
+                CollectionEvent::Picked { key, .. } => {
+                    if let Some(command) = self.history.get(key).cloned() {
+                        self.actions.push(Action::RunCommand(command));
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let Some(mark) = self.history_marks.get(&self.history.len()) {
+            ui.label(RichText::new(mark).small().color(crate::theme::muted()));
+        }
     }
 }

@@ -52,6 +52,30 @@
           }
         }
       ]
+    },
+    {
+      "id": "history",
+      "title": "Command History com a execução",
+      "steps": [
+        {
+          "method": "engine.execute",
+          "params": {
+            "code": "a = 1; b = [1 2 3]; c = 'texto';"
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 2000
+          }
+        },
+        {
+          "method": "ui.set",
+          "params": {
+            "panel": "history"
+          }
+        }
+      ]
     }
   ]
 }
