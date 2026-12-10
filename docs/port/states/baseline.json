@@ -183,6 +183,24 @@
           }
         }
       ]
+    },
+    {
+      "id": "c2-log-limits-legend",
+      "title": "Figura com escala log, limites e legenda",
+      "steps": [
+        {
+          "method": "engine.execute",
+          "params": {
+            "code": "x = 1:5; semilogy(x, 10 .^ (x - 1), '-o', x, 2 * 10 .^ (x - 1), '-s'); xlim([1 5]); ylim([1 100000]); set(gca, 'ytick', [1 10 100 1000 10000 100000]); legend('Série 1', 'Série 2', 'location', 'southwest', 'orientation', 'horizontal'); title('Escala log com limites manuais'); grid on;"
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 4000
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::axes::{nice_ticks, tick_label, tick_values};
+use super::axes::{Axis, nice_ticks, tick_label};
 use super::paint_3d::paint_3d;
 use super::analysis::{fmt_g, histogram, stats, STAT_NAMES};
-use super::model::{Dash, Fig, FigKind, Marker, TextAlign, ORDER};
+use super::model::{AxisScale, ColorbarLocation, Dash, Fig, FigKind, FigureRenderer, LegendLocation, LegendOrientation, Marker, TextAlign, ORDER};
 use egui::epaint::TextShape;
 use egui::{pos2, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
 
@@ -74,7 +74,7 @@ impl FigLayout {
         let a = self.axes;
         let fx = ((p.x - a.left()) / a.width()) as f64;
         let fy = ((a.bottom() - p.y) / a.height()) as f64;
-        let inv = |f: f64, lo: f64, hi: f64, log: bool| if log { 10f64.powf(lo.log10() + f * (hi.log10() - lo.log10())) } else { lo + f * (hi - lo) };
+        let inv = |f, lo, hi, log| Axis { limits: [lo, hi], log }.value(f);
         Some((inv(fx, x0, x1, lx), inv(fy, y0, y1, ly)))
     }
 
@@ -98,22 +98,57 @@ impl FigLayout {
     }
 }
 
+fn cartesian_axes(fig: &Fig) -> (Axis, Axis) {
+    let (mut auto, lx, ly) = fig.auto_limits();
+    let props = &fig.inspector;
+    let series = fig.data.series();
+    let n = series.iter().map(Vec::len).max().unwrap_or_default();
+    let horizontal = matches!(fig.kind, FigKind::Barh | FigKind::BarhStacked);
+    let (xs, ys) = if fig.kind.cell_grid() {
+        (vec![auto[0], auto[1]], vec![auto[2], auto[3]])
+    } else if fig.kind == FigKind::Histogram {
+        histogram(&fig.data.values())
+    } else {
+        let mut values: Vec<f64> = series.iter().flatten().flatten().copied().collect();
+        if fig.kind == FigKind::Pareto {
+            values.iter_mut().for_each(|v| *v = v.abs());
+        }
+        if matches!(fig.kind, FigKind::BarStacked | FigKind::BarhStacked) {
+            for i in 0..n {
+                let (mut positive, mut negative) = (0.0, 0.0);
+                for v in series.iter().filter_map(|s| s.get(i).copied().flatten()) {
+                    let sum = if v < 0.0 { &mut negative } else { &mut positive };
+                    *sum += v;
+                    values.push(*sum);
+                }
+            }
+        }
+        let indices = vec![1.0, n.max(1) as f64];
+        if horizontal { (values, indices) } else { (indices, values) }
+    };
+    if lx && props.x_axis.scale == Some(AxisScale::Linear) {
+        (auto[0], auto[1], _) = nice_ticks(1.0, n.max(1) as f64);
+    }
+    if ly && props.y_axis.scale == Some(AxisScale::Linear) {
+        let (lo, hi) = ys.iter().filter(|v| v.is_finite()).fold(
+            (f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &v| (lo.min(v), hi.max(v))
+        );
+        let (lo, hi) = if lo.is_finite() { (lo, hi) } else { (0.0, 1.0) };
+        (auto[2], auto[3], _) = nice_ticks(lo, hi);
+    }
+    (
+        Axis::new(&props.x_axis, lx, [auto[0], auto[1]], fig.view.map(|v| [v[0], v[1]]), xs),
+        Axis::new(&props.y_axis, ly, [auto[2], auto[3]], fig.view.map(|v| [v[2], v[3]]), ys),
+    )
+}
+
 /// Calcula as geometrias de interação sem desenhar a figura.
 pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
     let mut lay = FigLayout::default();
     let ink = if fig.dark { Color32::from_rgb(0xe0, 0xe0, 0xe0) } else { fig.edge_color };
     let tick_font = font(fig, 1.0);
     let title_font = font(fig, 1.1);
-    let mut axes = Rect::from_min_size(
-        pos2(rect.left() + rect.width() * 0.13, rect.top() + rect.height() * (1.0 - 0.11 - 0.815)),
-        vec2(rect.width() * 0.775, rect.height() * 0.815),
-    );
-    if fig.colorbar {
-        axes.max.x -= 50.0;
-    }
-    if !fig.subtitle.is_empty() {
-        axes.min.y += 16.0;
-    }
+    let axes = plot_rect(fig, p, rect, &tick_font, ink, fig.renderer == FigureRenderer::Rust);
     lay.axes = axes;
     lay.dots = Rect::from_center_size(pos2(axes.right() - 8.0, axes.top() - 12.0), vec2(22.0, 14.0));
 
@@ -150,20 +185,22 @@ pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
     }
 
     if fig.kind.is_pie() || fig.kind.is_3d() || fig.kind.is_polar() {
+        lay.legend = interaction_legend(fig, p, axes, &tick_font, ink, &lay.lines);
         return lay;
     }
 
-    let (lim, lx, ly) = fig.limits();
-    let [x0, x1, y0, y1] = lim;
-    lay.map = Some((lim, lx, ly));
-    let mx = |x: f64| {
-        let f = if lx { (x.max(1e-300).log10() - x0.log10()) / (x1.log10() - x0.log10()) } else { (x - x0) / (x1 - x0) };
-        axes.left() + axes.width() * f as f32
+    let (x_axis, y_axis) = if fig.renderer == FigureRenderer::Rust {
+        cartesian_axes(fig)
+    } else {
+        let ([x0, x1, y0, y1], lx, ly) = fig.limits();
+        (Axis { limits: [x0, x1], log: lx }, Axis { limits: [y0, y1], log: ly })
     };
-    let my = |y: f64| {
-        let f = if ly { (y.max(1e-300).log10() - y0.log10()) / (y1.log10() - y0.log10()) } else { (y - y0) / (y1 - y0) };
-        axes.bottom() - axes.height() * f as f32
-    };
+    let [x0, x1] = x_axis.limits;
+    let [y0, y1] = y_axis.limits;
+    lay.map = Some(([x0, x1, y0, y1], x_axis.log, y_axis.log));
+    let mx = |x| axes.left() + axes.width() * x_axis.fraction(x) as f32;
+    let my = |y| axes.bottom() - axes.height() * y_axis.fraction(y) as f32;
+    let base_y = my(if y_axis.log { 0.0f64.clamp(y0, y1) } else { 0.0 });
 
     match fig.kind {
         FigKind::Histogram => {
@@ -172,9 +209,12 @@ pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
                 counts
                     .iter()
                     .enumerate()
-                    .map(|(i, count)| {
-                        let r = Rect::from_min_max(pos2(mx(edges[i]), my(*count)), pos2(mx(edges[i + 1]), my(0.0)));
-                        r.center_top()
+                    .filter_map(|(i, count)| {
+                        if !x_axis.accepts(edges[i]) || !x_axis.accepts(edges[i + 1]) || !y_axis.accepts(*count) {
+                            return None;
+                        }
+                        let r = Rect::from_min_max(pos2(mx(edges[i]), my(*count)), pos2(mx(edges[i + 1]), base_y));
+                        r.is_finite().then(|| r.center_top())
                     })
                     .collect(),
             );
@@ -189,9 +229,10 @@ pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
                     .iter()
                     .enumerate()
                     .filter_map(|(i, value)| {
-                        value.map(|value| {
+                        value.and_then(|value| {
                             let cx = i as f64 + 1.0 - group / 2.0 + bw * (si as f64 + 0.5);
-                            Rect::from_two_pos(pos2(mx(cx - bw / 2.0), my(value)), pos2(mx(cx + bw / 2.0), my(0.0))).center_top()
+                            let r = Rect::from_two_pos(pos2(mx(cx - bw / 2.0), my(value)), pos2(mx(cx + bw / 2.0), base_y));
+                            (y_axis.accepts(value) && r.is_finite()).then(|| r.center_top())
                         })
                     })
                     .collect();
@@ -205,13 +246,14 @@ pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
                     .iter()
                     .enumerate()
                     .filter_map(|(i, value)| value.map(|value| (i as f64 + 1.0, value)))
-                    .filter(|(x, y)| (!lx || *x > 0.0) && (!ly || *y > 0.0))
+                    .filter(|(x, y)| x_axis.accepts(*x) && y_axis.accepts(*y))
                     .map(|(x, y)| pos2(mx(x), my(y)))
                     .collect();
                 lay.lines.push(points);
             }
         }
     }
+    lay.legend = interaction_legend(fig, p, axes, &tick_font, ink, &lay.lines);
     lay
 }
 
@@ -309,16 +351,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     let tick_font = font(fig, 1.0);
     let title_font = font(fig, 1.1);
     // posição padrão dos eixos: [0.13 0.11 0.775 0.815] da figura
-    let mut axes = Rect::from_min_size(
-        pos2(rect.left() + rect.width() * 0.13, rect.top() + rect.height() * (1.0 - 0.11 - 0.815)),
-        vec2(rect.width() * 0.775, rect.height() * 0.815),
-    );
-    if fig.colorbar {
-        axes.max.x -= 50.0;
-    }
-    if !fig.subtitle.is_empty() {
-        axes.min.y += 16.0;
-    }
+    let axes = plot_rect(fig, p, rect, &tick_font, ink, true);
     lay.axes = axes;
     lay.dots = Rect::from_center_size(pos2(axes.right() - 8.0, axes.top() - 12.0), vec2(22.0, 14.0));
 
@@ -342,36 +375,42 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     lay.xlabel = Rect::from_center_size(pos2(axes.center().x, axes.bottom() + 34.0), vec2(200.0, 18.0));
     lay.ylabel = Rect::from_center_size(pos2(axes.left() - 48.0, axes.center().y), vec2(18.0, 200.0));
 
-    if fig.kind.is_pie() {
-        paint_pie(fig, p, axes, &mut lay);
-        return lay;
-    }
-    if fig.kind.is_polar() {
-        paint_polar(fig, p, axes);
-        return lay;
-    }
-    if fig.kind.is_3d() {
-        paint_3d(fig, p, axes);
+    if fig.kind.is_pie() || fig.kind.is_polar() || fig.kind.is_3d() {
+        if fig.kind.is_pie() {
+            paint_pie(fig, p, axes);
+        } else if fig.kind.is_polar() {
+            paint_polar(fig, p, axes);
+        } else {
+            paint_3d(fig, p, axes);
+        }
         if fig.colorbar {
             paint_colorbar(fig, p, axes, &tick_font, ink);
+        }
+        if fig.legend {
+            lay.legend = Some(paint_legend(fig, p, axes, &tick_font, ink, &lay.lines));
         }
         return lay;
     }
 
     p.rect_filled(axes, 0.0, fig.axes_fill());
-    let (lim, lx, ly) = fig.limits();
-    let [x0, x1, y0, y1] = lim;
-    lay.map = Some((lim, lx, ly));
-    let mx = |x: f64| -> f32 {
-        let f = if lx { (x.max(1e-300).log10() - x0.log10()) / (x1.log10() - x0.log10()) } else { (x - x0) / (x1 - x0) };
-        axes.left() + axes.width() * f as f32
+    let (x_axis, y_axis) = cartesian_axes(fig);
+    let [x0, x1] = x_axis.limits;
+    let [y0, y1] = y_axis.limits;
+    lay.map = Some(([x0, x1, y0, y1], x_axis.log, y_axis.log));
+    let mx = |x| axes.left() + axes.width() * x_axis.fraction(x) as f32;
+    let my = |y| axes.bottom() - axes.height() * y_axis.fraction(y) as f32;
+    let base_y = my(if y_axis.log { 0.0f64.clamp(y0, y1) } else { 0.0 });
+    let ticks = |axis: Axis, props: &super::model::AxisProps, count| {
+        axis.ticks(props.ticks.as_deref(), || {
+            if fig.kind.int_ticks() && !axis.log {
+                (1..=count).map(|v| v as f64).collect()
+            } else {
+                axis.auto_ticks()
+            }
+        })
     };
-    let my = |y: f64| -> f32 {
-        let f = if ly { (y.max(1e-300).log10() - y0.log10()) / (y1.log10() - y0.log10()) } else { (y - y0) / (y1 - y0) };
-        axes.bottom() - axes.height() * f as f32
-    };
-    let xt = if fig.kind.int_ticks() { (1..=fig.data.ncols()).map(|v| v as f64).collect() } else { tick_values(x0, x1, lx) };
-    let yt = if fig.kind.int_ticks() { (1..=fig.data.nrows()).map(|v| v as f64).collect() } else { tick_values(y0, y1, ly) };
+    let xt = ticks(x_axis, &fig.inspector.x_axis, fig.data.ncols());
+    let yt = ticks(y_axis, &fig.inspector.y_axis, fig.data.nrows());
     let grid_c = if fig.dark { Color32::from_rgba_unmultiplied(255, 255, 255, 40) } else { Color32::from_rgb(0xdf, 0xdf, 0xdf) };
     let minor_c = if fig.dark { Color32::from_rgba_unmultiplied(255, 255, 255, 20) } else { Color32::from_rgb(0xee, 0xee, 0xee) };
     if fig.minor_grid {
@@ -405,7 +444,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     let pc = p.with_clip_rect(axes.intersect(p.clip_rect()));
     match fig.kind {
         k if k.cell_grid() => paint_grid_kind(fig, &pc, &mx, &my),
-        FigKind::Barh | FigKind::BarStacked | FigKind::BarhStacked | FigKind::Pareto => paint_bars(fig, &pc, &mx, &my, ink, &mut lay),
+        FigKind::Barh | FigKind::BarStacked | FigKind::BarhStacked | FigKind::Pareto => paint_bars(fig, &pc, &mx, &my, if matches!(fig.kind, FigKind::Barh | FigKind::BarhStacked) { x_axis } else { y_axis }, ink, &mut lay),
         FigKind::Histogram => {
             let vals = fig.data.values();
             let (edges, counts) = histogram(&vals);
@@ -413,7 +452,8 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
             let fill = Color32::from_rgba_unmultiplied(lp.color.r(), lp.color.g(), lp.color.b(), 150);
             let mut pts = vec![];
             for (i, c) in counts.iter().enumerate() {
-                let r = Rect::from_min_max(pos2(mx(edges[i]), my(*c)), pos2(mx(edges[i + 1]), my(0.0)));
+                if !x_axis.accepts(edges[i]) || !x_axis.accepts(edges[i + 1]) || !y_axis.accepts(*c) { continue; }
+                let r = Rect::from_min_max(pos2(mx(edges[i]), my(*c)), pos2(mx(edges[i + 1]), base_y));
                 pc.rect_filled(r, 0.0, fill);
                 pc.rect_stroke(r, 0.0, Stroke::new(lp.width.max(0.5), ink), StrokeKind::Middle);
                 pts.push(r.center_top());
@@ -429,9 +469,9 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                 let lp = &fig.lines[si.min(fig.lines.len() - 1)];
                 let mut pts = vec![];
                 for (i, v) in s.iter().enumerate() {
-                    if let Some(v) = v {
+                    if let Some(v) = v.filter(|v| y_axis.accepts(*v)) {
                         let cx = i as f64 + 1.0 - group / 2.0 + bw * (si as f64 + 0.5);
-                        let r = Rect::from_two_pos(pos2(mx(cx - bw / 2.0), my(*v)), pos2(mx(cx + bw / 2.0), my(0.0)));
+                        let r = Rect::from_two_pos(pos2(mx(cx - bw / 2.0), my(v)), pos2(mx(cx + bw / 2.0), base_y));
                         pc.rect_filled(r, 0.0, lp.color);
                         pc.rect_stroke(r, 0.0, Stroke::new(0.5_f32, ink), StrokeKind::Middle);
                         pts.push(r.center_top());
@@ -449,24 +489,25 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                     .iter()
                     .enumerate()
                     .filter_map(|(i, v)| v.map(|v| (i as f64 + 1.0, v)))
-                    .filter(|(x, y)| (!lx || *x > 0.0) && (!ly || *y > 0.0))
                     .collect();
                 let scr: Vec<Pos2> = pts.iter().map(|(x, y)| pos2(mx(*x), my(*y))).collect();
+                let valid: Vec<Pos2> = scr.iter().copied().filter(|q| q.is_finite()).collect();
+                let runs = || scr.split(|q| !q.is_finite());
                 match fig.kind {
                     FigKind::Area => {
                         let base = my(0.0f64.clamp(y0, y1));
-                        for w in scr.windows(2) {
+                        for w in runs().flat_map(|run| run.windows(2)) {
                             pc.add(Shape::convex_polygon(vec![w[0], w[1], pos2(w[1].x, base), pos2(w[0].x, base)], lp.color, Stroke::NONE));
                         }
-                        dashed(&pc, &scr, Stroke::new(0.8_f32, ink), lp.dash);
+                        for run in runs() { dashed(&pc, run, Stroke::new(0.8_f32, ink), lp.dash); }
                     }
                     FigKind::Scatter => {
-                        for q in &scr {
+                        for q in &valid {
                             pc.circle_stroke(*q, 3.5, Stroke::new(lp.width.max(0.8), lp.color));
                         }
                     }
                     FigKind::Bubblechart => {
-                        for (q, (_, v)) in scr.iter().zip(pts.iter()) {
+                        for (q, (_, v)) in scr.iter().zip(pts.iter()).filter(|(q, _)| q.is_finite()) {
                             let t = if bubble_hi > bubble_lo { ((*v - bubble_lo) / (bubble_hi - bubble_lo)) as f32 } else { 0.5 };
                             let radius = 4.0 + 12.0 * t;
                             pc.circle_filled(*q, radius, Color32::from_rgba_unmultiplied(lp.color.r(), lp.color.g(), lp.color.b(), 130));
@@ -474,36 +515,36 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                         }
                     }
                     FigKind::Stairs => {
-                        let mut st_pts = vec![];
-                        for w in scr.windows(2) {
-                            st_pts.push(w[0]);
-                            st_pts.push(pos2(w[1].x, w[0].y));
+                        for run in runs() {
+                            let mut st_pts = vec![];
+                            for w in run.windows(2) {
+                                st_pts.push(w[0]);
+                                st_pts.push(pos2(w[1].x, w[0].y));
+                            }
+                            st_pts.extend(run.last().copied());
+                            dashed(&pc, &st_pts, st, lp.dash);
                         }
-                        if let Some(l) = scr.last() {
-                            st_pts.push(*l);
-                        }
-                        dashed(&pc, &st_pts, st, lp.dash);
                     }
                     FigKind::Stem => {
                         let base = my(0.0f64.clamp(y0, y1));
-                        for q in &scr {
+                        for q in &valid {
                             pc.line_segment([pos2(q.x, base), *q], st);
                             pc.circle_stroke(*q, 3.0, st);
                         }
                     }
-                    _ => dashed(&pc, &scr, st, lp.dash),
+                    _ => { for run in runs() { dashed(&pc, run, st, lp.dash); } }
                 }
                 if lp.marker != Marker::None && !matches!(fig.kind, FigKind::Scatter | FigKind::Bubblechart) {
-                    for q in &scr {
+                    for q in &valid {
                         marker(&pc, *q, lp.marker, lp.color, lp.width);
                     }
                 }
                 if pick == Some(Pick::Line(si)) {
-                    for q in scr.iter().step_by((scr.len() / 12).max(1)) {
+                    for q in valid.iter().step_by((valid.len() / 12).max(1)) {
                         pc.rect_filled(Rect::from_center_size(*q, vec2(5.0, 5.0)), 0.0, Color32::from_rgb(0x00, 0x72, 0xbd));
                     }
                 }
-                lay.lines.push(scr);
+                lay.lines.push(valid);
             }
             // ajustes de curva
             let fits = fig.computed_fits();
@@ -512,12 +553,13 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                 let n = 240;
                 let pts: Vec<Pos2> = (0..=n)
                     .map(|i| {
-                        let x = x0 + (x1 - x0) * i as f64 / n as f64;
+                        let x = x_axis.value(i as f64 / n as f64);
                         pos2(mx(x), my(f.eval(x)))
                     })
-                    .filter(|q| q.y.is_finite())
                     .collect();
-                pc.add(Shape::line(pts, Stroke::new(0.9_f32, col)));
+                for run in pts.split(|q| !q.is_finite()).filter(|run| run.len() > 1) {
+                    pc.add(Shape::line(run.to_vec(), Stroke::new(0.9_f32, col)));
+                }
             }
             if !fig.stat_lines.is_empty() {
                 let (_, ys) = fig.xy(fig.fit_series);
@@ -528,6 +570,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                     }
                     let col = ORDER[(k + 3) % ORDER.len()];
                     let yy = my(st[*i]);
+                    if !yy.is_finite() { continue; }
                     pc.extend(Shape::dashed_line(&[pos2(axes.left(), yy), pos2(axes.right(), yy)], Stroke::new(1.0_f32, col), 6.0, 3.0));
                     pc.text(pos2(axes.right() - 4.0, yy - 2.0), Align2::RIGHT_BOTTOM, format!("y {}", STAT_NAMES[*i]), tick_font.clone(), col);
                 }
@@ -564,7 +607,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
         if fig.box_on {
             p.line_segment([pos2(x, axes.top()), pos2(x, axes.top() + tl)], st);
         }
-        paint_tick_label(p, pos2(x, axes.bottom() + 4.0), Align2::CENTER_TOP, *v, lx, &tick_font, ink);
+        paint_tick_label(p, pos2(x, axes.bottom() + 4.0), Align2::CENTER_TOP, *v, x_axis.log, &tick_font, ink);
     }
     for v in &yt {
         let y = my(*v);
@@ -575,7 +618,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
         if fig.box_on {
             p.line_segment([pos2(axes.right(), y), pos2(axes.right() - tl, y)], st);
         }
-        paint_tick_label(p, pos2(axes.left() - 5.0, y), Align2::RIGHT_CENTER, *v, ly, &tick_font, ink);
+        paint_tick_label(p, pos2(axes.left() - 5.0, y), Align2::RIGHT_CENTER, *v, y_axis.log, &tick_font, ink);
     }
     if fig.box_on {
         p.rect_stroke(axes, 0.0, st, StrokeKind::Middle);
@@ -587,6 +630,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     if fig.kind == FigKind::Pareto {
         for k in 0..=5 {
             let y = my(y1 * k as f64 / 5.0);
+            if !y.is_finite() { continue; }
             p.line_segment([pos2(axes.right() - tl, y), pos2(axes.right(), y)], st);
             p.text(pos2(axes.right() + 5.0, y), Align2::LEFT_CENTER, format!("{}%", k * 20), tick_font.clone(), ink);
         }
@@ -610,7 +654,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
         paint_colorbar(fig, p, axes, &tick_font, ink);
     }
     if fig.legend {
-        lay.legend = Some(paint_legend(fig, p, axes, &tick_font, ink));
+        lay.legend = Some(paint_legend(fig, p, axes, &tick_font, ink, &lay.lines));
     }
     if pick == Some(Pick::Axes) {
         for q in [axes.left_top(), axes.center_top(), axes.right_top(), axes.left_center(), axes.right_center(), axes.left_bottom(), axes.center_bottom(), axes.right_bottom()] {
@@ -625,10 +669,11 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     lay
 }
 
-fn paint_tick_label(p: &Painter, at: Pos2, align: Align2, v: f64, log: bool, f: &FontId, c: Color32) {
-    if log {
-        let k = v.log10().round() as i32;
-        let base = p.layout_no_wrap("10".into(), f.clone(), c);
+pub(super) fn paint_tick_label(p: &Painter, at: Pos2, align: Align2, v: f64, log: bool, f: &FontId, c: Color32) {
+    let exponent = v.abs().log10();
+    if log && (exponent - exponent.round()).abs() < 1e-9 {
+        let k = exponent.round() as i32;
+        let base = p.layout_no_wrap(if v < 0.0 { "−10" } else { "10" }.into(), f.clone(), c);
         let sup = p.layout_no_wrap(k.to_string(), FontId::new(f.size * 0.72, f.family.clone()), c);
         let w = base.size().x + sup.size().x;
         let r = align.anchor_size(at + vec2(0.0, 3.0), vec2(w, base.size().y));
@@ -640,18 +685,19 @@ fn paint_tick_label(p: &Painter, at: Pos2, align: Align2, v: f64, log: bool, f: 
     }
 }
 
-fn paint_legend(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32) -> Rect {
+fn legend_entries(fig: &Fig) -> Vec<(String, Color32, Dash)> {
+    let label = |i: usize, fallback: String| fig.inspector.legend.labels.get(i).and_then(Clone::clone).unwrap_or(fallback);
     let mut entries: Vec<(String, Color32, Dash)> = vec![];
     match fig.kind {
-        FigKind::Pie => {
+        FigKind::Pie | FigKind::Donut => {
             let n = fig.data.values().len();
             for i in 0..n.min(12) {
-                entries.push((format!("{}", i + 1), fig.colormap.at(i as f64 / (n.max(2) - 1) as f64), Dash::Solid));
+                entries.push((label(i, (i + 1).to_string()), fig.colormap.at(i as f64 / (n.max(2) - 1) as f64), Dash::Solid));
             }
         }
         _ => {
-            for (i, l) in fig.lines.iter().enumerate().take(fig.data.series().len()) {
-                entries.push((format!("data{}", i + 1), l.color, l.dash));
+            for (i, l) in fig.lines.iter().enumerate().take(if fig.kind.is_3d() { 1 } else { fig.data.series().len() }) {
+                entries.push((label(i, format!("data{}", i + 1)), l.color, l.dash));
             }
             if fig.kind.xy() {
                 for (k, fk) in fig.fits.iter().enumerate() {
@@ -660,20 +706,150 @@ fn paint_legend(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32) ->
             }
         }
     }
-    let tw = entries.iter().map(|(t, ..)| p.layout_no_wrap(t.clone(), f.clone(), ink).size().x).fold(0.0, f32::max);
+    entries
+}
+
+fn legend_size(fig: &Fig, p: &Painter, f: &FontId, ink: Color32, entries: &[(String, Color32, Dash)]) -> egui::Vec2 {
+    let widths = entries.iter().map(|(t, ..)| p.layout_no_wrap(t.clone(), f.clone(), ink).size().x + 46.0);
     let row = f.size + 3.0;
-    let size = vec2(tw + 52.0, entries.len() as f32 * row + 6.0);
-    let r = Rect::from_min_size(pos2(axes.right() - size.x - 8.0, axes.top() + 8.0), size);
+    if fig.inspector.legend.orientation == LegendOrientation::Horizontal {
+        vec2(widths.sum::<f32>() + 6.0, row + 6.0)
+    } else {
+        vec2(widths.fold(0.0, f32::max) + 6.0, entries.len() as f32 * row + 6.0)
+    }
+}
+
+fn legend_anchor(location: LegendLocation) -> (i8, i8, bool) {
+    use LegendLocation::*;
+    match location {
+        Northeast | Best => (1, -1, false),
+        North => (0, -1, false),
+        Northwest => (-1, -1, false),
+        East => (1, 0, false),
+        West => (-1, 0, false),
+        Southeast => (1, 1, false),
+        South => (0, 1, false),
+        Southwest => (-1, 1, false),
+        NortheastOutside | BestOutside => (1, -1, true),
+        NorthOutside => (0, -1, true),
+        NorthwestOutside => (-1, -1, true),
+        EastOutside => (1, 0, true),
+        WestOutside => (-1, 0, true),
+        SoutheastOutside => (1, 1, true),
+        SouthOutside => (0, 1, true),
+        SouthwestOutside => (-1, 1, true),
+    }
+}
+
+const COLORBAR_GUTTER: f32 = 50.0;
+
+fn colorbar_outside(fig: &Fig) -> Option<(i8, i8)> {
+    use ColorbarLocation::*;
+    if !fig.colorbar {
+        return None;
+    }
+    match fig.inspector.colorbar.location {
+        NorthOutside => Some((0, -1)),
+        SouthOutside => Some((0, 1)),
+        EastOutside => Some((1, 0)),
+        WestOutside => Some((-1, 0)),
+        _ => None,
+    }
+}
+
+fn plot_rect(fig: &Fig, p: &Painter, rect: Rect, f: &FontId, ink: Color32, native: bool) -> Rect {
+    let mut axes = Rect::from_min_size(
+        pos2(rect.left() + rect.width() * 0.13, rect.top() + rect.height() * (1.0 - 0.11 - 0.815)),
+        vec2(rect.width() * 0.775, rect.height() * 0.815),
+    );
+    if !fig.subtitle.is_empty() {
+        axes.min.y += 16.0;
+    }
+    if !native {
+        if fig.colorbar { axes.max.x -= COLORBAR_GUTTER; }
+        return axes;
+    }
+    let mut reserve = |x: i8, y: i8, amount: f32| {
+        if x != 0 {
+            let amount = amount.min(axes.width() * 0.5);
+            if x < 0 { axes.min.x += amount; } else { axes.max.x -= amount; }
+        } else {
+            let amount = amount.min(axes.height() * 0.5);
+            if y < 0 { axes.min.y += amount; } else { axes.max.y -= amount; }
+        }
+    };
+    if let Some((x, y)) = colorbar_outside(fig) {
+        reserve(x, y, COLORBAR_GUTTER);
+    }
+    if fig.legend {
+        let (x, y, outside) = legend_anchor(fig.inspector.legend.location);
+        if outside {
+            let size = legend_size(fig, p, f, ink, &legend_entries(fig));
+            reserve(x, y, if x != 0 { size.x + 8.0 } else { size.y + 8.0 });
+        }
+    }
+    axes
+}
+
+fn legend_rect(fig: &Fig, axes: Rect, size: egui::Vec2, lines: &[Vec<Pos2>]) -> Rect {
+    let place = |location| {
+        let (x, y, outside) = legend_anchor(location);
+        let left = match (x, outside) {
+            (-1, true) => axes.left() - size.x - 8.0,
+            (1, true) => axes.right() + 8.0,
+            (-1, false) => axes.left() + 8.0,
+            (1, false) => axes.right() - size.x - 8.0,
+            _ => axes.center().x - size.x / 2.0,
+        };
+        let top = match (y, outside && x == 0) {
+            (-1, true) => axes.top() - size.y - 8.0,
+            (1, true) => axes.bottom() + 8.0,
+            (-1, false) => axes.top() + 8.0,
+            (1, false) => axes.bottom() - size.y - 8.0,
+            _ => axes.center().y - size.y / 2.0,
+        };
+        let side = if x == 0 { (0, y) } else { (x, 0) };
+        let offset = if outside && colorbar_outside(fig) == Some(side) {
+            vec2(f32::from(side.0), f32::from(side.1)) * COLORBAR_GUTTER
+        } else {
+            egui::Vec2::ZERO
+        };
+        Rect::from_min_size(pos2(left, top) + offset, size)
+    };
+    if fig.inspector.legend.location == LegendLocation::Best {
+        use LegendLocation::*;
+        [Northeast, Northwest, Southeast, Southwest, East, West, North, South]
+            .into_iter().map(place)
+            .min_by_key(|r| lines.iter().flatten().filter(|q| r.contains(**q)).count())
+            .unwrap_or_else(|| place(Northeast))
+    } else {
+        place(fig.inspector.legend.location)
+    }
+}
+
+fn interaction_legend(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32, lines: &[Vec<Pos2>]) -> Option<Rect> {
+    (fig.legend && fig.renderer == FigureRenderer::Rust).then(|| legend_rect(fig, axes, legend_size(fig, p, f, ink, &legend_entries(fig)), lines))
+}
+
+fn paint_legend(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32, lines: &[Vec<Pos2>]) -> Rect {
+    let entries = legend_entries(fig);
+    let size = legend_size(fig, p, f, ink, &entries);
+    let r = legend_rect(fig, axes, size, lines);
+    let row = f.size + 3.0;
+    let horizontal = fig.inspector.legend.orientation == LegendOrientation::Horizontal;
+    let mut x = r.left();
     p.rect_filled(r, 0.0, fig.axes_fill());
     p.rect_stroke(r, 0.0, Stroke::new(0.8_f32, ink), StrokeKind::Inside);
     for (i, (t, c, d)) in entries.iter().enumerate() {
-        let y = r.top() + 3.0 + row * (i as f32 + 0.5);
+        let y = r.top() + 3.0 + row * (if horizontal { 0.0 } else { i as f32 } + 0.5);
+        let right = if horizontal { x + p.layout_no_wrap(t.clone(), f.clone(), ink).size().x + 46.0 } else { r.right() - 6.0 };
         if fig.kind.is_pie() {
-            p.rect_filled(Rect::from_center_size(pos2(r.left() + 18.0, y), vec2(14.0, 9.0)), 0.0, *c);
+            p.rect_filled(Rect::from_center_size(pos2(x + 18.0, y), vec2(14.0, 9.0)), 0.0, *c);
         } else {
-            dashed(p, &[pos2(r.left() + 6.0, y), pos2(r.left() + 36.0, y)], Stroke::new(1.0_f32, *c), *d);
+            dashed(p, &[pos2(x + 6.0, y), pos2(x + 36.0, y)], Stroke::new(1.0_f32, *c), *d);
         }
-        p.text(pos2(r.right() - 6.0, y), Align2::RIGHT_CENTER, t, f.clone(), ink);
+        p.text(pos2(right, y), Align2::RIGHT_CENTER, t, f.clone(), ink);
+        if horizontal { x = right; }
     }
     r
 }
@@ -685,19 +861,46 @@ pub(super) fn grid_range(fig: &Fig) -> (f64, f64) {
 }
 
 fn paint_colorbar(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32) {
-    let bar = Rect::from_min_max(pos2(axes.right() + 14.0, axes.top()), pos2(axes.right() + 28.0, axes.bottom()));
+    use ColorbarLocation::*;
+    let location = fig.inspector.colorbar.location;
+    let horizontal = matches!(location, North | South | NorthOutside | SouthOutside);
+    let (x, y) = match location {
+        North => (axes.left(), axes.top() + 14.0),
+        NorthOutside => (axes.left(), axes.top() - 28.0),
+        South => (axes.left(), axes.bottom() - 28.0),
+        SouthOutside => (axes.left(), axes.bottom() + 14.0),
+        East => (axes.right() - 28.0, axes.top()),
+        EastOutside => (axes.right() + 14.0, axes.top()),
+        West => (axes.left() + 14.0, axes.top()),
+        WestOutside => (axes.left() - 28.0, axes.top()),
+    };
+    let size = if horizontal { vec2(axes.width(), 14.0) } else { vec2(14.0, axes.height()) };
+    let bar = Rect::from_min_size(pos2(x, y), size);
     let n = 64;
     for i in 0..n {
         let t0 = i as f32 / n as f32;
-        let r = Rect::from_min_max(pos2(bar.left(), bar.bottom() - bar.height() * (t0 + 1.0 / n as f32)), pos2(bar.right(), bar.bottom() - bar.height() * t0 + 0.5));
+        let t1 = (i + 1) as f32 / n as f32;
+        let r = if horizontal {
+            Rect::from_min_max(pos2(bar.left() + bar.width() * t0, bar.top()), pos2(bar.left() + bar.width() * t1 + 0.5, bar.bottom()))
+        } else {
+            Rect::from_min_max(pos2(bar.left(), bar.bottom() - bar.height() * t1), pos2(bar.right(), bar.bottom() - bar.height() * t0 + 0.5))
+        };
         p.rect_filled(r, 0.0, fig.colormap.at(t0 as f64));
     }
-    p.rect_stroke(bar, 0.0, Stroke::new(0.8_f32, ink), StrokeKind::Middle);
+    let stroke = Stroke::new(0.8_f32, ink);
+    p.rect_stroke(bar, 0.0, stroke, StrokeKind::Middle);
     let (lo, hi) = if fig.kind.uses_grid() { grid_range(fig) } else { (0.0, 1.0) };
-    for v in tick_values(lo, hi, false) {
-        let y = bar.bottom() - bar.height() * ((v - lo) / (hi - lo)) as f32;
-        p.line_segment([pos2(bar.right() - 3.0, y), pos2(bar.right(), y)], Stroke::new(0.8_f32, ink));
-        p.text(pos2(bar.right() + 4.0, y), Align2::LEFT_CENTER, tick_label(v), f.clone(), ink);
+    let axis = Axis { limits: [lo, hi], log: false };
+    for v in axis.ticks(fig.inspector.colorbar.ticks.as_deref(), || axis.auto_ticks()) {
+        let t = axis.fraction(v) as f32;
+        let (q, direction, align) = match location {
+            NorthOutside | South => (pos2(bar.left() + bar.width() * t, bar.top()), vec2(0.0, -1.0), Align2::CENTER_BOTTOM),
+            North | SouthOutside => (pos2(bar.left() + bar.width() * t, bar.bottom()), vec2(0.0, 1.0), Align2::CENTER_TOP),
+            WestOutside | East => (pos2(bar.left(), bar.bottom() - bar.height() * t), vec2(-1.0, 0.0), Align2::RIGHT_CENTER),
+            West | EastOutside => (pos2(bar.right(), bar.bottom() - bar.height() * t), vec2(1.0, 0.0), Align2::LEFT_CENTER),
+        };
+        p.line_segment([q - direction * 3.0, q], stroke);
+        p.text(q + direction * 4.0, align, tick_label(v), f.clone(), ink);
     }
 }
 
@@ -806,13 +1009,16 @@ fn paint_grid_kind(fig: &Fig, p: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(
 }
 
 /// barh, bar/barh empilhados e pareto.
-fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64) -> f32, ink: Color32, lay: &mut FigLayout) {
+fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64) -> f32, value_axis: Axis, ink: Color32, lay: &mut FigLayout) {
     let series = fig.data.series();
     let ns = series.len().max(1);
     let horizontal = matches!(fig.kind, FigKind::Barh | FigKind::BarhStacked);
     let color = |si: usize| fig.lines[si.min(fig.lines.len() - 1)].color;
     // `cat` é a posição da barra (1, 2, 3…), `half` a meia-largura em unidades da categoria, `a..b` o intervalo do valor
     let rect = |cat: f64, half: f64, a: f64, b: f64| {
+        if !value_axis.accepts(b) { return Rect::NOTHING; }
+        let [lo, hi] = value_axis.limits;
+        let a = if a == 0.0 && value_axis.log { a.clamp(lo, hi) } else { a };
         if horizontal {
             Rect::from_two_pos(pos2(mx(a), my(cat - half)), pos2(mx(b), my(cat + half)))
         } else {
@@ -832,6 +1038,7 @@ fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64)
                 for (i, v) in s.iter().enumerate() {
                     if let Some(v) = v {
                         let r = rect(i as f64 + 1.0 - 0.4 + bw * (si as f64 + 0.5), bw / 2.0, 0.0, *v);
+                        if !r.is_finite() { continue; }
                         draw(r, color(si));
                         pts.push(tip(r));
                     }
@@ -849,6 +1056,7 @@ fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64)
                         let (a, b) = if *v < 0.0 { (neg, neg + v) } else { (pos, pos + v) };
                         if *v < 0.0 { neg += v } else { pos += v }
                         let r = rect(i as f64 + 1.0, 0.4, a, b);
+                        if !r.is_finite() { continue; }
                         draw(r, color(si));
                         tops[si].push(tip(r));
                     }
@@ -863,11 +1071,12 @@ fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64)
             let mut pts = vec![];
             for (i, v) in vals.iter().enumerate() {
                 let r = rect(i as f64 + 1.0, 0.4, 0.0, *v);
+                if !r.is_finite() { continue; }
                 draw(r, color(0));
                 pts.push(tip(r));
             }
             let total: f64 = vals.iter().sum();
-            let ([_, _, _, ytop], _, _) = fig.limits();
+            let ytop = value_axis.limits[1];
             let mut acc = 0.0;
             let line: Vec<Pos2> = vals
                 .iter()
@@ -878,7 +1087,8 @@ fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64)
                 })
                 .collect();
             let orange = ORDER[1 % ORDER.len()];
-            pc.add(Shape::line(line.clone(), Stroke::new(1.4_f32, orange)));
+            let line: Vec<_> = line.into_iter().filter(|q| q.is_finite()).collect();
+            if line.len() > 1 { pc.add(Shape::line(line.clone(), Stroke::new(1.4_f32, orange))); }
             for q in line {
                 pc.circle_filled(q, 2.8, orange);
             }
@@ -957,7 +1167,7 @@ fn paint_polar(fig: &Fig, p: &Painter, axes: Rect) {
     }
 }
 
-fn paint_pie(fig: &Fig, p: &Painter, axes: Rect, lay: &mut FigLayout) {
+fn paint_pie(fig: &Fig, p: &Painter, axes: Rect) {
     let vals: Vec<f64> = fig.data.values().into_iter().map(f64::abs).collect();
     let total: f64 = vals.iter().sum();
     if total <= 0.0 {
@@ -992,7 +1202,86 @@ fn paint_pie(fig: &Fig, p: &Painter, axes: Rect, lay: &mut FigLayout) {
         p.circle_filled(c, r * 0.5, fig.bg());
         p.circle_stroke(c, r * 0.5, Stroke::new(0.8_f32, ink));
     }
-    if fig.legend {
-        lay.legend = Some(paint_legend(fig, p, axes, &font(fig, 1.0), ink));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{cartesian_axes, interaction_layout, paint};
+    use crate::figure::model::{
+        AxisScale, ColorbarLocation, Fig, FigData, FigKind, LegendLocation, LegendOrientation,
+    };
+    use egui::{pos2, vec2, Id, LayerId, Order, Rect, Shape};
+
+    #[test]
+    fn log_limits_ticks_and_decorations_reach_the_painter() {
+        let mut fig = Fig::new(1, "dados", FigKind::Plot, FigData {
+            grid: vec![
+                vec![Some(1.0), Some(4.0)],
+                vec![Some(-1.0), Some(10.0)],
+                vec![Some(100.0), Some(80.0)],
+            ],
+        });
+        fig.inspector.y_axis.scale = Some(AxisScale::Log);
+        fig.inspector.y_axis.limits = Some([1.0, 100.0]);
+        fig.inspector.y_axis.ticks = Some(vec![0.0, 4.0, 120.0]);
+        fig.inspector.x_axis.limits = Some([0.0, 4.0]);
+        fig.inspector.x_axis.ticks = Some(vec![]);
+        fig.legend = true;
+        fig.inspector.legend.location = LegendLocation::Southwest;
+        fig.inspector.legend.orientation = LegendOrientation::Horizontal;
+        fig.inspector.legend.labels = vec![Some("Série C2".into())];
+        fig.colorbar = true;
+        fig.inspector.colorbar.location = ColorbarLocation::NorthOutside;
+        fig.inspector.colorbar.ticks = Some(vec![0.25]);
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0));
+        let ctx = egui::Context::default();
+        let output = crate::test_run_frame(
+            &ctx,
+            egui::RawInput { screen_rect: Some(rect), ..Default::default() },
+            |ui| {
+                let p = ui.ctx().layer_painter(LayerId::new(Order::Middle, Id::new("c2")));
+                let painted = paint(&fig, &p, rect, None);
+                let interaction = interaction_layout(&fig, &p, rect);
+                assert_eq!(painted.map, Some(([0.0, 4.0, 1.0, 100.0], false, true)));
+                assert_eq!(painted.map, interaction.map);
+                assert_eq!(painted.lines, interaction.lines);
+                assert_eq!(painted.lines[0].len(), 2);
+                let (x, y) = painted.to_data(painted.axes.center()).unwrap();
+                assert!((x - 2.0).abs() < 1e-6 && (y - 10.0).abs() < 1e-5);
+                let legend = painted.legend.unwrap();
+                assert_eq!(Some(legend), interaction.legend);
+                assert_eq!(legend.left(), painted.axes.left() + 8.0);
+                assert_eq!(legend.bottom(), painted.axes.bottom() - 8.0);
+                assert!(legend.width() > legend.height());
+            },
+        );
+        let labels: Vec<_> = output.shapes.iter().filter_map(|shape| match &shape.shape {
+            Shape::Text(text) => Some((text.galley.text(), text.pos)),
+            _ => None,
+        }).collect();
+        for label in ["Série C2", "data2", "4", "0.25"] {
+            assert!(labels.iter().any(|(t, _)| *t == label), "{label}");
+        }
+        let left = labels.iter().find(|(t, _)| *t == "Série C2").unwrap().1;
+        let right = labels.iter().find(|(t, _)| *t == "data2").unwrap().1;
+        assert!(left.x < right.x && left.y == right.y);
+        assert!(!labels.iter().any(|(t, _)| matches!(*t, "0" | "120")));
+    }
+
+    #[test]
+    fn signed_log_mapping_and_view_limits() {
+        let mut fig = Fig::new(1, "dados", FigKind::Semilogy, FigData::from_vec(&[-100.0, 0.0, -1.0]));
+        let (_, y) = cartesian_axes(&fig);
+        assert_eq!(y.limits, [-100.0, -1.0]);
+        assert_eq!(y.fraction(-10.0), 0.5);
+        assert_eq!(y.value(0.5), -10.0);
+        assert!(!y.accepts(0.0));
+        fig.inspector.y_axis.limits = Some([-1000.0, -1.0]);
+        fig.view = Some([1.0, 3.0, -10.0, -1.0]);
+        assert_eq!(cartesian_axes(&fig).1.limits, [-10.0, -1.0]);
+        fig.inspector.y_axis.scale = Some(AxisScale::Linear);
+        fig.inspector.y_axis.limits = None;
+        fig.view = None;
+        assert_eq!(cartesian_axes(&fig).1.limits, [-100.0, 0.0]);
     }
 }

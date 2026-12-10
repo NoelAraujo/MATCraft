@@ -28,6 +28,7 @@ mod editor_find;
 mod file_browser;
 mod file_dialog;
 mod figures_window;
+mod inspector;
 mod interactive_view;
 mod file_ops;
 mod menus;

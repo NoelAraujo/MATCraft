@@ -891,8 +891,16 @@ impl MATCraft {
         }
         let rest = ui.available_rect_before_wrap();
         ui.allocate_rect(rest, Sense::hover());
+        let (rest, inspector_rect) = if self.figwin.props_open && self.figwin.fig().is_some() {
+            let width = (rest.width() * 0.46).min(340.0);
+            let split = pos2(rest.right() - width, rest.top());
+            (Rect::from_min_max(rest.min, pos2(split.x, rest.bottom())),
+             Some(Rect::from_min_max(split, rest.max)))
+        } else {
+            (rest, None)
+        };
         let (canvas, code_rect) = if self.figwin.show_code && !self.figwin.figs.is_empty() {
-            let w = (rest.width() * 0.36).clamp(220.0, 380.0);
+            let w = (rest.width() * 0.36).min(380.0);
             (Rect::from_min_max(rest.min, pos2(rest.right() - w, rest.bottom())), Some(Rect::from_min_max(pos2(rest.right() - w, rest.top()), rest.max)))
         } else {
             (rest, None)
@@ -901,6 +909,16 @@ impl MATCraft {
             self.figure_tiles(ui, canvas);
         } else {
             self.figure_canvas(ui, canvas);
+        }
+        if let Some(rect) = inspector_rect {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(Layout::top_down(Align::Min)), |ui| {
+                ui.set_clip_rect(ui.clip_rect().intersect(rect));
+                ui.spacing_mut().item_spacing = ui.ctx().global_style().spacing.item_spacing;
+                egui::Frame::new().fill(FIG_RIBBON).inner_margin(ui.spacing().window_margin).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    self.property_inspector(ui);
+                });
+            });
         }
         if let Some(r) = code_rect {
             self.code_panel(ui, r);
@@ -967,6 +985,13 @@ impl MATCraft {
         });
         let has = !self.figwin.figs.is_empty();
         let save = icon("save", "Save As FIG", has, &|p, r, c| icons::paint(p, r, Icon::Save, c));
+        if icon("inspector", "Property Inspector", has, &|p, r, c| {
+            let stroke = Stroke::new(1.5, c);
+            p.rect_stroke(r.shrink(1.0), 1.0, stroke, StrokeKind::Inside);
+            p.line_segment([pos2(r.center().x, r.top() + 2.0), pos2(r.center().x, r.bottom() - 2.0)], stroke);
+        }) {
+            self.figwin.props_open = !self.figwin.props_open;
+        }
         if collapse {
             self.figwin.show_ribbon = !self.figwin.show_ribbon;
         }
@@ -1359,8 +1384,7 @@ impl MATCraft {
             }
         }
         widgets::ribbon_group(ui, "Inspect", |ui| {
-            let on = has && pick.is_some();
-            if fig_button(ui, "More\nProperties", on, self.figwin.props_open, |p, r, e| ic_window(p, r, e, true)).clicked() {
+            if fig_button(ui, "More\nProperties", self.figwin.fig().is_some(), self.figwin.props_open, |p, r, e| ic_window(p, r, e, true)).clicked() {
                 self.figwin.props_open = !self.figwin.props_open;
             }
         });
@@ -1598,9 +1622,12 @@ impl MATCraft {
             }
             ui.painter().rect_stroke(r, 0.0, Stroke::new(if i == self.figwin.cur { 2.0_f32 } else { 1.0 }, if i == self.figwin.cur { SEL_BLUE } else { crate::theme::border() }), StrokeKind::Inside);
             ui.painter().text(r.left_top() + vec2(6.0, 4.0), Align2::LEFT_TOP, self.figwin.figs[i].name(), FontId::proportional(11.0), crate::theme::muted());
-            if ui.interact(r, ui.id().with(("tile", i)), Sense::click()).clicked() {
+            let response = ui.interact(r, ui.id().with(("tile", i)), Sense::click());
+            let inspect = Self::inspector_menu(&response);
+            if response.clicked() || inspect {
                 self.figwin.cur = i;
                 self.figwin.pick = None;
+                self.figwin.props_open |= inspect;
             }
         }
     }
@@ -1621,6 +1648,17 @@ impl MATCraft {
         }
     }
 
+    fn inspector_menu(response: &egui::Response) -> bool {
+        let mut open = false;
+        response.context_menu(|ui| {
+            if ui.button("Property Inspector").clicked() {
+                open = true;
+                ui.close();
+            }
+        });
+        open
+    }
+
     fn figure_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect) {
         let Some(fig) = self.figwin.fig().cloned() else {
             ui.painter().rect_filled(canvas, 0.0, Color32::from_rgb(0xf5, 0xf5, 0xf5));
@@ -1628,11 +1666,16 @@ impl MATCraft {
             return;
         };
         if self.figwin.interactive.contains_key(&fig.number) {
+            let toolbar = Rect::from_min_size(canvas.min, vec2(canvas.width(), 26.0));
+            let response = ui.interact(toolbar, ui.id().with(("interactive_inspector", fig.number)), Sense::click());
+            self.figwin.props_open |= Self::inspector_menu(&response);
             self.interactive_canvas(ui, canvas, fig.number);
             return;
         }
         if !fig.editable() {
             self.external_canvas(ui, canvas, &fig);
+            let response = ui.interact(canvas, ui.id().with(("external_inspector", fig.number)), Sense::click());
+            self.figwin.props_open |= Self::inspector_menu(&response);
             return;
         }
         let capturing = self.figwin.capture.is_some();
@@ -1681,6 +1724,19 @@ impl MATCraft {
             }
         }
         let resp = ui.interact(canvas, ui.id().with(("figcanvas", fig.number)), Sense::click_and_drag());
+
+        if !capturing {
+            if let Some(pos) = resp.interact_pointer_pos().filter(|_| resp.secondary_clicked()) {
+                self.figwin.pick = if lay.title.contains(pos) && !fig.title.is_empty() {
+                    Some(Pick::Title)
+                } else if let Some(index) = lay.line_at(pos) {
+                    Some(Pick::Line(index))
+                } else {
+                    Some(Pick::Axes)
+                };
+            }
+            self.figwin.props_open |= Self::inspector_menu(&resp);
+        }
 
         // "..." da barra de ferramentas dos eixos
         let hover_axes = resp.hover_pos().is_some_and(|p| lay.axes.expand(24.0).contains(p));
@@ -1778,13 +1834,13 @@ impl MATCraft {
                 }
             }
         }
-        if resp.drag_started() {
+        if resp.drag_started_by(egui::PointerButton::Primary) {
             self.figwin.drag_last = resp.interact_pointer_pos();
             if !self.figwin.plot_edit && (!fig.kind.is_3d() || self.figwin.camera) {
                 self.figwin.checkpoint();
             }
         }
-        if resp.dragged() && !self.figwin.plot_edit {
+        if resp.dragged_by(egui::PointerButton::Primary) && !self.figwin.plot_edit {
             if let (Some(last), Some(now)) = (self.figwin.drag_last, resp.interact_pointer_pos()) {
                 if fig.kind.is_3d() && self.figwin.camera {
                     if let Some(f) = self.figwin.fig_mut() {
@@ -1945,11 +2001,6 @@ impl MATCraft {
             });
             self.figwin.colormap_open = open;
         }
-        if self.figwin.props_open {
-            let mut open = true;
-            egui::Window::new("Property Inspector").open(&mut open).default_width(320.0).show(ctx, |ui| self.property_inspector(ui));
-            self.figwin.props_open = open;
-        }
         if let Some(code) = self.figwin.generated.clone() {
             let mut open = true;
             egui::Window::new("Generate Function").open(&mut open).default_size([520.0, 380.0]).show(ctx, |ui| {
@@ -1993,105 +2044,21 @@ impl MATCraft {
 
     fn property_inspector(&mut self, ui: &mut egui::Ui) {
         let pick = self.figwin.pick;
-        let Some(mut f) = self.figwin.fig().cloned() else { return };
-        let before = figure::to_json(&f);
-        let label = match pick {
-            Some(Pick::Line(i)) => format!("Line (data{})", i + 1),
-            Some(Pick::Title) => "Text (Title)".into(),
-            _ => "Axes".into(),
-        };
-        ui.label(RichText::new(label).strong());
-        ui.separator();
-        egui::Grid::new("props").num_columns(2).spacing(vec2(10.0, 6.0)).show(ui, |ui| {
-            match pick {
-                Some(Pick::Line(i)) if i < f.lines.len() => {
-                    let l = &mut f.lines[i];
-                    ui.label("Color");
-                    ui.color_edit_button_srgba(&mut l.color);
-                    ui.end_row();
-                    ui.label("LineWidth");
-                    ui.add(egui::DragValue::new(&mut l.width).range(0.1..=10.0).speed(0.05));
-                    ui.end_row();
-                    ui.label("LineStyle");
-                    egui::ComboBox::from_id_salt("pi_dash").selected_text(l.dash.spec()).show_ui(ui, |ui| {
-                        for d in Dash::ALL {
-                            ui.selectable_value(&mut l.dash, d, d.label());
-                        }
-                    });
-                    ui.end_row();
-                    ui.label("Marker");
-                    egui::ComboBox::from_id_salt("pi_marker").selected_text(if l.marker == Marker::None { "none" } else { l.marker.spec() }).show_ui(ui, |ui| {
-                        for m in Marker::ALL {
-                            ui.selectable_value(&mut l.marker, m, m.label());
-                        }
-                    });
-                    ui.end_row();
-                }
-                _ => {
-                    ui.label("Title");
-                    ui.text_edit_singleline(&mut f.title);
-                    ui.end_row();
-                    ui.label("Subtitle");
-                    ui.text_edit_singleline(&mut f.subtitle);
-                    ui.end_row();
-                    ui.label("XLabel");
-                    ui.text_edit_singleline(&mut f.xlabel);
-                    ui.end_row();
-                    ui.label("YLabel");
-                    ui.text_edit_singleline(&mut f.ylabel);
-                    ui.end_row();
-                    let ([mut x0, mut x1, mut y0, mut y1], _, _) = f.limits();
-                    let lim0 = [x0, x1, y0, y1];
-                    ui.label("XLim");
-                    ui.horizontal(|ui| {
-                        ui.add(egui::DragValue::new(&mut x0).speed(0.1));
-                        ui.add(egui::DragValue::new(&mut x1).speed(0.1));
-                    });
-                    ui.end_row();
-                    ui.label("YLim");
-                    ui.horizontal(|ui| {
-                        ui.add(egui::DragValue::new(&mut y0).speed(0.1));
-                        ui.add(egui::DragValue::new(&mut y1).speed(0.1));
-                    });
-                    ui.end_row();
-                    if [x0, x1, y0, y1] != lim0 && x1 > x0 && y1 > y0 {
-                        f.view = Some([x0, x1, y0, y1]);
-                    }
-                    ui.label("Color");
-                    ui.color_edit_button_srgba(&mut f.axes_color);
-                    ui.end_row();
-                    ui.label("XColor/YColor");
-                    ui.color_edit_button_srgba(&mut f.edge_color);
-                    ui.end_row();
-                    ui.label("FontSize");
-                    ui.add(egui::DragValue::new(&mut f.font_size).range(6.0..=28.0).speed(0.2));
-                    ui.end_row();
-                    ui.label("LineWidth");
-                    ui.add(egui::DragValue::new(&mut f.axes_width).range(0.1..=5.0).speed(0.05));
-                    ui.end_row();
-                    ui.label("Box");
-                    ui.checkbox(&mut f.box_on, "on");
-                    ui.end_row();
-                    ui.label("XGrid / YGrid");
-                    ui.horizontal(|ui| {
-                        ui.checkbox(&mut f.xgrid, "X");
-                        ui.checkbox(&mut f.ygrid, "Y");
-                        ui.checkbox(&mut f.minor_grid, "minor");
-                    });
-                    ui.end_row();
-                    ui.label("Legend");
-                    let supports_legend = !f.renderer.is_makie()
-                        || figure::cairo_supports_annotation(f.kind, Annot::Legend);
-                    ui.add_enabled(supports_legend, egui::Checkbox::new(&mut f.legend, "visible"));
-                    ui.end_row();
+        let Some(mut fig) = self.figwin.fig().cloned() else { return };
+        let before = fig.render_inputs();
+        let interactive = self.figwin.interactive.get(&fig.number).map(|(renderer, _)| *renderer);
+        let kernel_available = self.kernel_figure_renderer().is_some();
+        let renderer = super::inspector::show(ui, &mut fig, pick, interactive, kernel_available);
+        if let Some(current) = self.figwin.fig() {
+            if fig.render_inputs() != before || fig.inspector != current.inspector {
+                self.figwin.checkpoint();
+                if let Some(slot) = self.figwin.fig_mut() {
+                    *slot = fig;
                 }
             }
-        });
-        if figure::to_json(&f) != before || f.view != self.figwin.fig().and_then(|g| g.view) {
-            self.figwin.checkpoint();
-            if let Some(slot) = self.figwin.fig_mut() {
-                *slot = f;
-            }
+        }
+        if let Some(use_kernel) = renderer {
+            self.select_figure_renderer(use_kernel);
         }
     }
 
@@ -2613,7 +2580,7 @@ impl MATCraft {
         }
     }
 
-    /// `MATCRAFT_DEMO=plots|figure[:title,format,fill,tools,layout,fit,stats,surf,heatmap,save,code]`: variáveis de
+    /// `MATCRAFT_DEMO=plots|figure[:title,format,fill,tools,layout,fit,stats,surf,heatmap,save,code,inspector]`: variáveis de
     /// exemplo no Workspace (sem kernel) e, com `figure`, a janela Figures desenhada dentro da janela principal,
     /// para conferir o visual com --screenshot.
     pub(super) fn demo_setup(&mut self) {
@@ -2678,6 +2645,7 @@ impl MATCraft {
                 f.axes_color = Color32::from_rgb(0x2e, 0xbf, 0xf0);
             }
             self.figwin.fitting_open = opts.contains(&"fit");
+            self.figwin.props_open = opts.contains(&"inspector");
             if opts.contains(&"fill") {
                 self.figwin.tab = FigTab::Format;
                 self.figwin.plot_edit = true;

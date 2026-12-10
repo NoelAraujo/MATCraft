@@ -524,3 +524,60 @@ séries).
 Um `plot` com 3 linhas passa a usar `#1171be`, `#dd5400`, `#edb120` — as cores do MATLAB atual, não
 as clássicas. Foi uma decisão tua ("faça cópia do matlab atual"); a anterior (manter a clássica) está
 substituída.
+
+## D37 — O Property Inspector é um painel da janela Figures, não um diálogo
+
+**Decisão.** O inspetor de propriedades da figura é um **painel** dentro da janela Figures (não modal),
+com grupos Figure/Axes/Série/Text/Legend/Colorbar, aplicando na hora pelo caminho de undo que já existe.
+
+**Motivo (apontado pela revisão do Claude Opus).** O Craft fixado **não tem** painel de propriedades não
+modal: o `PropertiesDialog` dele é modal com OK/Cancel. Usar o diálogo modal mudaria o comportamento do
+MATLAB (que edita ao vivo e deixa ver a figura enquanto se mexe) e obrigaria a um "aplicar/cancelar" que
+o app não tem.
+
+**Consequência.** O inspetor **sai da contagem da P1.7** (que é sobre os `egui::Window::new` → `DialogHost`).
+E fica `app-only` no MAP, como as figuras.
+
+---
+
+## D38 — Python e R continuam no código, mas o runtime desta fase é Julia + Octave
+
+**Decisão.** A funcionalidade nova (inspetor, eixos, Plot Browser, export) é implementada e **verificada
+com Julia e Octave**. Python e R continuam no código (não são removidos), mas não são alvo de teste nem
+de caminho específico nesta fase; o que não existir para eles degrada com aviso.
+
+**Motivo.** Pedido do dono: "podemos fazer tudo funcionar apenas pro kernel de Julia e Octave, e no
+futuro pegamos essa base pra colocar outros kernels". Ver `docs/port/reports/runtime-julia-octave.md`.
+
+**Consequência.** Todo item novo tem de dizer onde degrada (item desabilitado com motivo), em vez de
+falhar ou fingir suporte.
+
+---
+
+## D39 — O `.fig` continua JSON próprio (e o nome é uma promessa a rever)
+
+**Decisão.** O formato `.fig` do MATCraft continua sendo o JSON do app (v1), e **não** se anuncia
+compatibilidade com o `.fig` do MATLAB.
+
+**Motivo.** O `figure/export.rs` grava JSON com a extensão `.fig` (achado do `plot-tools-audit.md`). Um
+`.fig` do MATLAB é um MAT-file — converter exigiria escrever/ler MAT-file e mapear o grafo de objetos,
+o que é um projeto à parte.
+
+**Consequência.** Fica em aberto renomear a extensão (`.mcraftfig`) ou aceitar a ambiguidade; o que não
+se faz é dizer que abre `.fig` do MATLAB.
+
+---
+
+## D40 — "Legenda" tem dois aspectos e dois campos (visível × estilo)
+
+**Decisão.** `Fig.legend: bool` diz **se aparece**; `InspectorProps.legend: LegendProps` diz **onde e
+como** (posição, orientação, texto por série). O mesmo para `colorbar`. Não se juntam num campo só.
+
+**Motivo.** A revisão do Claude Opus leu isto como duplicação ("uma fonte por conceito"), mas são dois
+conceitos: visibilidade (que o app já usava, com atalhos e menu de anotações) e estilo (novo, do
+inspetor). Juntar exigiria migração de serde: um `.fig` salvo com `legend: true` no campo antigo
+perderia a legenda ao carregar no formato novo, e o valor **está** preservado hoje.
+
+**Consequência.** O inspetor mostra os dois: a caixa "mostrar" e os campos de estilo. Se um dia houver
+uma migração de formato com versão, os dois podem fundir-se.
+

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use super::axes::Axis;
 use super::model::{Fig, FigData, FigKind};
-use super::paint::grid_range;
-use egui::{pos2, Color32, Painter, Pos2, Rect, Shape, Stroke};
+use super::paint::{font, grid_range, paint_tick_label};
+use egui::{pos2, vec2, Align2, Color32, Painter, Pos2, Rect, Shape, Stroke};
 
 /// Cena 3D compartilhada: projeção ortográfica (azimute/elevação da figura) do cubo [-1,1]² × [-0.7,0.7].
 struct Scene3d {
@@ -10,11 +11,15 @@ struct Scene3d {
     el: f64,
     scale: f32,
     center: Pos2,
+    clip: [bool; 3],
 }
 
 impl Scene3d {
     fn new(fig: &Fig, axes: Rect) -> Self {
-        Scene3d { az: (fig.az as f64).to_radians(), el: (fig.el as f64).to_radians(), scale: axes.width().min(axes.height()) * 0.36, center: axes.center() }
+        Scene3d { az: (fig.az as f64).to_radians(), el: (fig.el as f64).to_radians(), scale: axes.width().min(axes.height()) * 0.36, center: axes.center(),
+            clip: [&fig.inspector.x_axis, &fig.inspector.y_axis, &fig.inspector.z_axis]
+                .map(|props| props.limits.is_some()),
+        }
     }
 
     /// (x e y na tela, proximidade): maior = mais perto de quem olha; desenhe em ordem crescente.
@@ -28,6 +33,86 @@ impl Scene3d {
     fn pt(&self, x: f64, y: f64, z: f64) -> Pos2 {
         let q = self.proj(x, y, z);
         pos2(self.center.x + q.0 as f32 * self.scale, self.center.y - q.1 as f32 * self.scale)
+    }
+
+    fn project(&self, point: [f64; 3]) -> Pos2 {
+        self.pt(point[0], point[1], point[2])
+    }
+
+    fn contains(&self, point: [f64; 3]) -> bool {
+        let spans = [1.0, 1.0, 0.7];
+        (0..3).all(|i| !self.clip[i] || point[i].abs() <= spans[i] + 1e-9)
+    }
+
+    fn clip_points(&self, mut points: Vec<[f64; 3]>, closed: bool) -> Vec<[f64; 3]> {
+        for (i, span) in [1.0, 1.0, 0.7].into_iter().enumerate() {
+            if !self.clip[i] { continue; }
+            for edge in [-span, span] {
+                let inside = |q: [f64; 3]| (q[i] - edge) * edge <= 1e-9;
+                let mut clipped = Vec::new();
+                let Some(&last) = points.last() else { return points };
+                let mut prev = if closed { last } else { points[0] };
+                if !closed && inside(prev) {
+                    clipped.push(prev);
+                }
+                for &next in points.iter().skip(usize::from(!closed)) {
+                    if inside(prev) != inside(next) {
+                        let t = (edge - prev[i]) / (next[i] - prev[i]);
+                        clipped.push(std::array::from_fn(|j| prev[j] + t * (next[j] - prev[j])));
+                    }
+                    if inside(next) { clipped.push(next); }
+                    prev = next;
+                }
+                points = clipped;
+            }
+        }
+        points
+    }
+
+    fn segment(&self, p: &Painter, a: [f64; 3], b: [f64; 3], stroke: Stroke) {
+        if !self.clip.into_iter().any(|clip| clip) {
+            p.line_segment([self.project(a), self.project(b)], stroke);
+        } else if let [a, b] = self.clip_points(vec![a, b], false).as_slice() {
+            p.line_segment([self.project(*a), self.project(*b)], stroke);
+        }
+    }
+
+    fn path(&self, p: &Painter, points: impl IntoIterator<Item = [f64; 3]>, stroke: Stroke) {
+        if self.clip.into_iter().any(|clip| clip) {
+            let mut points = points.into_iter();
+            if let Some(mut prev) = points.next() {
+                for next in points {
+                    self.segment(p, prev, next, stroke);
+                    prev = next;
+                }
+            }
+        } else {
+            let line: Vec<_> = points.into_iter().map(|pt| self.project(pt)).collect();
+            if line.len() > 1 { p.add(Shape::line(line, stroke)); }
+        }
+    }
+
+    fn ticks(&self, fig: &Fig, p: &Painter, axes: [Axis; 3]) {
+        let props = [&fig.inspector.x_axis, &fig.inspector.y_axis, &fig.inspector.z_axis];
+        let ink = fig.ink();
+        let font = font(fig, 0.9);
+        for (i, (axis, props)) in axes.into_iter().zip(props).enumerate() {
+            // A cena original não desenhava marcas 3D nos eixos lineares automáticos.
+            if !axis.log && props.ticks.is_none() { continue; }
+            for v in axis.ticks(props.ticks.as_deref(), || axis.auto_ticks()) {
+                let t = axis.fraction(v);
+                let q = match i {
+                    0 => self.pt(t * 2.0 - 1.0, -1.0, -0.7),
+                    1 => self.pt(-1.0, t * 2.0 - 1.0, -0.7),
+                    _ => self.pt(-1.0, -1.0, t * 1.4 - 0.7),
+                };
+                let (delta, align) = if i == 2 { (vec2(-4.0, 0.0), Align2::RIGHT_CENTER) }
+                    else if i == 1 { (vec2(-4.0, 4.0), Align2::RIGHT_TOP) }
+                    else { (vec2(4.0, 4.0), Align2::LEFT_TOP) };
+                p.line_segment([q, q + delta], Stroke::new(0.6, ink));
+                paint_tick_label(p, q + delta, align, v, axis.log, &font, ink);
+            }
+        }
     }
 
     fn depth(&self, x: f64, y: f64, z: f64) -> f64 {
@@ -90,34 +175,45 @@ fn paint_xyz(fig: &Fig, p: &Painter, sc: &Scene3d) {
     if nr < 2 || nc < 3 {
         return;
     }
-    let rows: Vec<[f64; 3]> = (0..nr).filter_map(|r| Some([fig.data.at(r, 0)?, fig.data.at(r, 1)?, fig.data.at(r, 2)?])).collect();
-    if rows.len() < 2 {
-        return;
-    }
-    let range = |k: usize| padded(rows.iter().fold(f64::INFINITY, |a, r| a.min(r[k])), rows.iter().fold(f64::NEG_INFINITY, |a, r| a.max(r[k])));
-    let (rx, ry, rz) = (range(0), range(1), range(2));
-    let norm = |v: f64, (lo, hi): (f64, f64), span: f64| (v - lo) / (hi - lo) * 2.0 * span - span;
-    let pts: Vec<[f64; 3]> = rows.iter().map(|r| [norm(r[0], rx, 1.0), norm(r[1], ry, 1.0), norm(r[2], rz, 0.7)]).collect();
+    let rows: Vec<Option<[f64; 3]>> = (0..nr).map(|r| {
+        Some([fig.data.at(r, 0)?, fig.data.at(r, 1)?, fig.data.at(r, 2)?])
+    }).collect();
+    let axis = |k, props| {
+        let values = || rows.iter().flatten().map(move |r| r[k]);
+        let (lo, hi) = values().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        let (lo, hi) = if lo.is_finite() { padded(lo, hi) } else { (0.0, 1.0) };
+        Axis::new(props, false, [lo, hi], None, values())
+    };
+    let x = axis(0, &fig.inspector.x_axis);
+    let y = axis(1, &fig.inspector.y_axis);
+    let z = axis(2, &fig.inspector.z_axis);
+    let pts: Vec<Option<[f64; 3]>> = rows.iter().map(|r| {
+        let [a, b, c] = (*r)?;
+        let t = [x.fraction(a), y.fraction(b), z.fraction(c)];
+        t.iter().all(|v| v.is_finite()).then(|| [t[0] * 2.0 - 1.0, t[1] * 2.0 - 1.0, t[2] * 1.4 - 0.7])
+    }).collect();
     let lp = &fig.lines[0];
     match fig.kind {
         FigKind::Plot3 => {
-            let line: Vec<Pos2> = pts.iter().map(|q| sc.pt(q[0], q[1], q[2])).collect();
-            p.add(Shape::line(line, Stroke::new(lp.width.max(0.5) * 1.33, lp.color)));
+            for run in pts.split(Option::is_none) {
+                sc.path(p, run.iter().flatten().copied(), Stroke::new(lp.width.max(0.5) * 1.33, lp.color));
+            }
         }
         _ => {
-            let mut order: Vec<&[f64; 3]> = pts.iter().collect();
+            let mut order: Vec<&[f64; 3]> = pts.iter().flatten().collect();
             order.sort_by(|a, b| sc.depth(a[0], a[1], a[2]).total_cmp(&sc.depth(b[0], b[1], b[2])));
             for q in order {
-                let top = sc.pt(q[0], q[1], q[2]);
+                let top = sc.project(*q);
                 if fig.kind == FigKind::Stem3 {
-                    p.line_segment([sc.pt(q[0], q[1], -0.7), top], Stroke::new(1.0_f32, lp.color));
-                    p.circle_stroke(top, 3.0, Stroke::new(1.2_f32, lp.color));
-                } else {
+                    sc.segment(p, [q[0], q[1], -0.7], *q, Stroke::new(1.0_f32, lp.color));
+                    if sc.contains(*q) { p.circle_stroke(top, 3.0, Stroke::new(1.2_f32, lp.color)); }
+                } else if sc.contains(*q) {
                     p.circle_filled(top, 3.4, lp.color);
                 }
             }
         }
     }
+    sc.ticks(fig, p, [x, y, z]);
 }
 
 fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
@@ -127,46 +223,54 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
     }
     let (lo, hi) = grid_range(fig);
     let t = |v: f64| (v - lo) / (hi - lo);
-    let nz = |v: f64| t(v) * 1.4 - 0.7;
-    let nx = |u: f64| u / (nc - 1) as f64 * 2.0 - 1.0;
-    let ny = |v: f64| v / (nr - 1) as f64 * 2.0 - 1.0;
-    let (step_x, step_y) = (2.0 / (nc - 1) as f64, 2.0 / (nr - 1) as f64);
-    let at = |r: usize, c: usize| fig.data.at(r, c);
+    let x = Axis::new(&fig.inspector.x_axis, false, [1.0, nc as f64], None, [1.0, nc as f64]);
+    let y = Axis::new(&fig.inspector.y_axis, false, [1.0, nr as f64], None, [1.0, nr as f64]);
+    let bar = fig.kind == FigKind::Bar3;
+    let z_auto = if bar { [lo.min(0.0), hi.max(0.0)] } else { [lo, hi] };
+    let z = Axis::new(&fig.inspector.z_axis, false, z_auto, None, fig.data.values());
+    let nz = |v: f64| z.fraction(v) * 1.4 - 0.7;
+    let nx = |u: f64| x.fraction(u + 1.0) * 2.0 - 1.0;
+    let ny = |v: f64| y.fraction(v + 1.0) * 2.0 - 1.0;
+    let at = |r: usize, c: usize| fig.data.at(r, c).filter(|v| z.accepts(*v));
     let edge = Stroke::new(0.4_f32, Color32::from_rgba_unmultiplied(0, 0, 0, 160));
-    let poly = |q: &[Pos2], col: Color32, stroke: Stroke| {
+    let poly = |points: [[f64; 3]; 4], col: Color32, stroke: Stroke| {
+        let points = sc.clip_points(points.to_vec(), true);
+        if points.len() < 3 { return; }
+        let q: Vec<_> = points.into_iter().map(|point| sc.project(point)).collect();
         let mut mesh = egui::Mesh::default();
-        for v in q {
+        for v in &q {
             mesh.colored_vertex(*v, col);
         }
-        mesh.add_triangle(0, 1, 2);
-        mesh.add_triangle(0, 2, 3);
+        for i in 1..q.len() - 1 {
+            mesh.add_triangle(0, i as u32, i as u32 + 1);
+        }
         p.add(Shape::mesh(mesh));
-        for k in 0..4 {
-            p.line_segment([q[k], q[(k + 1) % 4]], stroke);
+        for k in 0..q.len() {
+            p.line_segment([q[k], q[(k + 1) % q.len()]], stroke);
         }
     };
     match fig.kind {
         FigKind::Contour3 => {
             for k in 1..10 {
                 let lv = lo + (hi - lo) * k as f64 / 10.0;
+                if !z.accepts(lv) { continue; }
                 let st = Stroke::new(1.3_f32, fig.colormap.at(t(lv)));
                 for (a, b) in contour_segments(&fig.data, lv) {
-                    p.line_segment([sc.pt(nx(a[0]), ny(a[1]), nz(lv)), sc.pt(nx(b[0]), ny(b[1]), nz(lv))], st);
+                    sc.segment(p, [nx(a[0]), ny(a[1]), nz(lv)], [nx(b[0]), ny(b[1]), nz(lv)], st);
                 }
             }
         }
         FigKind::Bar3 => {
-            let (blo, bhi) = padded(lo.min(0.0), hi.max(0.0));
-            let bz = |v: f64| (v - blo) / (bhi - blo) * 1.4 - 0.7;
-            let (hx, hy) = (step_x * 0.35, step_y * 0.35);
-            let mut faces: Vec<(f64, [Pos2; 4], Color32)> = vec![];
+            let zero = if z.log { 0.0f64.clamp(z.limits[0], z.limits[1]) } else { 0.0 };
+            let mut faces: Vec<(f64, [[f64; 3]; 4], Color32)> = vec![];
             for r in 0..nr {
                 for c in 0..nc {
                     let Some(v) = at(r, c) else { continue };
                     let (cx, cy) = (nx(c as f64), ny(r as f64));
-                    let (z0, z1) = (bz(0.0), bz(v));
+                    let (hx, hy) = ((nx(c as f64 + 0.35) - cx), (ny(r as f64 + 0.35) - cy));
+                    let (z0, z1) = (nz(zero), nz(v));
                     let col = fig.colormap.at(t(v));
-                    let corner = |dx: f64, dy: f64, z: f64| sc.pt(cx + dx * hx, cy + dy * hy, z);
+                    let corner = |dx: f64, dy: f64, z: f64| [cx + dx * hx, cy + dy * hy, z];
                     let quads = [
                         ([(-1.0, -1.0, z1), (1.0, -1.0, z1), (1.0, 1.0, z1), (-1.0, 1.0, z1)], 1.0),
                         ([(-1.0, -1.0, z0), (1.0, -1.0, z0), (1.0, -1.0, z1), (-1.0, -1.0, z1)], 0.8),
@@ -176,13 +280,13 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                     ];
                     for (corners, f) in quads {
                         let depth = corners.iter().map(|(dx, dy, z)| sc.depth(cx + dx * hx, cy + dy * hy, *z)).sum::<f64>() / 4.0;
-                        faces.push((depth, [corner(corners[0].0, corners[0].1, corners[0].2), corner(corners[1].0, corners[1].1, corners[1].2), corner(corners[2].0, corners[2].1, corners[2].2), corner(corners[3].0, corners[3].1, corners[3].2)], shade(col, f)));
+                        faces.push((depth, corners.map(|(dx, dy, z)| corner(dx, dy, z)), shade(col, f)));
                     }
                 }
             }
             faces.sort_by(|a, b| a.0.total_cmp(&b.0));
             for (_, q, col) in faces {
-                poly(&q, col, edge);
+                poly(q, col, edge);
             }
         }
         FigKind::Waterfall => {
@@ -195,31 +299,33 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                 for c in 0..nc - 1 {
                     let (Some(a), Some(b)) = (at(r, c), at(r, c + 1)) else { continue };
                     let (xa, xb, y) = (nx(c as f64), nx(c as f64 + 1.0), ny(r as f64));
-                    let q = [sc.pt(xa, y, nz(a)), sc.pt(xb, y, nz(b)), sc.pt(xb, y, -0.7), sc.pt(xa, y, -0.7)];
-                    poly(&q, fig.axes_fill(), Stroke::NONE);
+                    let q = [[xa, y, nz(a)], [xb, y, nz(b)], [xb, y, -0.7], [xa, y, -0.7]];
+                    poly(q, fig.axes_fill(), Stroke::NONE);
                     sum += a + b;
                     n += 2.0;
                 }
                 let col = fig.colormap.at(t(if n > 0.0 { sum / n } else { lo }));
-                let line: Vec<Pos2> = (0..nc).filter_map(|c| at(r, c).map(|v| sc.pt(nx(c as f64), ny(r as f64), nz(v)))).collect();
-                p.add(Shape::line(line, Stroke::new(1.3_f32, col)));
+                let points: Vec<_> = (0..nc).map(|c| at(r, c).map(|v| [nx(c as f64), ny(r as f64), nz(v)])).collect();
+                for run in points.split(Option::is_none).filter(|run| run.len() > 1) {
+                    sc.path(p, run.iter().flatten().copied(), Stroke::new(1.3_f32, col));
+                }
             }
         }
         FigKind::Ribbon => {
             // cada coluna é uma fita de largura fixa que acompanha os valores ao longo das linhas
-            let half = step_x * 0.32;
             let mut quads = vec![];
             for c in 0..nc {
                 for r in 0..nr - 1 {
                     let (Some(a), Some(b)) = (at(r, c), at(r + 1, c)) else { continue };
                     let (x, y0, y1) = (nx(c as f64), ny(r as f64), ny(r as f64 + 1.0));
-                    let q = [sc.pt(x - half, y0, nz(a)), sc.pt(x + half, y0, nz(a)), sc.pt(x + half, y1, nz(b)), sc.pt(x - half, y1, nz(b))];
+                    let half = nx(c as f64 + 0.32) - x;
+                    let q = [[x - half, y0, nz(a)], [x + half, y0, nz(a)], [x + half, y1, nz(b)], [x - half, y1, nz(b)]];
                     quads.push((sc.depth(x, (y0 + y1) / 2.0, (nz(a) + nz(b)) / 2.0), q, fig.colormap.at(c as f64 / (nc - 1) as f64)));
                 }
             }
             quads.sort_by(|a, b| a.0.total_cmp(&b.0));
             for (_, q, col) in quads {
-                poly(&q, col, edge);
+                poly(q, col, edge);
             }
         }
         _ => {
@@ -229,7 +335,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                     let lv = lo + (hi - lo) * k as f64 / 10.0;
                     let st = Stroke::new(1.1_f32, fig.colormap.at(t(lv)));
                     for (a, b) in contour_segments(&fig.data, lv) {
-                        p.line_segment([sc.pt(nx(a[0]), ny(a[1]), -0.7), sc.pt(nx(b[0]), ny(b[1]), -0.7)], st);
+                        sc.segment(p, [nx(a[0]), ny(a[1]), -0.7], [nx(b[0]), ny(b[1]), -0.7], st);
                     }
                 }
             }
@@ -239,7 +345,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                     let (Some(a), Some(b), Some(d), Some(e)) = (at(r, c), at(r, c + 1), at(r + 1, c + 1), at(r + 1, c)) else { continue };
                     let (x0, x1, y0, y1) = (nx(c as f64), nx(c as f64 + 1.0), ny(r as f64), ny(r as f64 + 1.0));
                     let depth = (sc.depth(x0, y0, nz(a)) + sc.depth(x1, y0, nz(b)) + sc.depth(x1, y1, nz(d)) + sc.depth(x0, y1, nz(e))) / 4.0;
-                    quads.push((depth, [sc.pt(x0, y0, nz(a)), sc.pt(x1, y0, nz(b)), sc.pt(x1, y1, nz(d)), sc.pt(x0, y1, nz(e))], (a + b + d + e) / 4.0));
+                    quads.push((depth, [[x0, y0, nz(a)], [x1, y0, nz(b)], [x1, y1, nz(d)], [x0, y1, nz(e)]], (a + b + d + e) / 4.0));
                 }
             }
             quads.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -247,14 +353,60 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                 let col = fig.colormap.at(t(mean));
                 if fig.kind == FigKind::Mesh {
                     // arame: a face tem a cor do fundo (esconde o que está atrás) e as arestas levam a cor da altura
-                    p.add(Shape::convex_polygon(q.to_vec(), fig.axes_fill(), Stroke::NONE));
+                    poly(q, fig.axes_fill(), Stroke::NONE);
                     for k in 0..4 {
-                        p.line_segment([q[k], q[(k + 1) % 4]], Stroke::new(0.9_f32, col));
+                        sc.segment(p, q[k], q[(k + 1) % 4], Stroke::new(0.9_f32, col));
                     }
                 } else {
-                    poly(&q, col, edge);
+                    poly(q, col, edge);
                 }
             }
         }
+    }
+    sc.ticks(fig, p, [x, y, z]);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Scene3d, paint_3d};
+    use crate::figure::model::{AxisScale, Fig, FigData, FigKind};
+    use egui::{Id, LayerId, Order, Rect, Shape, pos2, vec2};
+
+    #[test]
+    fn scatter3_projects_log_axes_and_clips_at_manual_limits() {
+        let mut fig = Fig::new(1, "xyz", FigKind::Scatter3, FigData {
+            grid: vec![
+                vec![Some(10.0), Some(100.0), Some(0.1)],
+                vec![Some(10000.0), Some(100.0), Some(0.1)],
+                vec![Some(10.0), Some(0.0), Some(0.1)],
+                vec![Some(10.0), Some(100.0), Some(-1.0)],
+            ],
+        });
+        fig.inspector.x_axis.scale = Some(AxisScale::Log);
+        fig.inspector.x_axis.limits = Some([1.0, 100.0]);
+        fig.inspector.y_axis.scale = Some(AxisScale::Log);
+        fig.inspector.y_axis.limits = Some([10.0, 1000.0]);
+        fig.inspector.z_axis.scale = Some(AxisScale::Log);
+        fig.inspector.z_axis.limits = Some([0.01, 1.0]);
+        fig.inspector.z_axis.ticks = Some(vec![0.2]);
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 600.0));
+        let scene = Scene3d::new(&fig, rect);
+        let clipped = scene.clip_points(vec![[-2.0, 0.0, 0.0], [2.0, 0.0, 0.0]], false);
+        assert_eq!(clipped, vec![[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
+        let ctx = egui::Context::default();
+        let output = crate::test_run_frame(
+            &ctx,
+            egui::RawInput { screen_rect: Some(rect), ..Default::default() },
+            |ui| {
+                let painter = ui.ctx().layer_painter(LayerId::new(Order::Middle, Id::new("c2-3d")));
+                paint_3d(&fig, &painter, rect);
+            },
+        );
+        let circles: Vec<_> = output.shapes.iter().filter_map(|shape| match &shape.shape {
+            Shape::Circle(circle) => Some(circle.center),
+            _ => None,
+        }).collect();
+        assert_eq!(circles, vec![rect.center()]);
+        assert!(output.shapes.iter().any(|shape| matches!(&shape.shape, Shape::Text(t) if t.galley.text() == "0.2")));
     }
 }
