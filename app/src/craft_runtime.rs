@@ -13,6 +13,15 @@ use craft::host::{self, AppInfo, Host};
 use craft::i18n::{CatalogSource, I18n, Lang};
 
 use crate::app::Action;
+
+#[cfg(not(target_arch = "wasm32"))]
+use craft::automation::args::{ControlOptions, EnvNames};
+#[cfg(not(target_arch = "wasm32"))]
+use craft::automation::control::{ControlChannel, Reply};
+#[cfg(not(target_arch = "wasm32"))]
+use craft::automation::server::{self, Listening};
+#[cfg(not(target_arch = "wasm32"))]
+use craft::ui::runtime::windows::WindowHost;
 use craft::ui::runtime::env::RootEnv;
 
 /// O tema do app. JSON validado no primeiro teste deste módulo: `parse` roda `ThemeDef::validate`.
@@ -28,6 +37,59 @@ pub(crate) struct Runtime {
     root: RootEnv,
     /// Comandos que o runtime disparou desde o último quadro (os chords do keymap do framework).
     fired: Mutex<Vec<Action>>,
+    /// O canal de controle (`--control`), que traz pedidos de fora para o app responder (P0.5).
+    #[cfg(not(target_arch = "wasm32"))]
+    control: Mutex<Option<ControlChannel>>,
+    /// O servidor do canal: vive enquanto o app roda.
+    #[cfg(not(target_arch = "wasm32"))]
+    control_server: Mutex<Option<Listening>>,
+}
+
+/// Os `--control`/`--control-token`/`--control-token-file` da linha de comando.
+#[cfg(not(target_arch = "wasm32"))]
+fn control_flags() -> ControlOptions {
+    let mut options = ControlOptions::default();
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--control" => options.port = args.next().and_then(|value| value.parse().ok()),
+            "--control-token" => options.token = args.next(),
+            "--control-token-file" => options.token_file = args.next().map(std::path::PathBuf::from),
+            _ => {}
+        }
+    }
+    options
+}
+
+/// Sobe o servidor de controle, se a linha de comando pediu.
+#[cfg(not(target_arch = "wasm32"))]
+fn start_control(ctx: &egui::Context) -> (Option<ControlChannel>, Option<Listening>) {
+    let options = match ControlOptions::resolve(control_flags(), &EnvNames::for_app("MATCRAFT")) {
+        Ok(options) => options,
+        Err(error) => {
+            eprintln!("MATCraft: opções do canal de controle: {error:?}");
+            return (None, None);
+        }
+    };
+    let Some(port) = options.port else { return (None, None) };
+    let token = match options.server_token() {
+        Ok(token) => token,
+        Err(error) => {
+            eprintln!("MATCraft: token do canal de controle: {error:?}");
+            return (None, None);
+        }
+    };
+    eprintln!("MATCraft: {}", options.token_notice(&token));
+    match server::listen(port, token, WindowHost::of(ctx)) {
+        Ok((requests, listening)) => {
+            eprintln!("MATCraft: control server listening on {}", listening.addr);
+            (Some(ControlChannel::new(requests)), Some(listening))
+        }
+        Err(error) => {
+            eprintln!("MATCraft: canal de controle indisponível: {error}");
+            (None, None)
+        }
+    }
 }
 
 /// O catálogo do app, no formato do `craft-i18n`: contexto vazio, inglês como fonte.
@@ -119,7 +181,17 @@ impl Runtime {
             }
         }
 
-        Self { host, root: root_env(), fired: Mutex::new(Vec::new()) }
+        #[cfg(not(target_arch = "wasm32"))]
+        let (control, server) = start_control(ctx);
+        Self {
+            host,
+            root: root_env(),
+            fired: Mutex::new(Vec::new()),
+            #[cfg(not(target_arch = "wasm32"))]
+            control: Mutex::new(control),
+            #[cfg(not(target_arch = "wasm32"))]
+            control_server: Mutex::new(server),
+        }
     }
 
     /// A cada quadro, antes do input do egui: entrega ao runtime o que ele acumulou e o `Host`.
@@ -146,6 +218,7 @@ impl Runtime {
                 }
                 FrameInput::new(root.clone()).host(Arc::clone(&host))
             });
+            self.poll_control(ctx);
         }
         #[cfg(target_arch = "wasm32")]
         let _ = ctx;
@@ -157,6 +230,36 @@ impl Runtime {
         craft::ui::shell::embed::logic(ctx, || craft::ui::shell::embed::CloseDecision::Close);
         #[cfg(target_arch = "wasm32")]
         let _ = ctx;
+    }
+
+    /// Responde os pedidos do canal de controle que chegaram desde o último quadro (P0.5).
+    ///
+    /// A tabela é a do app: o que não está nela responde erro em vez de fingir sucesso. O
+    /// `ui.resize` já vale; captura, inspeção e `ui.set` entram nas próximas passadas.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn poll_control(&self, ctx: &egui::Context) {
+        let mut guard = match self.control.lock() {
+            Ok(guard) => guard,
+            Err(_) => return,
+        };
+        let Some(channel) = guard.as_mut() else { return };
+        while let Some(request) = channel.next_request() {
+            let method = request.method.clone();
+            let reply = match method.as_str() {
+                "ui.resize" => match resize_params(&request.params) {
+                    Ok(size) => {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+                        Reply::from_result(Ok(serde_json::json!({
+                            "width": size.x,
+                            "height": size.y,
+                        })))
+                    }
+                    Err(error) => Reply::from_result(Err(error)),
+                },
+                other => Reply::from_result(Err(format!("método não implementado: {other}"))),
+            };
+            channel.settle(request, reply, None, 0.0);
+        }
     }
 
     /// Põe um comando na fila como se o keymap o tivesse disparado (só em teste).
@@ -235,5 +338,73 @@ mod i18n_tests {
     #[test]
     fn without_a_translator_the_source_is_returned() {
         assert_eq!(tr("Close"), "Close");
+    }
+}
+
+/// `ui.resize`: `{ "width": f32, "height": f32 }` em pontos.
+#[cfg(not(target_arch = "wasm32"))]
+fn resize_params(params: &serde_json::Value) -> Result<egui::Vec2, String> {
+    let width = params.get("width").and_then(serde_json::Value::as_f64).ok_or("falta `width` numérico")?;
+    let height = params.get("height").and_then(serde_json::Value::as_f64).ok_or("falta `height` numérico")?;
+    if !(width.is_finite() && height.is_finite()) || width <= 0.0 || height <= 0.0 {
+        return Err("largura e altura precisam ser positivas".into());
+    }
+    Ok(egui::vec2(width as f32, height as f32))
+}
+
+/// O canal de controle, de ponta a ponta: cliente real, servidor real, autenticação e resposta.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod control_tests {
+    use super::{resize_params, ControlChannel, Reply, WindowHost};
+    use craft::automation::client::ControlClient;
+    use craft::automation::security::generate_token;
+    use craft::automation::server;
+    use std::time::Duration;
+
+    #[test]
+    fn resize_params_reads_the_two_numbers_and_refuses_the_rest() {
+        let size = resize_params(&serde_json::json!({ "width": 900.0, "height": 700.0 })).expect("válido");
+        assert_eq!((size.x, size.y), (900.0, 700.0));
+        assert!(resize_params(&serde_json::json!({ "width": 900.0 })).is_err());
+        assert!(resize_params(&serde_json::json!({ "width": 0.0, "height": 10.0 })).is_err());
+    }
+
+    #[test]
+    fn the_control_channel_answers_resize_and_refuses_what_it_does_not_know() {
+        let ctx = egui::Context::default();
+        let token = generate_token().expect("token novo");
+        let (requests, listening) = server::listen(0, token.clone(), WindowHost::of(&ctx)).expect("servidor sobe");
+        let addr = listening.addr;
+        let mut channel = ControlChannel::new(requests);
+
+        let client = std::thread::spawn(move || {
+            let mut client = ControlClient::connect(addr, &token).expect("conecta e autentica");
+            let resized = client.call("ui.resize", serde_json::json!({ "width": 900.0, "height": 700.0 }));
+            let unknown = client.call("engine.execute", serde_json::json!({}));
+            (resized, unknown)
+        });
+
+        // Serve os dois pedidos: o cliente bloqueia até a resposta.
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        let mut served = 0;
+        while served < 2 && std::time::Instant::now() < deadline {
+            let Some(request) = channel.next_request() else {
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            };
+            let reply = match request.method.as_str() {
+                "ui.resize" => Reply::from_result(
+                    resize_params(&request.params).map(|size| serde_json::json!({ "width": size.x, "height": size.y })),
+                ),
+                other => Reply::from_result(Err(format!("método não implementado: {other}"))),
+            };
+            channel.settle(request, reply, None, 0.0);
+            served += 1;
+        }
+
+        let (resized, unknown) = client.join().expect("a thread do cliente termina");
+        assert!(resized.is_ok(), "ui.resize respondeu: {resized:?}");
+        let error = unknown.expect_err("método desconhecido tem de falhar");
+        assert!(error.contains("não implementado"), "erro inesperado: {error}");
     }
 }
