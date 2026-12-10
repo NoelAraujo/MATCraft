@@ -21,12 +21,14 @@ pub enum Panel {
     Terminal,
     /// A área de documentos (scripts, figuras soltas): o nó central do dock, que não se move.
     Documents,
+    /// As ferramentas (Find in Files, Add-ons), que antes eram uma lateral própria (D30).
+    Tools,
 }
 
 impl Panel {
     /// Os painéis que se podem mover. `Documents` fica de fora: é o nó central do dock e não
     /// tem menu de "mover para".
-    pub const ALL: [Panel; 5] = [Panel::Files, Panel::Workspace, Panel::History, Panel::Console, Panel::Terminal];
+    pub const ALL: [Panel; 6] = [Panel::Files, Panel::Workspace, Panel::History, Panel::Console, Panel::Terminal, Panel::Tools];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -37,6 +39,7 @@ impl Panel {
             Panel::Figures => "Figures",
             Panel::Terminal => "Terminal",
             Panel::Documents => "Documents",
+            Panel::Tools => "Tools",
         }
     }
 
@@ -48,6 +51,7 @@ impl Panel {
             Panel::Console | Panel::Terminal => Icon::Terminal,
             Panel::Figures => Icon::LineChart,
             Panel::Documents => Icon::Script,
+            Panel::Tools => Icon::Search,
         }
     }
 
@@ -58,6 +62,7 @@ impl Panel {
             Panel::Console | Panel::Terminal => Zone::Bottom,
             Panel::Figures => Zone::Center,
             Panel::Documents => Zone::Center,
+            Panel::Tools => Zone::Left,
         }
     }
 }

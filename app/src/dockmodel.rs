@@ -70,13 +70,14 @@ pub(crate) fn workspace(preset: Preset) -> Workspace<Panel> {
 }
 
 /// Os painéis que um layout salvo pode conter.
-pub(crate) const PANELS: [Panel; 6] = [
+pub(crate) const PANELS: [Panel; 7] = [
     Panel::Files,
     Panel::Workspace,
     Panel::History,
     Panel::Console,
     Panel::Terminal,
     Panel::Documents,
+    Panel::Tools,
 ];
 
 /// O layout salvo como texto.

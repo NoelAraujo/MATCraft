@@ -189,6 +189,15 @@ impl MATCraft {
             Panel::Terminal => self.terminal_panel(ui),
             Panel::Figures => self.figures_view(ui),
             Panel::Documents => self.documents(ui),
+            // As ferramentas desenham o corpo inline, como antes na lateral (D30).
+            Panel::Tools => {
+                if self.tool_panels.find_open {
+                    self.sidebar_item_body(ui, super::tools_panel::SidebarItem::FindFiles);
+                }
+                if self.tool_panels.addons_open {
+                    self.sidebar_item_body(ui, super::tools_panel::SidebarItem::AddOns);
+                }
+            }
         }
     }
 
