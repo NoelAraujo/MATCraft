@@ -32,10 +32,20 @@ impl MATCraft {
     pub(super) fn dock_area(&mut self, ui: &mut egui::Ui) {
         let mut workspace = Arc::clone(&self.workspace);
         let specs = self.specs.clone();
+        // O painel em que o utilizador está a trabalhar: o dock desenha a regra `line.focus` no topo
+        // do grupo dele (`current_outline`), que é a marca azul de painel ativo do MATLAB.
+        let current = match self.active_pane {
+            crate::app::ActivePane::Editor => Some(Panel::Documents),
+            crate::app::ActivePane::Docked(panel) => Some(panel),
+        };
         let output = {
             let mut bodies = Bodies { app: self };
-            DockArea::new("MatCraft dock", Bind::bound(&mut workspace), &specs, &mut bodies, DockConfig::default())
-                .show(ui)
+            let config = DockConfig::default().current_outline(true);
+            let mut area = DockArea::new("MatCraft dock", Bind::bound(&mut workspace), &specs, &mut bodies, config);
+            if let Some(panel) = current {
+                area = area.current_panel(panel);
+            }
+            area.show(ui)
         };
         self.workspace = workspace;
         self.dock_focused = output.focused;
