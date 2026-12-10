@@ -5,7 +5,7 @@ use super::menus::*;
 use super::*;
 
 impl MATCraft {
-    pub(super) fn address_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+    pub(super) fn address_bar(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         let mut acts = vec![];
         egui::Panel::top("address")
             .exact_size(28.0)
@@ -101,7 +101,7 @@ impl MATCraft {
         self.actions.extend(acts);
     }
 
-    pub(super) fn status_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+    pub(super) fn status_bar(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         let amber = Color32::from_rgb(0xd9, 0x77, 0x06);
         let gray = Color32::from_rgb(0x9c, 0xa3, 0xaf);
         let (dot, label, status) = match &self.active {

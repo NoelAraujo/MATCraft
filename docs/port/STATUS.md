@@ -13,6 +13,7 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
 | P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
+| P0.3b | `port-P0.3b` | (este) | `Host` + `embed::{install,before_input,logic,before_ui}`; fontes via `UiFonts`; wasm instala só o `Host` |
 | P0.3a | `port-P0.3` | `8a5283f` | `craft` (craft-libs `main`, rev `bd74360`, feature `ui`); 85 crates no grafo; desktop+wasm+testes verdes |
 | P0.4 | `port-P0.4` | `f905fa6` | tipos de estado fora de `app.rs` (`app/types.rs`, 374 linhas); `app.rs` 1570 → 1210; visibilidade `pub(crate)` |
 | P0.2 | `port-P0.2` | `a7d8cc4`.. | egui 0.37 do fork: lib+bin+wasm+testes compilam; 204 testes passam, 7 ignorados |
@@ -56,4 +57,5 @@ B1 (dock, só componentes existentes), C1 (preferências), P1.2 (tokens), P1.5 (
 | W1 | P0.4 | done | ordem invertida por D1; `types.rs` extraído |
 | W2 | P0.2 | **done** | 61 → 0 erros; 204 testes verdes; lockfile só com o fork |
 | W3 | P0.3a | **done** | craft resolvido e compilando nos dois alvos |
+| W3 | P0.3b | **done** | runtime do Craft instalado; 204 testes verdes |
 | W3+ | resto | blocked | ver acima |

@@ -59,8 +59,18 @@ impl eframe::App for MATCraft {
         BG.to_normalized_gamma_f32()
     }
 
+    fn raw_input_hook(&mut self, ctx: &egui::Context, _input: &mut egui::RawInput) {
+        self.runtime.before_input(ctx);
+    }
+
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.runtime.logic(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.runtime.before_ui(&ctx, frame);
         self.frame_ui(&ctx, ui, frame);
     }
 }
@@ -533,7 +543,7 @@ impl MATCraft {
         }
     }
 
-    fn top_tabs(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+    fn top_tabs(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         let mut acts = vec![];
         let mut open_search = None;
         egui::Panel::top("tabs").exact_size(30.0).frame(egui::Frame::new().fill(HEADER_BLUE)).show(ui, |ui| {
@@ -602,7 +612,7 @@ impl MATCraft {
         self.actions.extend(acts);
     }
 
-    fn ribbon(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+    fn ribbon(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         egui::Panel::top("ribbon")
             .exact_size(96.0)
             .frame(egui::Frame::new().fill(PANEL_HEAD).inner_margin(egui::Margin { left: 6, right: 6, top: 4, bottom: 2 }).stroke(Stroke::new(1.0_f32, BORDER)))

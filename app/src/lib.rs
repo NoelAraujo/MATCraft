@@ -11,6 +11,7 @@ mod app_env;
 mod batch;
 mod chart;
 mod console;
+mod craft_runtime;
 #[allow(dead_code)]
 mod dock;
 mod editor;

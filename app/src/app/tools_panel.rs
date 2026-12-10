@@ -485,7 +485,7 @@ impl MATCraft {
         }
     }
 
-    fn find_files_window(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
+    fn find_files_window(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
         let mut open = true;
         let mut replace = None;
         let mut export_error = None;
@@ -902,7 +902,7 @@ impl MATCraft {
         }
     }
 
-    fn addons_window(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
+    fn addons_window(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
         let mut open = true;
         let ready = self.active.as_ref().is_some_and(|k| self.status(k) == KStatus::Idle && !self.busy(k));
         let kernel = self.active.clone();

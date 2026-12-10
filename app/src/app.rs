@@ -237,6 +237,8 @@ pub struct MATCraft {
     shot_requested: bool,
     /// Onde o `ScreenshotCallback` do fork deposita a imagem (o 0.37 trocou o evento por callback).
     shot_slot: Option<std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>>,
+    /// Runtime do Craft: `Host` e hooks `embed` (instalado uma vez em `new`).
+    runtime: crate::craft_runtime::Runtime,
     ctx_handle: Option<egui::Context>,
 }
 
@@ -465,6 +467,7 @@ impl MATCraft {
             screenshot,
             shot_requested: false,
             shot_slot: None,
+            runtime: crate::craft_runtime::Runtime::install(cc),
             ctx_handle: Some(ctx),
         };
         // No navegador não há janelas nativas: a janela Figures é uma janela do egui dentro da página.
@@ -1137,13 +1140,8 @@ impl MATCraft {
 }
 
 fn setup_style(ctx: &egui::Context) {
-    let mut fonts = egui::FontDefinitions::default();
-    let family = "Liberation Sans";
-    let data = egui::FontData::from_static(include_bytes!("../assets/fonts/LiberationSans-Regular.ttf"));
-    fonts.font_data.insert(family.to_owned(), data.into());
-    fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, family.to_owned());
-    ctx.set_fonts(fonts);
-
+    // As fontes não são instaladas aqui: o `UiFonts` do runtime do Craft registra a
+    // Liberation Sans como face do app (`craft_runtime::Runtime::install`).
     ctx.options_mut(|options| options.zoom_with_keyboard = false);
     // O fork (0.37) traz `Cmd+Q` em `quit_shortcuts` por padrão: ele fecharia a janela por
     // cima da guarda de "não salvo". O app nunca tratou ⌘Q, então limpar mantém o

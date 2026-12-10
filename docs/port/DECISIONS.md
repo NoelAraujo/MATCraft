@@ -79,6 +79,63 @@ P0.3b começa com um `Host` mínimo (`thread jobs`, seções em memória, `NoCom
 
 ---
 
+## D17 — `NoWindows` como sistema de janelas (temporário)
+
+**Decisão.** O `InstallSpec` usa `Arc::new(craft::window::system::NoWindows)`.
+
+**Motivo.** O runtime só precisa hospedar janelas que o app abra como viewport próprio; hoje o
+MATCraft abre as janelas de ferramenta com `show_viewport_immediate` do egui, que continuam
+sendo do egui. Ligar `SystemWindows` agora sem as janelas ainda portadas só criaria um
+caminho de janela que ninguém usa.
+
+**Consequência.** A tarefa B (painéis destacados) troca para `SystemWindows`/`ListingWindows` e
+liga `before_ui` de verdade (hoje ele roda, mas o runtime não tem janela para rotear).
+
+---
+
+## D18 — A fonte do app passa a ser `app_face` do `UiFonts`
+
+**Decisão.** `setup_style` não chama mais `ctx.set_fonts`; a Liberation Sans entra como
+`UiFonts::app_face("Liberation Sans", …, &[FontRef::proportional()])` em
+`craft_runtime::Runtime::install`.
+
+**Motivo.** O `embed::install` instala o runtime e depois as fontes; um `set_fonts` posterior
+apagaria as famílias que o framework registra. A face do app é justamente o que o `UiFonts`
+existe para carregar.
+
+**Consequência.** Uma fonte, um dono. `setup_style` fica só com o look (cores, tamanhos de
+texto, espaçamentos), que a P1.1 troca pelo tema.
+
+---
+
+## D19 — wasm instala o `Host`, mas não o runtime `embed`
+
+**Decisão.** No wasm, `Runtime::install` instala só o `Host`; `embed::install`, `before_input`,
+`logic` e `before_ui` são nativos por enquanto.
+
+**Motivo.** `InstallSpec` precisa de `ShellInfo`/`WindowSystem`/`SystemReader` nativos, e a
+plataforma web do framework (`craft-web-api`) é a tarefa G3. Instalar meio runtime no
+navegador não daria paridade nenhuma.
+
+**Consequência.** `craft::host::default_jobs()` já escolhe `InlineJobs` no wasm, então o `Host`
+funciona nos dois alvos. A área G3 fecha a paridade.
+
+---
+
+## D20 — `FrameOutput` é descartado até a P1.6
+
+**Decisão.** O closure de `before_input` ignora o `FrameOutput` e devolve só `RootEnv::default()`
++ `Host`.
+
+**Motivo.** O `FrameOutput` traz os comandos que o runtime disparou (⌘Q, F6, Esc como
+`Intent`). O app ainda tem a sua tabela de atalhos (P1.6), e executar os dois ao mesmo tempo
+duplicaria ações.
+
+**Consequência.** O runtime já toma as teclas (Tab/F6/Esc/F10/⌘Q) mas o app não reage aos
+comandos dele; a P1.6 liga a tabela de comandos e apaga a tabela antiga.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -261,6 +318,63 @@ Separadas, cada uma tem um sinal binário de sucesso.
 **Consequência.** P0.3a termina com `craft` compilando nos dois alvos e a suíte intacta.
 P0.3b começa com um `Host` mínimo (`thread jobs`, seções em memória, `NoCommands`,
 `NoPickFiles`) e só então os hooks.
+
+---
+
+## D17 — `NoWindows` como sistema de janelas (temporário)
+
+**Decisão.** O `InstallSpec` usa `Arc::new(craft::window::system::NoWindows)`.
+
+**Motivo.** O runtime só precisa hospedar janelas que o app abra como viewport próprio; hoje o
+MATCraft abre as janelas de ferramenta com `show_viewport_immediate` do egui, que continuam
+sendo do egui. Ligar `SystemWindows` agora sem as janelas ainda portadas só criaria um
+caminho de janela que ninguém usa.
+
+**Consequência.** A tarefa B (painéis destacados) troca para `SystemWindows`/`ListingWindows` e
+liga `before_ui` de verdade (hoje ele roda, mas o runtime não tem janela para rotear).
+
+---
+
+## D18 — A fonte do app passa a ser `app_face` do `UiFonts`
+
+**Decisão.** `setup_style` não chama mais `ctx.set_fonts`; a Liberation Sans entra como
+`UiFonts::app_face("Liberation Sans", …, &[FontRef::proportional()])` em
+`craft_runtime::Runtime::install`.
+
+**Motivo.** O `embed::install` instala o runtime e depois as fontes; um `set_fonts` posterior
+apagaria as famílias que o framework registra. A face do app é justamente o que o `UiFonts`
+existe para carregar.
+
+**Consequência.** Uma fonte, um dono. `setup_style` fica só com o look (cores, tamanhos de
+texto, espaçamentos), que a P1.1 troca pelo tema.
+
+---
+
+## D19 — wasm instala o `Host`, mas não o runtime `embed`
+
+**Decisão.** No wasm, `Runtime::install` instala só o `Host`; `embed::install`, `before_input`,
+`logic` e `before_ui` são nativos por enquanto.
+
+**Motivo.** `InstallSpec` precisa de `ShellInfo`/`WindowSystem`/`SystemReader` nativos, e a
+plataforma web do framework (`craft-web-api`) é a tarefa G3. Instalar meio runtime no
+navegador não daria paridade nenhuma.
+
+**Consequência.** `craft::host::default_jobs()` já escolhe `InlineJobs` no wasm, então o `Host`
+funciona nos dois alvos. A área G3 fecha a paridade.
+
+---
+
+## D20 — `FrameOutput` é descartado até a P1.6
+
+**Decisão.** O closure de `before_input` ignora o `FrameOutput` e devolve só `RootEnv::default()`
++ `Host`.
+
+**Motivo.** O `FrameOutput` traz os comandos que o runtime disparou (⌘Q, F6, Esc como
+`Intent`). O app ainda tem a sua tabela de atalhos (P1.6), e executar os dois ao mesmo tempo
+duplicaria ações.
+
+**Consequência.** O runtime já toma as teclas (Tab/F6/Esc/F10/⌘Q) mas o app não reage aos
+comandos dele; a P1.6 liga a tabela de comandos e apaga a tabela antiga.
 
 ---
 
