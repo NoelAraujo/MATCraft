@@ -9,3 +9,6 @@ __pycache__/
 /feed.json
 /usage.json
 /investigation.cany/investigation/update.lock
+
+# Checklist de trabalho local (não versionado)
+*.local.md
