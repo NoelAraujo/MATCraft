@@ -49,6 +49,20 @@ impl MATCraft {
         };
         self.workspace = workspace;
         self.dock_focused = output.focused;
+        // O grupo pode ser escolhido pela aba, ou receber um clique no próprio corpo. `focused`
+        // não cobre o segundo caso (os widgets do host mantêm o foco deles), então seguimos
+        // `picked`/`pressed`, que representam a interação do usuário nesta passagem.
+        if let Some(panel) = output.picked.or(output.pressed) {
+            let active_pane = if panel == Panel::Documents {
+                crate::app::ActivePane::Editor
+            } else {
+                crate::app::ActivePane::Docked(panel)
+            };
+            if self.active_pane != active_pane {
+                self.active_pane = active_pane;
+                ui.ctx().request_repaint();
+            }
+        }
     }
 
     /// O sítio de um painel, derivado do `Workspace` (não é o estado: é leitura).

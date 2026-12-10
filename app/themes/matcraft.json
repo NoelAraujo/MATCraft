@@ -38,6 +38,7 @@
     "accent.border": "{accent.solid}",
     "accent.solid": "#1171be",
     "accent.strong": "#004073",
+    "line.focus": "#004073",
     "line.border": "#bfbfbf",
     "line.control_edge": "#bfbfbf",
     "line.divider": "#bfbfbf",
