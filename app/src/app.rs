@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Estado do app e o desenho de cada frame.
 
-use crate::dock::{Dock, Panel, Preset, Zone};
+use crate::dock::{Panel, Preset, Zone};
 use crate::editor;
 use crate::icons::{self, Icon, AMBER, BLUE, GRAY, GREEN, ORANGE, RED, TEAL};
 use crate::kernel::{strip_ansi, UiEvent};
@@ -95,11 +95,8 @@ pub struct MATCraft {
 
     /// Onde cada painel está encaixado, o painel que se está a arrastar e as zonas por onde se
     /// pode largar (recolhidas a cada frame).
-    dock: Dock,
     dock_sizes: std::collections::BTreeMap<String, f32>,
     window: SavedWindow,
-    drag: Option<Panel>,
-    drops: Vec<(Zone, egui::Rect)>,
 
     kernels: Vec<KernelInfo>,
     kstate: HashMap<String, KStatus>,
@@ -155,7 +152,7 @@ pub struct MATCraft {
     shortcut_window: bool,
     favorite_edit_category: String,
     favorite_draft: FavoriteCommand,
-    named_layouts: std::collections::BTreeMap<String, Dock>,
+    named_layouts: std::collections::BTreeMap<String, String>,
     panel_headers_on_hover: bool,
     workspace_collapsed: bool,
     active_pane: ActivePane,
@@ -330,22 +327,22 @@ impl MATCraft {
             show_ribbon: true,
             line_numbers: true,
             font_size: saved.font.unwrap_or(editor::BASE_FONT_SIZE),
-            dock: {
+            workspace: {
                 // Para conferir os layouts sem mexer no rato: MATCRAFT_LAYOUT=two|three|command
-                let mut d = saved.dock;
+                let mut workspace = match &saved.workspace {
+                    Some(text) => crate::dockmodel::load(text),
+                    None => crate::dockmodel::workspace(Preset::TwoColumn),
+                };
                 if let Ok(v) = crate::app_env::var("MATCRAFT_LAYOUT") {
-                    d.apply(match v.to_lowercase().as_str() {
+                    workspace = crate::dockmodel::workspace(match v.to_lowercase().as_str() {
                         "three" | "3" => Preset::ThreeColumn,
                         "command" | "only" => Preset::CommandOnly,
                         _ => Preset::TwoColumn,
                     });
                 }
-                d
+                std::sync::Arc::new(workspace)
             },
-            drag: None,
-            drops: vec![],
             runtime_fired: false,
-            workspace: std::sync::Arc::new(crate::dockmodel::workspace(crate::dock::Preset::TwoColumn)),
             specs: craft::tracked::Tracked::new(crate::dockmodel::Specs),
             dock_focused: None,
             kernels: vec![],
@@ -534,7 +531,9 @@ impl MATCraft {
             Ok(Some(text)) => match serde_json::from_str::<Saved>(&text) {
                 Ok(saved) => {
                     self.preset = saved.preset;
-                    self.dock = saved.dock;
+                    if let Some(text) = &saved.workspace {
+                        self.workspace = std::sync::Arc::new(crate::dockmodel::load(text));
+                    }
                     if let Some(ctx) = &self.ctx_handle {
                         // A interface web pode já ter desenhado os painéis enquanto lia o estado.
                         ctx.data_mut(|data| {
@@ -1029,22 +1028,11 @@ impl MATCraft {
         if crate::app_env::var_os("MATCRAFT_LAYOUT").is_some() {
             return;
         }
-        let mut dock = self.dock.clone();
-        if self.sidebar_history {
-            dock.hide(Panel::History);
-            if let Some((index, zone)) = self.sidebar_history_origin {
-                dock.slots.insert(index.min(dock.slots.len()), (zone, Panel::History));
-            }
-        }
-        for (&panel, &zone) in &self.detached_panels {
-            dock.place(panel, zone);
-        }
         let s = Saved {
             cwd: Some(self.cwd.clone()),
             kernel: self.active.clone(),
             preset: self.preset,
             workspace: Some(self.saved_workspace()),
-            dock,
             dock_sizes: self.dock_sizes.clone(),
             window: self.window,
             history: self.history.iter().rev().take(500).rev().cloned().collect(),

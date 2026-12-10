@@ -680,9 +680,7 @@ impl MATCraft {
                 save = ui.add_enabled(!taken && !name.trim().is_empty(), egui::Button::new("Save")).clicked();
             });
             if save {
-                let mut dock = self.dock.clone();
-                for (&panel, &zone) in &self.detached_panels { dock.place(panel, zone); }
-                self.named_layouts.insert(name.trim().to_owned(), dock);
+                self.named_layouts.insert(name.trim().to_owned(), self.saved_workspace());
                 self.save_state();
             } else if open {
                 self.layout_name = Some(name);

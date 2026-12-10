@@ -99,7 +99,6 @@ impl MATCraft {
         self.workspace = Arc::new(crate::dockmodel::workspace(preset));
         self.specs = craft::tracked::Tracked::new(crate::dockmodel::Specs);
         self.detached_panels.clear();
-        self.drops.clear();
         self.state_dirty = true;
     }
 

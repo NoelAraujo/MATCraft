@@ -19,7 +19,6 @@ impl MATCraft {
     }
 
     fn bottom_panels(&mut self, ui: &mut egui::Ui, lower: &[Panel]) {
-        self.drops.push((Zone::Bottom, ui.max_rect()));
         let shared_bottom = lower.contains(&Panel::Console) && lower.contains(&Panel::Terminal);
         let lower: Vec<_> = lower.iter().copied().filter(|p| !shared_bottom || *p != Panel::Terminal).collect();
         let h = ui.available_height();
@@ -275,14 +274,6 @@ impl MATCraft {
         }
         let floating_tool = self.tool_panels.floating_open();
         self.mirror_log();
-
-        if crate::app_env::var_os("MATCRAFT_DEBUG_LAYOUT").is_some() && self.frame == 90 {
-            for z in Zone::ALL {
-                let names: Vec<&str> = self.panels_in_zone(z).iter().map(|p| p.label()).collect();
-                let rect = self.drops.iter().find(|(zz, _)| *zz == z).map(|(_, r)| *r);
-                println!("layout: {} = {names:?} rect {rect:?}", z.label());
-            }
-        }
 
         self.draw_menu(ctx);
         self.windows(ctx);

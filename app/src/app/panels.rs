@@ -229,7 +229,6 @@ impl MATCraft {
             return rect;
         }
         if resp.drag_started() {
-            self.drag = Some(panel);
         }
         let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(16.0, 16.0));
         let cr = ui.interact(close, ui.id().with(("dock_close", panel)), Sense::click());
@@ -614,7 +613,6 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
 
         if !self.detached_panels.contains_key(&Panel::Workspace) {
             if drag.drag_started() {
-                self.drag = Some(Panel::Workspace);
             }
             drag.context_menu(|ui| self.panel_dock_menu(ui, Panel::Workspace));
         }

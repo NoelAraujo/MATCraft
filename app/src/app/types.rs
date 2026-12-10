@@ -3,7 +3,7 @@
 //! guarda entre sessões. Saíram de `app.rs` na tarefa P0.4 para que cada área tenha o seu
 //! arquivo; a struct `MATCraft` continua em `app.rs`.
 
-use crate::dock::{Dock, Panel, Preset, Zone};
+use crate::dock::{Panel, Preset, Zone};
 use crate::lang::Lang;
 
 use serde::{Deserialize, Serialize};
@@ -343,12 +343,9 @@ pub(crate) struct Saved {
     pub(crate) cwd: Option<PathBuf>,
     pub(crate) kernel: Option<String>,
     pub(crate) preset: Preset,
-    /// O layout do dock no formato do framework (JSON do `Workspace`). Só ele é lido; o `dock`
-    /// antigo fica para o formato do arquivo não quebrar (D31).
+    /// O layout do dock no formato do framework (JSON do `Workspace`).
     #[serde(default)]
     pub(crate) workspace: Option<String>,
-    #[serde(default)]
-    pub(crate) dock: Dock,
     #[serde(default)]
     pub(crate) dock_sizes: std::collections::BTreeMap<String, f32>,
     #[serde(default)]
@@ -359,7 +356,7 @@ pub(crate) struct Saved {
     #[serde(default)]
     pub(crate) favorites: std::collections::BTreeMap<String, Vec<FavoriteCommand>>,
     #[serde(default)]
-    pub(crate) named_layouts: std::collections::BTreeMap<String, Dock>,
+    pub(crate) named_layouts: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     pub(crate) skip_clear_console_prompt: bool,
     #[serde(default)]

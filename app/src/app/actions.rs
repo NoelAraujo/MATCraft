@@ -295,10 +295,11 @@ impl MATCraft {
             Action::PanelHeadersOnHover(on_hover) => self.panel_headers_on_hover = on_hover,
             Action::ApplyNamedLayout(name) => {
                 self.leave_sidebar_group();
-                if let Some(dock) = self.named_layouts.get(&name) {
-                    self.dock = dock.clone();
+                if let Some(text) = self.named_layouts.get(&name) {
+                    self.workspace = std::sync::Arc::new(crate::dockmodel::load(text));
                     self.detached_panels.clear();
                     self.sidebar_history = false;
+                    self.state_dirty = true;
                 }
             }
             Action::CopyFilePath(path) => self.platform.copy_text(ctx, &path.to_string_lossy()),

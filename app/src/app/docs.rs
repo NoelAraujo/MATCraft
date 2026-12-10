@@ -252,8 +252,6 @@ impl MATCraft {
             }
             if resp.drag_started() {
                 match d {
-                    Doc::Figures => self.drag = Some(Panel::Figures),
-                    Doc::Panel(p) => self.drag = Some(p),
                     _ => {}
                 }
             }

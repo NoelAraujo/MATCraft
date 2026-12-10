@@ -237,7 +237,7 @@ impl MATCraft {
             self.sidebar_history = false;
             self.hide_panel(Panel::History);
             if let Some((index, zone)) = self.sidebar_history_origin.take() {
-                self.dock.slots.insert(index.min(self.dock.slots.len()), (zone, Panel::History));
+                self.place_panel(Panel::History, zone);
             }
         }
     }
