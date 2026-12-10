@@ -1030,14 +1030,14 @@ mod folding_ui_tests {
             (Key::Num0, false, 0.0),
         ] {
             let modifiers = egui::Modifiers { ctrl: true, command: true, shift, ..Default::default() };
-            let _ = ctx.run(egui::RawInput {
-                modifiers,
+            let _ = ctx.run_ui(egui::RawInput {
+                // `RawInput::modifiers` saiu no 0.37: os modificadores vêm nos eventos.
                 events: vec![egui::Event::Key {
                     key, physical_key: None, pressed: true, repeat: false, modifiers,
                 }],
                 ..Default::default()
-            }, |ctx| {
-                assert_eq!(ctx.input_mut(editor_zoom_shortcut), Some(expected));
+            }, |ui|{
+                assert_eq!(ui.ctx().input_mut(editor_zoom_shortcut), Some(expected));
             });
             assert_eq!(ctx.zoom_factor(), 1.0);
         }
@@ -1058,8 +1058,8 @@ mod folding_ui_tests {
         };
         let id = egui::Id::new(("script", script.uid));
         let frame = |script: &mut Script, events| {
-            let _ = ctx.run(egui::RawInput { events, ..Default::default() }, |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
+            let _ = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui|{
+                egui::CentralPanel::default().show(ui, |ui| {
                     script_editor(ui, script, 13.0, true, &crate::platform::Platform::new());
                 });
             });

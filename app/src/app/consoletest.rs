@@ -78,7 +78,7 @@ fn restaurar_tamanho_e_maximizacao_da_janela() {
             ..Default::default()
         };
         input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().maximized = Some(maximized);
-        let _ = ctx.run(input, |ctx| ctx.input(|input| saved.window.capture(input)));
+        let _ = ctx.run_ui(input, |_ui| ctx.input(|input| saved.window.capture(input)));
     }
     let json = serde_json::to_string(&saved).unwrap();
     let restored = serde_json::from_str::<Saved>(&json).unwrap();
@@ -93,11 +93,11 @@ fn restaurar_altura_da_divisoria_entre_files_e_workspace() {
 
     let draw = |app: &mut MATCraft, ctx: &egui::Context, window_height, events| {
         let mut frame = eframe::Frame::_new_kittest();
-        let _ = ctx.run(egui::RawInput {
+        let _ = ctx.run_ui(egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(1440.0, window_height))),
             events,
             ..Default::default()
-        }, |ctx| eframe::App::update(app, ctx, &mut frame));
+        }, |ui| eframe::App::ui(app, ui, &mut frame));
     };
     let ctx = egui::Context::default();
     let mut app = new_app(&eframe::CreationContext::_new_kittest(ctx.clone()));
@@ -105,7 +105,7 @@ fn restaurar_altura_da_divisoria_entre_files_e_workspace() {
     let id = egui::Id::new(key);
     let column = egui::Id::new("dock_left");
     draw(&mut app, &ctx, 880.0, vec![]);
-    let before = PanelState::load(&ctx, id).unwrap().rect;
+    let before = PanelState::load(&ctx, id).unwrap().outer_rect;
     let start = pos2(before.center().x, before.bottom());
     let end = start + vec2(0.0, 90.0);
     let button = |pos, pressed| egui::Event::PointerButton {
@@ -117,7 +117,7 @@ fn restaurar_altura_da_divisoria_entre_files_e_workspace() {
     draw(&mut app, &ctx, 880.0, vec![egui::Event::PointerMoved(start), button(start, true)]);
     draw(&mut app, &ctx, 880.0, vec![egui::Event::PointerMoved(end)]);
     draw(&mut app, &ctx, 880.0, vec![button(end, false)]);
-    let adjusted = PanelState::load(&ctx, id).unwrap().rect.height();
+    let adjusted = PanelState::load(&ctx, id).unwrap().outer_rect.height();
     assert_eq!(adjusted, before.height() + 90.0);
     let fraction = app.dock_sizes[&format!("fraction/{key}")];
     assert!((fraction - 0.5).abs() > 0.1);
@@ -127,11 +127,11 @@ fn restaurar_altura_da_divisoria_entre_files_e_workspace() {
     let mut reopened = new_app(&eframe::CreationContext::_new_kittest(ctx.clone()));
     reopened.apply_saved_state(Ok(Some(json)));
     draw(&mut reopened, &ctx, 880.0, vec![]);
-    assert_eq!(PanelState::load(&ctx, id).unwrap().rect.height(), adjusted);
+    assert_eq!(PanelState::load(&ctx, id).unwrap().outer_rect.height(), adjusted);
 
     draw(&mut reopened, &ctx, 1080.0, vec![]);
-    let available_height = PanelState::load(&ctx, column).unwrap().rect.height() - 6.0;
-    let restored = PanelState::load(&ctx, id).unwrap().rect.height();
+    let available_height = PanelState::load(&ctx, column).unwrap().outer_rect.height() - 6.0;
+    let restored = PanelState::load(&ctx, id).unwrap().outer_rect.height();
     assert!((restored - available_height * fraction).abs() <= 1.0);
 }
 
@@ -381,12 +381,12 @@ fn com_o_teclado_no_terminal_os_atalhos_da_ide_nao_roubam_as_teclas() {
     let key = |key, modifiers| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers };
     let mut frame = |app: &mut MATCraft, events: Vec<egui::Event>, shortcuts: bool, focus: bool| {
         let mut left = 0;
-        let _ = ctx.run(egui::RawInput { events, ..Default::default() }, |ctx| {
+        let _ = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
             if shortcuts {
-                app.shortcuts(ctx);
-                left = ctx.input(|i| i.events.iter().filter(|e| matches!(e, egui::Event::Key { .. })).count());
+                app.shortcuts(ui.ctx());
+                left = ui.ctx().input(|i| i.events.iter().filter(|e| matches!(e, egui::Event::Key { .. })).count());
             }
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 app.terminals.list[0].term.show(ui, 13.0, focus);
             });
         });

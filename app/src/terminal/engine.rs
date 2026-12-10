@@ -464,8 +464,8 @@ mod tests {
 
     fn frame(ctx: &egui::Context, t: &mut Terminal, events: Vec<egui::Event>, focus: bool) {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 400.0))), events, ..Default::default() };
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_ui(input, |ui|{
+            egui::CentralPanel::default().show(ui, |ui| {
                 t.show(ui, 13.0, focus);
             });
         });
@@ -579,7 +579,7 @@ mod tests {
         let selected = t.term.lock().selection_to_string().unwrap_or_default();
         assert!(selected.contains("COPIE_ISTO"), "seleção: {selected:?}");
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 400.0))), events: vec![egui::Event::Copy], ..Default::default() };
-        let out = ctx.run(input, |ctx| { egui::CentralPanel::default().show(ctx, |ui| { t.show(ui, 13.0, false); }); });
+        let out = ctx.run_ui(input, |ui|{ egui::CentralPanel::default().show(ui, |ui| { t.show(ui, 13.0, false); }); });
         assert!(out.platform_output.commands.iter().any(|c| matches!(c, egui::OutputCommand::CopyText(s) if s.contains("COPIE_ISTO"))), "nada copiado");
         frame(&ctx, &mut t, vec![egui::Event::Paste("echo COLA''DO".into()), key(Key::Enter, Modifiers::NONE)], false);
         wait(&t, "\nCOLADO");
@@ -587,7 +587,7 @@ mod tests {
         wait(&t, "L79");
         std::thread::sleep(Duration::from_millis(200));
         frame(&ctx, &mut t, vec![egui::Event::PointerMoved(pos2(300.0, 200.0))], false);
-        frame(&ctx, &mut t, vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Line, delta: vec2(0.0, 5.0), modifiers: Modifiers::NONE }], false);
+        frame(&ctx, &mut t, vec![egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Line, delta: vec2(0.0, 5.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Modifiers::NONE }], false);
         for _ in 0..20 {
             frame(&ctx, &mut t, vec![], false);
         }

@@ -2741,38 +2741,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn capture_screenshot_matches_its_request_even_when_delivered_to_another_viewport() {
+    fn capture_screenshot_arrives_through_the_slot() {
+        // No fork 0.37 a captura chega por `ScreenshotCallback`; o teste guarda a imagem no
+        // slot, como o callback faz, e confere que nada é aplicado antes de ela chegar.
         let ctx = egui::Context::default();
         let mut w = FigWin::default();
-        let request = egui::UserData::new(1_u8);
-        let unrelated = egui::UserData::new(2_u8);
         let image = std::sync::Arc::new(egui::ColorImage::new([2, 1], vec![Color32::WHITE; 2]));
-        w.capture_user_data = Some(request.clone());
+        let slot: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> =
+            std::sync::Arc::new(std::sync::Mutex::new(None));
+        w.capture_slot = Some(slot.clone());
 
-        ctx.run(
-            egui::RawInput {
-                events: vec![egui::Event::Screenshot {
-                    viewport_id: egui::ViewportId::from_hash_of("matcraft-figures"),
-                    user_data: unrelated,
-                    image: image.clone(),
-                }],
-                ..Default::default()
-            },
-            |ctx| w.collect_capture_screenshot(ctx),
-        );
+        w.collect_capture_screenshot(&ctx);
         assert!(w.capture_image.is_none());
 
-        ctx.run(
-            egui::RawInput {
-                events: vec![egui::Event::Screenshot {
-                    viewport_id: egui::ViewportId::from_hash_of("matcraft-figures"),
-                    user_data: request,
-                    image,
-                }],
-                ..Default::default()
-            },
-            |ctx| w.collect_capture_screenshot(ctx),
-        );
+        slot.lock().expect("slot").replace(image);
+        w.collect_capture_screenshot(&ctx);
         assert_eq!(w.capture_image.as_ref().map(|image| image.size), Some([2, 1]));
     }
 
@@ -2790,12 +2773,12 @@ mod tests {
         let figure = w.figs[index].clone();
         let rect = Rect::from_min_size(Pos2::ZERO, vec2(640.0, 480.0));
         let ctx = egui::Context::default();
-        let output = ctx.run(
+        let output = ctx.run_ui(
             egui::RawInput { screen_rect: Some(rect), ..Default::default() },
-            |ctx| {
-                let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("rust_figure")));
+            |ui| {
+                let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("rust_figure")));
                 crate::figure::paint(&figure, &painter, rect, None);
-                assert!(w.render_texture(ctx, &figure).is_none());
+                assert!(w.render_texture(ui.ctx(), &figure).is_none());
             },
         );
         assert!(!output.shapes.is_empty());

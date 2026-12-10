@@ -21,8 +21,8 @@ fn interaction_layout_computes_plot_geometry_without_painting() {
     let ctx = egui::Context::default();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0));
     let fig = Fig::new(1, "values", FigKind::Plot, FigData::from_vec(&[1.0, 2.0, 3.0]));
-    let output = ctx.run(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ctx| {
-        let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("interaction_layout")));
+    let output = ctx.run_ui(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ui|{
+        let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("interaction_layout")));
         let layout = interaction_layout(&fig, &painter, rect);
         assert!(layout.axes.is_positive());
         assert!(layout.map.is_some());
@@ -497,12 +497,12 @@ fn every_kind_paints_without_panicking_and_leaves_ink() {
         let fig = Fig::new(1, "v", kind, data);
         let ctx = egui::Context::default();
         let mut shapes = 0;
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_ui(egui::RawInput::default(), |ui|{
+            egui::CentralPanel::default().show(ui, |ui| {
                 let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 420.0));
                 let _ = paint(&fig, ui.painter(), rect, None);
                 paint_thumb(ui.painter(), Rect::from_min_size(pos2(0.0, 0.0), vec2(46.0, 36.0)), kind, true);
-                shapes = ctx.graphics_mut(|g| g.entry(ui.layer_id()).all_entries().count());
+                shapes = ui.ctx().graphics_mut(|g| g.entry(ui.layer_id()).all_entries().count());
             });
         });
         assert!(shapes > 5, "{kind:?} não desenhou nada");

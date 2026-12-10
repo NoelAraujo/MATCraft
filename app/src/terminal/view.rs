@@ -431,12 +431,11 @@ mod tests {
         let input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 200.0))),
             events,
-            modifiers,
             ..Default::default()
         };
         let mut requests = Vec::new();
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_ui(input, |ui|{
+            egui::CentralPanel::default().show(ui, |ui| {
                 let frame = view.interact(ui, egui::Id::new("terminal-da-visao"), grid, 13.0, focus);
                 requests = frame.requests.clone();
                 view.paint(ui, grid, &frame);
@@ -494,8 +493,8 @@ mod tests {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 200.0))),
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let _ = ctx.run_ui(input, |ui|{
+            egui::CentralPanel::default().show(ui, |ui| {
                 let mut view = TerminalView::default();
                 let frame = view.interact(ui, egui::Id::new("terminal-sem-motor"), &grid, 13.0, true);
                 view.paint(ui, &grid, &frame);
