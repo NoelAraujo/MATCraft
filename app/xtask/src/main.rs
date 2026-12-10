@@ -301,12 +301,31 @@ fn screens(args: &[String]) -> Result<(), String> {
     let states = args
         .iter()
         .position(|arg| arg == "--states")
-        .and_then(|index| args.get(index + 1));
-    match states {
-        Some(path) => Err(format!(
-            "screens: {path} pedido, mas o canal de controle só existe depois da tarefa P0.5 \
-             (craft-automation). Nada foi capturado."
-        )),
-        None => Err("screens: falta --states <arquivo.json>".into()),
+        .and_then(|index| args.get(index + 1))
+        .ok_or("screens: falta --states <arquivo.json>")?;
+    if !std::path::Path::new(states).is_file() {
+        return Err(format!("screens: {states} não existe"));
+    }
+    // A captura é o teste de integração `screens` (abre uma janela de verdade): o xtask só o
+    // conduz, para não haver um segundo caminho que abre o app por conta própria.
+    let prefix = args
+        .iter()
+        .position(|arg| arg == "--prefix")
+        .and_then(|index| args.get(index + 1))
+        .map_or("old", String::as_str);
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .ok_or("screens: sem pasta do app")?;
+    eprintln!("screens: {states} (prefixo {prefix}) — abre a janela do app");
+    let status = std::process::Command::new("cargo")
+        .current_dir(manifest)
+        .args(["test", "--test", "screens", "--", "--ignored", "--nocapture"])
+        .env("MATCRAFT_SHOT_PREFIX", prefix)
+        .status()
+        .map_err(|error| format!("screens: não consegui correr o cargo: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("screens: o teste de captura falhou ({status})"))
     }
 }

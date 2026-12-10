@@ -13,7 +13,8 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
 | P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
-| B1 (fecho) | `port` (direto: sem branch de tarefa) | (este) | docs da B1 + D33 + dedupe do DECISIONS; 216 verdes |
+| screens | `port-screens` | (este) | `xtask screens` conduz a captura; sem segundo caminho para abrir o app |
+| B1 (fecho) | `port` (direto: sem branch de tarefa) | docs da B1 + D33 + dedupe do DECISIONS; 216 verdes |
 | B1b-2/3 | `port-B1b2`/`port-B1b3` | `DockArea` no lugar do desenho próprio; `new-*` capturados |
 | I1 | `port` | 5/5 execuções limpas (221 testes); métricas do PLAN §7 atualizadas |
 | P0.6b | `port-P0.6b` | `ui.set` no canal + três capturas declarativas do app antigo; 221 verdes |
