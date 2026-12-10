@@ -1,0 +1,1121 @@
+key	en	pt-BR
+chrome.about.tooltip	About / Help	Sobre / Ajuda
+chrome.addons	Add-Ons	Add-Ons
+chrome.address.back	Back to previous folder	Voltar à pasta anterior
+chrome.address.browse	Browse for folder	Procurar pasta
+chrome.address.browse_web	In the browser, browse folders in the Files panel	No navegador, navegue pelas pastas no painel Files
+chrome.address.download	Download the selected file or the current document	Baixar o arquivo selecionado ou o documento atual
+chrome.address.forward	Forward in folder history	Avançar no histórico de pastas
+chrome.address.matlab_drive	Open MATLAB Drive	Abrir MATLAB Drive
+chrome.address.matlab_drive_missing	Local MATLAB Drive folder unavailable	Pasta local MATLAB Drive indisponível
+chrome.address.up	Up one level	Subir um nível
+chrome.address.upload	Upload a file from outside the folder	Enviar arquivo de fora da pasta
+chrome.app.arduino_explorer	Arduino\nExplorer	Arduino\nExplorer
+chrome.app.class_diagram_viewer	Class Diagram\nViewer	Class Diagram\nViewer
+chrome.app.code_analyzer	Code Analyzer	Code Analyzer
+chrome.app.code_compatibility	Code\nCompatibilit...	Code\nCompatibilit...
+chrome.app.data_cleaner	Data Cleaner	Data Cleaner
+chrome.app.dependency_analyzer	Dependency\nAnalyzer	Dependency\nAnalyzer
+chrome.app.experiment_manager	Experiment\nManager	Experiment\nManager
+chrome.app.hardware_manager	Hardware\nManager	Hardware\nManager
+chrome.app.raspberry_pi_resource	Raspberry Pi\nResource...	Raspberry Pi\nResource...
+chrome.app.serial_explorer	Serial Explorer	Serial Explorer
+chrome.app.tcp_ip_explorer	TCP/IP\nExplorer	TCP/IP\nExplorer
+chrome.app.test_browser	Test Browser	Test Browser
+chrome.apps.design	Design App	Design App
+chrome.apps.get_more	Get More Apps	Get More Apps
+chrome.apps.install	Install App	Install App
+chrome.benchmark_selection	Benchmark Selection	Benchmark Selection
+chrome.benchmark_selection.tooltip	Runs the selected code several times in the Julia kernel.	Executa o trecho selecionado várias vezes no kernel Julia.
+chrome.clean_data	Clean\nData	Clean\nData
+chrome.clear_commands	Clear Commands	Clear Commands
+chrome.command_search.hint	Search commands	Search commands
+chrome.connections	Connections	Connections
+chrome.copilot_chat	Copilot\nChat	Copilot\nChat
+chrome.editor.bookmark	Bookmark	Bookmark
+chrome.editor.code_issues	Code Issues	Code Issues
+chrome.editor.comment.tooltip	Comment (Ctrl+R)	Comment (Ctrl+R)
+chrome.editor.compare	Compare	Compare
+chrome.editor.copilot	Copilot	Copilot
+chrome.editor.debugger	Debugger	Debugger
+chrome.editor.fi	fi	fi
+chrome.editor.fi.tooltip	Specify fixed-point data	Specify fixed-point data
+chrome.editor.find.tooltip	Find in the active document (Ctrl+F)	Find in the active document (Ctrl+F)
+chrome.editor.go_to	Go To	Go To
+chrome.editor.indent_less.tooltip	Decrease indent (Ctrl+[)	Decrease indent (Ctrl+[)
+chrome.editor.indent_more.tooltip	Increase indent (Ctrl+])	Increase indent (Ctrl+])
+chrome.editor.refactor	Refactor	Refactor
+chrome.editor.run_and_advance	Run and Advance	Run and Advance
+chrome.editor.run_section	Run\nSection	Run\nSection
+chrome.editor.run_to_end	Run to End	Run to End
+chrome.editor.section_break	Section Break	Section Break
+chrome.editor.smart_indent.tooltip	Smart Indent	Smart Indent
+chrome.editor.step	Step	Step
+chrome.editor.uncomment.tooltip	Uncomment (Ctrl+Shift+R)	Uncomment (Ctrl+Shift+R)
+chrome.editor.wrap_comments.tooltip	Wrap comments (Ctrl+J)	Wrap comments (Ctrl+J)
+chrome.feedback	Feedback	Feedback
+chrome.files_web_note	In the browser, files open from the Files panel.	No navegador, os arquivos abrem pelo painel Files.
+chrome.find_files	Find Files	Find Files
+chrome.go_to_file	Go to File	Go to File
+chrome.help	Help	Help
+chrome.import_data	Import\nData	Import\nData
+chrome.layout	Layout	Layout
+chrome.learn_matlab	Learn MATLAB	Learn MATLAB
+chrome.menu.about_favorite_commands	About Favorite Commands	About Favorite Commands
+chrome.menu.addons.build	Build Package	Build Package
+chrome.menu.addons.explore	Explore Add-Ons	Explore Add-Ons
+chrome.menu.addons.hardware	Get Hardware Support Packages	Get Hardware Support Packages
+chrome.menu.addons.manage	Manage Add-Ons	Manage Add-Ons
+chrome.menu.all_functions_variables	All Functions and Variables	All Functions and Variables
+chrome.menu.bookmark.next	Next Bookmark	Next Bookmark
+chrome.menu.bookmark.next_detail	Jump to the next marked line	Jump to the next marked line
+chrome.menu.bookmark.previous	Previous Bookmark	Previous Bookmark
+chrome.menu.bookmark.previous_detail	Jump to the preceding marked line	Jump to the preceding marked line
+chrome.menu.bookmark.toggle	Toggle Bookmark	Toggle Bookmark
+chrome.menu.bookmark.toggle_detail	Mark or unmark the current line	Mark or unmark the current line
+chrome.menu.category_empty	This category is empty	This category is empty
+chrome.menu.clear.command_window	Clear Command Window	Clear Command Window
+chrome.menu.clear.history	Clear Command History	Clear Command History
+chrome.menu.clear.workspace	Clear Workspace	Clear Workspace
+chrome.menu.clear_variables_commands	Clear Variables & Commands	Clear Variables & Commands
+chrome.menu.compare.backup	Compare to Backup	Compare to Backup
+chrome.menu.compare.to	Compare To...	Compare To...
+chrome.menu.compare.version_on_disk	Compare to Version on Disk	Compare to Version on Disk
+chrome.menu.copilot.ask	Ask Copilot	Ask Copilot
+chrome.menu.copilot.explain	Explain Code	Explain Code
+chrome.menu.copilot.generate_comments	Generate Comments	Generate Comments
+chrome.menu.copilot.settings	Copilot Settings	Copilot Settings
+chrome.menu.examples	Examples	Examples
+chrome.menu.favorite_commands	Favorite Commands	Favorite Commands
+chrome.menu.fi.constructor	Insert fi constructor...	Insert fi constructor...
+chrome.menu.fi.fimath	Insert fimath constructor...	Insert fimath constructor...
+chrome.menu.fi.numerictype	Insert numerictype constructor...	Insert numerictype constructor...
+chrome.menu.find.next	Find Next	Find Next
+chrome.menu.find.previous	Find Previous	Find Previous
+chrome.menu.find.replace	Replace...	Replace...
+chrome.menu.find.selection	Find Selection	Find Selection
+chrome.menu.gallery.test_measurement	TEST AND MEASUREMENT	TEST AND MEASUREMENT
+chrome.menu.go_to_user_folder	Go to User Folder	Go to User Folder
+chrome.menu.goto.line	Line...	Line...
+chrome.menu.goto.location	LOCATION	LOCATION
+chrome.menu.goto.next_section	Next Section	Next Section
+chrome.menu.goto.previous_section	Previous Section	Previous Section
+chrome.menu.help.about_matcraft	About MATCraft	Sobre o MATCraft
+chrome.menu.help.about_matlab	About MATLAB	About MATLAB
+chrome.menu.help.accessibility	Accessibility	Accessibility
+chrome.menu.help.check_updates	Check for Updates	Check for Updates
+chrome.menu.help.community	Community	Community
+chrome.menu.help.documentation	Documentation	Documentation
+chrome.menu.help.kernel_diagnostics	Kernel diagnostics	Diagnóstico de kernels
+chrome.menu.help.keyboard_shortcuts	Keyboard Shortcuts	Keyboard Shortcuts
+chrome.menu.help.license_information	License information	License information
+chrome.menu.help.licensing	Licensing	Licensing
+chrome.menu.help.patents	Patents	Patents
+chrome.menu.kernel.diagnostics	Kernel diagnostics...	Diagnóstico de kernels...
+chrome.menu.kernel.enable_octave	How to enable Octave…	Como habilitar o Octave…
+chrome.menu.kernel.interrupt	Interrupt Kernel	Interrupt Kernel
+chrome.menu.kernel.kernels	Jupyter Kernels	Kernels Jupyter
+chrome.menu.kernel.matlab_missing	MATLAB: Jupyter kernel not found	MATLAB: kernel Jupyter não encontrado
+chrome.menu.kernel.none_found	(no kernel found)	(nenhum kernel encontrado)
+chrome.menu.kernel.restart	Restart Kernel	Restart Kernel
+chrome.menu.kernel.shutdown	Shut Down Kernel	Shut Down Kernel
+chrome.menu.kernel.start	Start Kernel	Start Kernel
+chrome.menu.kernel.stopped	(stopped)	(parado)
+chrome.menu.kernel.unavailable	(unavailable)	(indisponível)
+chrome.menu.layout.always_show	Always Show	Always Show
+chrome.menu.layout.command_only	Command Window Only	Command Window Only
+chrome.menu.layout.open_more	Open More Panels…	Open More Panels…
+chrome.menu.layout.options	Layout Options	Layout Options
+chrome.menu.layout.panel_headers	Panel Headers	Panel Headers
+chrome.menu.layout.popup	Popup	Popup
+chrome.menu.layout.save_current	Save Current Layout	Save Current Layout
+chrome.menu.layout.show_on_hover	Show on Hover	Show on Hover
+chrome.menu.layout.three_column	Three Column	Three Column
+chrome.menu.layout.toolstrip	Toolstrip	Toolstrip
+chrome.menu.layout.two_column	Two Column (Default)	Two Column (Default)
+chrome.menu.manage_favorites	Manage Favorites…	Manage Favorites…
+chrome.menu.matlab_logo	MATLAB Logo	MATLAB Logo
+chrome.menu.new.advanced	Advanced	Advanced
+chrome.menu.new.app	App	App
+chrome.menu.new.basic	Basic	Basic
+chrome.menu.new.figure	Figure	Figure
+chrome.menu.new.function	Function	Function
+chrome.menu.new.language_item	{language} (.{ext})	{language} (.{ext})
+chrome.menu.new.live_function	Live Function	Live Function
+chrome.menu.new.live_script	Live Script	Live Script
+chrome.menu.new.matlab_script	MATLAB/Octave Script (.m)	MATLAB/Octave Script (.m)
+chrome.menu.new.project	Project	Project
+chrome.menu.new.script_in_language	Script in the language	Script na linguagem
+chrome.menu.new.simulink_extension	Simulink Extension	Simulink Extension
+chrome.menu.new.system_object	System Object	System Object
+chrome.menu.new.test_class	Test Class	Test Class
+chrome.menu.new.text_file	Text File	Text File
+chrome.menu.no_variables	There are no variables in the workspace	There are no variables in the workspace
+chrome.menu.open.as_text	Open as Text…	Open as Text…
+chrome.menu.open.dialog	Open…	Open…
+chrome.menu.open.reopen	Reopen {name}	Reopen {name}
+chrome.menu.open.reopen_generic	Reopen	Reopen
+chrome.menu.open.web_detail	Use the Files panel in the browser	Use o painel Files no navegador
+chrome.menu.open.web_tooltip	The browser does not open system dialogs.	O navegador não abre os diálogos do sistema.
+chrome.menu.parallel.discover	Discover Clusters…	Discover Clusters…
+chrome.menu.parallel.gpu_monitor	GPU Monitor	GPU Monitor
+chrome.menu.parallel.manage_clusters	Create and Manage Clusters…	Create and Manage Clusters…
+chrome.menu.parallel.monitor_jobs	Monitor Jobs	Monitor Jobs
+chrome.menu.parallel.no_env	No environment available	Nenhum ambiente disponível
+chrome.menu.parallel.pool_dashboard	Open Pool Dashboard	Open Pool Dashboard
+chrome.menu.parallel.select_env	Select Parallel Environment	Select Parallel Environment
+chrome.menu.parallel.select_gpu	Select GPU Environment	Select GPU Environment
+chrome.menu.parallel.settings	Parallel Settings	Parallel Settings
+chrome.menu.recent_files	Recent Files	Recent Files
+chrome.menu.refactor.to_function	Convert to Function	Convert to Function
+chrome.menu.refactor.to_local_function	Convert to Local Function	Convert to Local Function
+chrome.menu.run.breakpoints	Breakpoints	Breakpoints
+chrome.menu.run.breakpoints_unavailable	Breakpoint debugging is not available yet	Depuração por breakpoints ainda indisponível
+chrome.menu.run.clear_breakpoints	Clear All Breakpoints	Clear All Breakpoints
+chrome.menu.run.clear_breakpoints_detail	Remove breakpoints from all open files	Remove breakpoints from all open files
+chrome.menu.run.enable_breakpoint	Enable or Disable Breakpoint	Enable or Disable Breakpoint
+chrome.menu.run.enable_breakpoint_detail	Change the current breakpoint's state	Change the current breakpoint's state
+chrome.menu.run.error_handling	Error Handling	Error Handling
+chrome.menu.run.pause_on_errors	Pause on Errors	Pause on Errors
+chrome.menu.run.pause_on_errors_detail	Pause execution when an error occurs	Pause execution when an error occurs
+chrome.menu.run.pause_on_nan	Pause on NaN or Inf	Pause on NaN or Inf
+chrome.menu.run.pause_on_nan_detail	Pause when a calculation returns NaN or Inf	Pause when a calculation returns NaN or Inf
+chrome.menu.run.pause_on_output	Pause on Unsuppressed Output	Pause on Unsuppressed Output
+chrome.menu.run.pause_on_output_detail	Pause when output is displayed	Pause when output is displayed
+chrome.menu.run.pause_on_warnings	Pause on Warnings	Pause on Warnings
+chrome.menu.run.pause_on_warnings_detail	Pause execution when a warning occurs	Pause execution when a warning occurs
+chrome.menu.run.pause_unavailable	Automatic pause is not available yet	Pausa automática ainda indisponível
+chrome.menu.run.run_detail	Run the active script	Run the active script
+chrome.menu.run.toggle_breakpoint	Set or Clear Breakpoint	Set or Clear Breakpoint
+chrome.menu.run.toggle_breakpoint_detail	Toggle a breakpoint on the current line	Toggle a breakpoint on the current line
+chrome.menu.save.hint	Saving under a new name uses the browser picker (phase 6)	Salvar com nome novo usa o seletor do navegador (fase 6)
+chrome.menu.save.save_all	Save All	Save All
+chrome.menu.save.save_all_detail	Save all modified documents	Save all modified documents
+chrome.menu.save.save_as	Save As…	Save As…
+chrome.menu.save.save_as_detail	Save and continue in a new file	Save and continue in a new file
+chrome.menu.save.save_copy	Save Copy As…	Save Copy As…
+chrome.menu.save.save_copy_detail	Write a copy of the current document	Write a copy of the current document
+chrome.menu.save.save_detail	Write changes to the current file	Write changes to the current file
+chrome.menu.save.web_tooltip	In the browser, open the file from the Files panel and use Save.	No navegador, abra o arquivo pelo painel Files e use Save.
+chrome.menu.search.nothing_found	(nothing found)	(nada encontrado)
+chrome.menu.select_layout	Select Layout	Select Layout
+chrome.menu.terminal.send_selection	Send selection to terminal (Shift+F9)	Enviar seleção ao terminal (Shift+F9)
+chrome.menu.variables	Variables	Variables
+chrome.new_live_script	New\nLive Script	New\nLive Script
+chrome.new_script	New\nScript	New\nScript
+chrome.new_variable	New Variable	New Variable
+chrome.open_variable	Open Variable	Open Variable
+chrome.parallel	Parallel	Parallel
+chrome.plots.all	All Plots	All Plots
+chrome.plots.all_types	All chart types	Todos os tipos de gráfico
+chrome.plots.collapse	Collapse	Recolher
+chrome.plots.expand	Expand	Expandir
+chrome.plots.for_selection	Plots for Selection	Plots for Selection
+chrome.plots.new_figure	New Figure	New Figure
+chrome.plots.no_variable	No Variable Selected	No Variable Selected
+chrome.plots.none	No chart found.	Nenhum gráfico encontrado.
+chrome.plots.not_plottable	not plottable	não é plotável
+chrome.plots.reuse_figure	Reuse Figure	Reuse Figure
+chrome.plots.select_variable	Select variable to plot	Select variable to plot
+chrome.plots.show_figures	Show\nFigures	Show\nFigures
+chrome.plots.title	Plots: {name}	Plots: {name}
+chrome.plots.title_generic	Plots	Plots
+chrome.request_support	Request Support	Request Support
+chrome.ribbon.group.analyze	Analyze	Analyze
+chrome.ribbon.group.apps	Apps	Apps
+chrome.ribbon.group.assistant	Assistant	Assistant
+chrome.ribbon.group.camera	Camera	Camera
+chrome.ribbon.group.code	Code	Code
+chrome.ribbon.group.code_folding	Code Folding	Code Folding
+chrome.ribbon.group.display	Display	Display
+chrome.ribbon.group.enable	Enable	Enable
+chrome.ribbon.group.environment	Environment	Environment
+chrome.ribbon.group.exploration	Exploration	Exploration
+chrome.ribbon.group.export	Export	Export
+chrome.ribbon.group.inspect	Inspect	Inspect
+chrome.ribbon.group.labels_annotations	Labels and Annotations	Labels and Annotations
+chrome.ribbon.group.line	Line	Line
+chrome.ribbon.group.navigate	Navigate	Navigate
+chrome.ribbon.group.options	Options	Options
+chrome.ribbon.group.resources	Resources	Resources
+chrome.ribbon.group.review	Review	Review
+chrome.ribbon.group.section	Section	Section
+chrome.ribbon.group.selection	Selection	Selection
+chrome.ribbon.group.split_document	Split Document	Split Document
+chrome.ribbon.group.text	Text	Text
+chrome.ribbon.group.themes	Themes	Themes
+chrome.ribbon.group.tools	Tools	Tools
+chrome.ribbon.group.variable	Variable	Variable
+chrome.ribbon.group.zoom	Zoom	Zoom
+chrome.ribbon.not_implemented	{label} — not implemented yet	{label} — ainda não implementado
+chrome.run_and_time	Run and Time	Run and Time
+chrome.save.tooltip	Save (Ctrl+S)	Salvar (Ctrl+S)
+chrome.save_workspace	Save\nWorkspace	Save\nWorkspace
+chrome.set_path	Set\nPath	Set\nPath
+chrome.settings	Settings	Settings
+chrome.status.busy	Busy	Busy
+chrome.status.choose_kernel	Choose a kernel	Escolha um kernel
+chrome.status.editor_zoom	Editor: {percent}%	Editor: {percent}%
+chrome.status.encoding_lf	LF	LF
+chrome.status.encoding_utf8	UTF-8	UTF-8
+chrome.status.kernel_language	Kernel / language	Kernel / linguagem
+chrome.status.kernel_off	Kernel stopped	Kernel parado
+chrome.status.kernel_starting	Starting kernel...	Iniciando kernel...
+chrome.status.line_column	Ln {line}  Col {col}	Ln {line}  Col {col}
+chrome.status.no_kernel	No kernel	Sem kernel
+chrome.status.ready	Ready	Ready
+chrome.status.searching_kernels	Looking for kernels...	Procurando kernels...
+chrome.tab.apps	APPS	APPS
+chrome.tab.editor	EDITOR	EDITOR
+chrome.tab.home	HOME	HOME
+chrome.tab.plots	PLOTS	PLOTS
+chrome.tab.view	VIEW	VIEW
+chrome.view.collapse_all	Collapse\nAll	Collapse\nAll
+chrome.view.datatips	Datatips	Datatips
+chrome.view.expand_all	Expand\nAll	Expand\nAll
+chrome.view.full_screen	Full Screen	Full Screen
+chrome.view.highlight_current_line	Highlight\nCurrent Line	Highlight\nCurrent Line
+chrome.view.line_numbers	Line\nNumbers	Line\nNumbers
+chrome.view.outline	Outline	Outline
+chrome.view.reset_zoom	Reset Zoom	Reset Zoom
+chrome.view.spelling	Spelling	Spelling
+chrome.view.split_left_right	Left/Right	Left/Right
+chrome.view.split_off	Off	Off
+chrome.view.split_top_bottom	Top/Bottom	Top/Bottom
+chrome.view.wrap_code	Wrap Code\nLines	Wrap Code\nLines
+chrome.view.zoom_in	Zoom in	Zoom in
+chrome.view.zoom_out	Zoom out	Zoom out
+chrome.window.title	{name} — MATCraft	{name} — MATCraft
+chrome.window.title_untitled	MATCraft	MATCraft
+common.back	Back	Back
+common.cancel	Cancel	Cancelar
+common.class	Class	Class
+common.clear	Clear	Clear
+common.close	Close	Close
+common.collapse	Collapse	Collapse
+common.color	Color	Color
+common.copy	Copy	Copiar
+common.dock	Dock	Dock
+common.editor	Editor	Editor
+common.execute	Run	Executar
+common.expand	Expand	Expand
+common.favorites	Favorites	Favorites
+common.figures	Figures	Figures
+common.file	File	File
+common.files	Files	Files
+common.find	Find	Find
+common.find_ellipsis	Find...	Find...
+common.folder	Folder	Folder
+common.forward	Forward	Forward
+common.kernel	Kernel	Kernel
+common.loading	Loading…	Carregando…
+common.maximize	Maximize	Maximize
+common.name	Name	Nome
+common.new	New	New
+common.new_script	New script	Novo script
+common.next	Next	Next
+common.ok	OK	OK
+common.open	Open	Open
+common.prev	Prev	Prev
+common.print	Print	Print
+common.profiler	Profiler	Profiler
+common.refresh	Refresh	Refresh
+common.reload	Refresh	Atualizar
+common.remove	Remove	Remove…
+common.remove_pt	Remove	Remover
+common.replace	Replace	Replace
+common.run	Run	Run
+common.save	Save	Save
+common.script	Script	Script
+common.search	Search	Search
+common.show	Show	Show
+common.size	Size	Tamanho
+common.stop	Stop	Stop
+common.subtitle	Subtitle	Subtitle
+common.terminal	Terminal	Terminal
+common.workspace	Workspace	Workspace
+console.benchmarktools_missing	BenchmarkTools is not installed in the active Julia environment. In the console, run: import Pkg; Pkg.add("BenchmarkTools")	BenchmarkTools não está instalado no ambiente Julia ativo. No console, execute: import Pkg; Pkg.add("BenchmarkTools")
+console.boot.kernels_searching	Looking for installed Jupyter kernels...	Procurando kernels Jupyter instalados...
+console.boot.session	Session	Sessão
+console.clean_suffix_exists	A variable with the _clean suffix already exists.	Já existe uma variável com o sufixo _clean.
+console.clear.action	Clear	Limpar
+console.clear.skip	Don't ask again	Não perguntar novamente
+console.clear.title	Clear Command Window?	Limpar Command Window?
+console.clear_vars.nothing_note	Mutable variables will become nothing.	Variáveis mutáveis passarão a valer nothing.
+console.clear_vars.restart_note	This option restarts the Julia kernel and discards its state.	Essa opção reinicia o kernel Julia e descarta seu estado.
+console.clear_vars.title_all	Clear functions and variables?	Limpar funções e variáveis?
+console.clear_vars.title_vars	Clear variables?	Limpar variáveis?
+console.connection_restored	Connection restored; recovering the kernel state.	Conexão restabelecida; recuperando o estado do kernel.
+console.connection_restored_toast	Connection restored.	Conexão restabelecida.
+console.copy_failed	Could not copy: {message}	Não foi possível copiar: {message}
+console.copy_saved	Copy saved to {path}	Cópia salva em {path}
+console.downloading	Downloading {path}.	Baixando {path}.
+console.env_unavailable	Environment unavailable: {error}	Ambiente indisponível: {error}
+console.figure_already_closed	Figure {number} has already been closed.	A Figure {number} já foi fechada.
+console.figure_changed	The figure or the kernel changed before installation; try again.	A figura ou o kernel mudou antes da instalação; tente novamente.
+console.figure_closed_early	Figure {number} was closed before rendering finished.	A Figure {number} foi fechada antes de concluir a renderização.
+console.figure_created	Figure {number} created	Figure {number} criada
+console.figure_no_kernel	No kernel is associated with the figure. Select a compatible kernel or use Rust.	Não há um kernel associado à figura. Selecione um kernel compatível ou use Rust.
+console.figure_rendered	Figure {number} rendered by {renderer} ({var}).	Figure {number} renderizada por {renderer} ({var}).
+console.figure_updated	Figure {number} updated by {renderer} ({var}).	Figure {number} atualizada por {renderer} ({var}).
+console.gallery_needs_variable	Select a variable in the Workspace: the PLOTS gallery is only active with a plottable variable.	Selecione uma variável no Workspace: a galeria do PLOTS só fica ativa com uma variável plotável.
+console.html_not_shown	(HTML output: not shown in this version yet)	(saída HTML: ainda não exibida nesta versão)
+console.image_decode_failed	The kernel returned an image that could not be decoded.	O kernel retornou uma imagem que não pôde ser decodificada.
+console.install_start_failed	Could not start the package installation.	Não foi possível iniciar a instalação do pacote.
+console.interactive_needs_plots	Install Plots.jl in this Julia kernel to use the interactive view.	Instale Plots.jl neste kernel Julia para usar a visualização interativa.
+console.interactive_not_generated	Interactive figure {number} was not generated: the kernel returned no HTML (Plots.jl with the plotly backend).	A figura interativa {number} não foi gerada: o kernel não devolveu HTML (Plots.jl com backend plotly).
+console.interrupted	Operation interrupted by the user.	Operação interrompida pelo usuário.
+console.kernel_active	Active kernel: {name} ({language})	Kernel ativo: {name} ({language})
+console.kernel_busy_figure	Kernel busy; could not render the figure. Try again or select Rust.	Kernel ocupado; não foi possível renderizar a figura. Tente novamente ou selecione Rust.
+console.kernel_ended	Kernel {name} stopped.	Kernel {name} encerrado.
+console.kernel_ended_before_profile	Kernel {name} ended before finishing profiling.	O kernel {name} foi encerrado antes de concluir o profiling.
+console.kernel_no_renderer	The associated kernel offers no compatible renderer. Select the renderer again or use Rust.	O kernel associado não oferece um renderer compatível. Selecione novamente o renderer ou use Rust.
+console.kernel_not_ready	The selected kernel must be ready.	O kernel selecionado precisa estar pronto.
+console.kernel_not_responding	Kernel {name} is not responding.	O kernel {name} não está respondendo.
+console.kernel_ready	{name} {version} ready (pid {pid}).	{name} {version} pronto (pid {pid}).
+console.kernel_start_failed	Could not start {name}: {error}	Não foi possível iniciar {name}: {error}
+console.kernel_starting	Starting {name}...	Iniciando {name}...
+console.kernel_stopped_figure	Kernel {kernel} is stopped. Restart it and try again or select Rust.	O kernel {kernel} está parado. Reinicie-o e tente novamente ou selecione Rust.
+console.kernels_found	Kernels found: {names}	Kernels encontrados: {names}
+console.no_chart_generation	This kernel has no chart generation; using the internal renderer.	Este kernel não tem geração de gráficos; usando o renderizador interno.
+console.no_compatible_kernel_figure	No compatible kernel available to render this figure.	Não há kernel compatível disponível para renderizar esta figura.
+console.no_image	The kernel returned no SVG or PNG image for the figure.	O kernel não retornou uma imagem SVG ou PNG para a figura.
+console.no_install_command	Could not build the install command for this package.	Não foi possível montar o comando de instalação para este pacote.
+console.no_jupyter_kernels	No Jupyter kernel available. Install one (IJulia, ipykernel or IRkernel) and use Apps ▸ Kernel Manager.	Nenhum kernel Jupyter disponível. Instale um (IJulia, ipykernel ou IRkernel) e use Apps ▸ Kernel Manager.
+console.no_jupyter_kernels_found	No Jupyter kernel found (jupyter kernelspec list). See Apps ▸ Kernel Manager.	Nenhum kernel Jupyter encontrado (jupyter kernelspec list). Veja Apps ▸ Kernel Manager.
+console.no_kernel_internal	No kernel available; using the internal renderer.	Sem kernel disponível; usando o renderizador interno.
+console.no_kernel_to_read	No active kernel to read the variable.	Sem kernel ativo para ler a variável.
+console.no_numbers	{name} has no numbers to draw.	{name} não tem números para desenhar.
+console.no_wglmakie_scene	The kernel returned no WGLMakie HTML scene.	O kernel não retornou a cena HTML do WGLMakie.
+console.not_plottable	{name} is not plottable: choose a numeric vector or matrix.	{name} não é plotável: escolha um vetor ou uma matriz de números.
+console.octave_call_required	Call {name}({required}). The arguments {required} are required.	Chame {name}({required}). Os argumentos {required} são obrigatórios.
+console.octave_call_required_optional	Call {name}({required}). The arguments {required} are required; {optional} are optional.	Chame {name}({required}). Os argumentos {required} são obrigatórios; {optional} são opcionais.
+console.octave_class_file	{display} is a class file ({name}). It is not a script: create an object with {name}(...). The file folder was added to the search path.	{display} é um arquivo de classe ({name}). Não é um script: crie um objeto com {name}(...). A pasta do arquivo foi adicionada ao caminho de busca.
+console.octave_class_text	{name} looks like a class file ({class}). Save it with the class name so Octave can build it. The text was not run.	{name} parece um arquivo de classe ({class_name}). Salve-o com o nome da classe para o Octave conseguir construí-la. O texto não foi executado.
+console.octave_csv_only	Octave imports csv, tsv and txt here. Not this format.	O Octave importa csv, tsv e txt por aqui. Este formato não.
+console.octave_function_declared	The file {display} defines the function {name}. Octave uses that declared name, bound to this file, not the file name.	O arquivo {display} define a função {name}. O Octave usa esse nome declarado, ligado a este arquivo, e não o nome do arquivo.
+console.octave_function_resolved	{display} is a function file. Octave resolves it by the name {name}, from this file.	{display} é um arquivo de função. O Octave a resolve pelo nome {name}, a partir deste arquivo.
+console.octave_function_text	The text defines the function {name}. Without a saved file with that name, Octave does not resolve it by the file name.	O texto define a função {name}. Sem um arquivo salvo com esse nome, o Octave não a resolve pelo nome do arquivo.
+console.octave_invalid_name_erased	Invalid Octave variable name. Nothing was deleted.	Nome de variável Octave inválido. Nada foi apagado.
+console.octave_invalid_name_sent	Invalid Octave variable name. Nothing was sent.	Nome de variável Octave inválido. Nada foi enviado.
+console.octave_invalid_name_written	Invalid Octave variable name. Nothing was written.	Nome de variável Octave inválido. Nada foi gravado.
+console.octave_running_no_args	Running {name}() because it takes no arguments.	Executando {name}() porque ela não pede argumentos.
+console.octave_running_optional	Running {name}() without arguments. Optional: {names}.	Executando {name}() sem argumentos. Opcionais: {names}.
+console.octave_signature_unknown	{display} looks like a function file, but the signature was not recognized.	{display} parece um arquivo de função, mas a assinatura não foi reconhecida.
+console.octave_signature_unknown_call	{display} looks like a function file, but the signature was not recognized. Call the function by the name declared in the file, with its arguments.	{display} parece um arquivo de função, mas a assinatura não foi reconhecida. Chame a função pelo nome declarado no arquivo, com os argumentos dela.
+console.octave_text_without_file	{name} was run from the editor text, without file context. Save the script so Octave can use source, the file path and the helper functions in the same folder.	{name} foi executado a partir do texto do editor, sem contexto de arquivo. Salve o script para o Octave usar source, o caminho do arquivo e as funções auxiliares da mesma pasta.
+console.octave_type_unsupported	This type has no Octave command yet. When the figure exists, it appears as an image; interactive editing is a separate step.	Este tipo ainda não tem comando no Octave. A figura, quando existe, entra como imagem; a edição interativa fica para uma etapa própria.
+console.open_external_web	Opening in the system does not exist in the browser.	Abrir no sistema não existe no navegador.
+console.open_failed	Could not open {path}: {error}	Não foi possível abrir {path}: {error}
+console.package_installed_rerender	{package} installed; rendering Figure {figure} again.	{package} instalado; renderizando novamente a Figure {figure}.
+console.package_installing	Installing {package} in kernel {kernel}; Figure {figure} will be rendered again if the installation completes.	Instalando {package} no kernel {kernel}; a Figure {figure} será renderizada novamente se a instalação concluir.
+console.package_mismatch	The requested package does not match the figure renderer.	O pacote solicitado não corresponde ao renderer da figura.
+console.png_base64_invalid	Invalid base64 PNG: {error}	PNG em base64 inválido: {error}
+console.profile_error	Profiler: {error}	Profiler: {error}
+console.profile_interrupted	Measurement interrupted.	Medição interrompida.
+console.profile_start_failed	Could not start kernel {name} to run profiling.	Não foi possível iniciar o kernel {name} para executar o profiling.
+console.read_failed	Could not read {path}: {error}	Não foi possível ler {path}: {error}
+console.read_values_error	Reading the values of {name}: {error}	Ler os valores de {name}: {error}
+console.render_failed_hint	Rendering failed; see the warning above.	A renderização falhou; consulte o aviso acima.
+console.render_interrupted	Rendering interrupted.	Renderização interrompida.
+console.render_start_failed	Could not start rendering in the kernel. Select Rust or try again.	Não foi possível iniciar a renderização no kernel. Selecione Rust ou tente novamente.
+console.renderer_missing_package	{renderer} is not installed in this kernel. Install {package} or choose Rust.	{renderer} não está instalado neste kernel. Instale {package} ou escolha Rust.
+console.renderer_missing_package_alt	{renderer} is not installed in this kernel. Choose Rust or install the dependency manually.	{renderer} não está instalado neste kernel. Escolha Rust ou instale a dependência manualmente.
+console.renderer_no_install	This renderer has no known installable dependency.	Este renderer não tem uma dependência instalável conhecida.
+console.renderer_rust_selected	Figure {number}: internal Rust renderer selected.	Figure {number}: renderizador interno Rust selecionado.
+console.renderer_selected	Figure {number}: rendering by {renderer} selected.	Figure {number}: renderização por {renderer} selecionada.
+console.repl.choose_kernel	Select a kernel to open the REPL.	Selecione um kernel para abrir o REPL.
+console.repl.searching	Looking for Jupyter kernels…	Procurando kernels Jupyter…
+console.repl.separate_windows	The open scripts are in separate windows.	Os scripts abertos estão em janelas separadas.
+console.repl.start_kernel	Start kernel	Iniciar kernel
+console.repl.starting	Starting the kernel…	Iniciando o kernel…
+console.save_failed	Error saving: {error}	Erro ao salvar: {error}
+console.select_variable_first	Select a variable in the Workspace and click the chart type again.	Selecione uma variável no Workspace e clique de novo no tipo de gráfico.
+console.state_unavailable	Saved state unavailable: {error}	Estado guardado indisponível: {error}
+console.state_unreadable	Saved state unreadable: {error}	Estado guardado ilegível: {error}
+console.terminal_open_failed	Could not open the terminal: {error}	Não foi possível abrir o terminal: {error}
+console.terminal_web	The system terminal does not exist in the browser; use the Command Window.	O terminal do sistema não existe no navegador; use o Command Window.
+console.unexpected_reply	unexpected reply while querying the item	resposta inesperada ao consultar o item
+console.uploaded	{n} file(s) uploaded to the folder.	{n} arquivo(s) enviado(s) para a pasta.
+console.uploaded_with_failures	{n} file(s) uploaded; failed: {names}	{n} arquivo(s) enviado(s); falharam: {names}
+console.variable_too_large	{name} is large: the figure shows the first {rows} × {cols} positions.	{name} é grande: a figura mostra as primeiras {rows} × {cols} posições.
+console.wait_kernel_idle_install	Wait for the kernel to be idle before installing the package.	Aguarde o kernel ficar ocioso antes de instalar o pacote.
+console.workspace_error	Workspace: {error}	Workspace: {error}
+console.write_failed	Could not write {path}: {error}	Não foi possível gravar {path}: {error}
+dialog.about.description	MATCraft is an interface inspired by MATLAB that uses Jupyter kernels to run code. MATLAB is an independent program and does not depend on Jupyter.	O MATCraft é uma interface inspirada no MATLAB que usa kernels Jupyter para executar código. O MATLAB é um programa independente e não depende do Jupyter.
+dialog.about.license	License: GNU AGPL v3 or later.	Licença: GNU AGPL v3 ou posterior.
+dialog.about.shortcuts	Shortcuts: F5 runs the script · F9 runs the selection · Ctrl+Enter runs the section · Ctrl+Shift+Enter runs and advances · Ctrl+R comments · Ctrl+C (Command Window) interrupts · clc clears the console.	Atalhos: F5 executa o script · F9 executa a seleção · Ctrl+Enter executa a seção · Ctrl+Shift+Enter executa e avança · Ctrl+R comenta · Ctrl+C (Command Window) interrompe · clc limpa o console.
+dialog.about.version	version {version}	versão {version}
+dialog.color.custom	Custom	Custom
+dialog.color.preview	Preview	Preview
+dialog.color.recent_colors	Recent Colors	Recent Colors
+dialog.color.standard_colors	Standard Colors	Standard Colors
+dialog.delete_workspace.cancel	Cancel	Cancel
+dialog.delete_workspace.delete	Delete All	Delete All
+dialog.delete_workspace.question	Are you sure you want to delete all variables in the workspace?	Are you sure you want to delete all variables in the workspace?
+dialog.delete_workspace.restart_note	This restarts the Julia kernel and clears its session.	This restarts the Julia kernel and clears its session.
+dialog.delete_workspace.skip	Do not show this prompt again.	Do not show this prompt again.
+dialog.delete_workspace.title	Delete All Variables	Delete All Variables
+dialog.favorites.category_hint	Category	Categoria
+dialog.favorites.command_hint	Kernel command	Comando do kernel
+dialog.favorites.new	New Favorite	New Favorite
+dialog.favorites.new_category	New Category	New Category
+dialog.figure_package.body	This changes the environment associated with the kernel. After installing, we will try to render this figure again.	Isso altera o ambiente associado ao kernel. Após a instalação, tentaremos renderizar esta figura novamente.
+dialog.figure_package.install	Install and render	Instalar e renderizar
+dialog.figure_package.title	Install {package}?	Instalar {package}?
+dialog.file.choose	Choose	Escolher
+dialog.file.choose_folder	Choose folder	Escolher pasta
+dialog.file.empty	Empty folder	Pasta vazia
+dialog.file.err_choose_file	Choose a file.	Escolha um arquivo.
+dialog.file.err_name_only	Enter only the file name.	Informe apenas o nome do arquivo.
+dialog.file.err_name_required	Enter a name.	Informe um nome.
+dialog.file.open	Open	Abrir
+dialog.file.save	Save	Salvar
+dialog.file.save_as	Save as	Salvar como
+dialog.file.up	Folder above	Pasta acima
+dialog.file_ops.close_documents	Close the open scripts in this item before continuing.	Feche os scripts abertos nesse item antes de continuar.
+dialog.file_ops.confirm	Confirm	Confirmar
+dialog.file_ops.confirm_replace	Confirm replacement	Confirmar substituição
+dialog.file_ops.create_failed	Could not create folder: {message}	Falha ao criar pasta: {message}
+dialog.file_ops.create_failed_exists	Could not create folder: an item with this name already exists.	Falha ao criar pasta: já existe um item com esse nome.
+dialog.file_ops.default_folder_name	New Folder	New Folder
+dialog.file_ops.default_folder_name_n	New Folder {n}	New Folder {n}
+dialog.file_ops.delete	Delete	Excluir
+dialog.file_ops.delete_permanently	Delete permanently	Excluir permanentemente
+dialog.file_ops.delete_question	Permanently delete {n} item(s), including folder contents?	Excluir permanentemente {n} item(ns), incluindo o conteúdo das pastas?
+dialog.file_ops.download_failed	Could not download {path}: {error}	Falha ao baixar {path}: {error}
+dialog.file_ops.folder_exists	A folder with this name already exists.	Já existe uma pasta com esse nome.
+dialog.file_ops.name_only	Enter only the item name.	Informe apenas o nome do item.
+dialog.file_ops.new_file	New file	Novo arquivo
+dialog.file_ops.new_folder	New folder	Nova pasta
+dialog.file_ops.only_regular_files	Replacement only accepts regular files.	A substituição só aceita arquivos comuns.
+dialog.file_ops.op_failed	Could not {action} {n} item(s): {error}	Falha ao {action} {n} item(ns): {error}
+dialog.file_ops.open_failed	Could not open the item: {error}	Não foi possível abrir o item: {error}
+dialog.file_ops.open_folder_failed	Could not open the folder: {error}	Falha ao abrir a pasta: {error}
+dialog.file_ops.rename	Rename	Renomear
+dialog.file_ops.rename_failed	Could not rename folder: {message}	Falha ao renomear pasta: {message}
+dialog.file_ops.rename_hint_error	Could not rename folder: enter only the item name.	Falha ao renomear pasta: informe apenas o nome do item.
+dialog.file_ops.replace	Replace	Substituir
+dialog.file_ops.replace_question	Replace the existing file?\n{path}	Substituir o arquivo existente?\n{path}
+dialog.file_ops.source_same	{path}: choose a destination different from the source.	{path}: escolha um destino diferente da origem.
+dialog.file_ops.upload_failed	Could not upload files: {error}	Falha ao enviar arquivos: {error}
+dialog.go_to_line.go	Go	Go
+dialog.go_to_line.hint	Line number	Número da linha
+dialog.go_to_line.title	Go To Line	Go To Line
+dialog.import_mat.clashes	These variables are already in the Workspace and will be replaced: {names}.	Estas variáveis já estão no Workspace e serão substituídas: {names}.
+dialog.import_mat.clear_selection	Clear selection	Limpar seleção
+dialog.import_mat.exists	{path} already exists. Replace the file?	{path} já existe. Substituir o arquivo?
+dialog.import_mat.import	Import	Importar
+dialog.import_mat.title	Import variables from {path}	Importar variáveis de {path}
+dialog.import_mat.variables	Variables: {names}.	Variáveis: {names}.
+dialog.kernel_manager.checking	Checking installed kernels...	Verificando os kernels instalados...
+dialog.kernel_manager.kernelspec_dirs	Kernelspec folders: {dirs}	Pastas de kernelspecs: {dirs}
+dialog.kernel_manager.matlab_note	MATLAB works independently and does not need Jupyter. MATCraft, however, uses Jupyter kernels to run code; to run MATLAB here, you must install and register a compatible MATLAB kernel.	O MATLAB funciona de forma independente e não precisa do Jupyter. O MATCraft, porém, usa kernels Jupyter para executar código; para executar MATLAB aqui, é necessário instalar e registrar um kernel MATLAB compatível.
+dialog.kernel_manager.title	Kernel Manager — diagnostics	Kernel Manager — diagnóstico
+dialog.new_variable.create	Create	Criar
+dialog.new_variable.exists	A variable with this name already exists.	Já existe uma variável com esse nome.
+dialog.new_variable.expression	Expression in {lang}	Expressão em {lang}
+dialog.new_variable.title	New variable	Nova variável
+dialog.octave_help.check_registry_step	{step}. Check the registry:	{step}. Confira o registro:
+dialog.octave_help.choose_kernel_step	{step}. In MATCraft, open the Kernel menu and choose Octave.	{step}. No MATCraft, abra o menu Kernel e escolha Octave.
+dialog.octave_help.close	Close	Fechar
+dialog.octave_help.diagnostics_note	Kernel ▸ Kernel diagnostics lists the folders consulted. For a kernelspec outside the standard place, start MATCraft with JUPYTER_PATH pointing to the folder that contains kernels.	Kernel ▸ Diagnóstico de kernels lista as pastas consultadas. Para um kernelspec fora do lugar padrão, inicie o MATCraft com JUPYTER_PATH apontando para a pasta que contém kernels.
+dialog.octave_help.enable_steps	To enable running .m files:	Para habilitar a execução de arquivos .m:
+dialog.octave_help.install_kernel_step	{step}. Install and register the Jupyter kernel with the same Python:	{step}. Instale e registre o kernel Jupyter, com o mesmo Python:
+dialog.octave_help.install_octave_step	{step}. Install GNU Octave from the package manager and check with:	{step}. Instale o GNU Octave pelo gerenciador de pacotes e confira com:
+dialog.octave_help.installed_no_kernel	GNU Octave is installed, but there is no Jupyter Octave kernel to run this .m file.	O GNU Octave está instalado, mas não há um kernel Jupyter Octave para executar este arquivo .m.
+dialog.octave_help.kernelspec_missing	The Octave kernel is registered, but the executable named in the kernelspec does not exist. GNU Octave appears on PATH.	O kernel Octave está registrado, mas o executável indicado no kernelspec não existe. O GNU Octave aparece no PATH.
+dialog.octave_help.no_executable	The Octave kernel is registered, but neither the kernelspec executable nor GNU Octave on PATH was found.	O kernel Octave está registrado, mas nem o executável do kernelspec nem o GNU Octave no PATH foram encontrados.
+dialog.octave_help.no_kernel_no_binary	There is no Octave kernel to run this .m file, and the GNU Octave executable was not found on PATH.	Não há kernel Octave para executar este arquivo .m, e o executável do GNU Octave não foi encontrado no PATH.
+dialog.octave_help.python_argv_note	If kernel.json uses only `python` in argv, replace that argument with the absolute path of the Python that imports octave_kernel.	Se o kernel.json usar só `python` no argv, troque esse argumento pelo caminho absoluto do Python que importa octave_kernel.
+dialog.octave_help.registry_should_show	The list must show octave.	A lista deve mostrar octave.
+dialog.octave_help.title	Enable Octave	Habilitar o Octave
+dialog.preferences.active_kernel	Active kernel	Kernel ativo
+dialog.preferences.code_font_size	Code font size	Tamanho da fonte do código
+dialog.preferences.line_numbers	Line numbers	Números de linha
+dialog.preferences.none	(none)	(nenhum)
+dialog.preferences.title	Preferences	Preferences
+dialog.run_octave.dirty_body	{name} has unsaved changes. Saving runs the file. Without saving, the editor text is sent and the file on disk stays as it is.	{name} tem alterações não salvas. Salvar executa o arquivo. Sem salvar, o texto do editor é enviado e o arquivo em disco permanece como está.
+dialog.run_octave.run_text	Run the text	Executar o texto
+dialog.run_octave.run_without_saving	Run without saving	Executar sem salvar
+dialog.run_octave.save_and_run	Save and run	Salvar e executar
+dialog.run_octave.title	Run Octave file	Executar arquivo Octave
+dialog.run_octave.unsaved_body	{name} has not been saved yet. Saving runs the file with source, in its path, and allows finding helper functions in the same folder.	{name} ainda não foi salvo. Salvar executa o arquivo com source, no caminho dele, e permite achar funções auxiliares na mesma pasta.
+dialog.save_layout.exists	A layout with this name already exists.	Já existe um layout com esse nome.
+dialog.save_layout.name_hint	Layout name	Nome do layout
+dialog.set_path.asking	Asking the kernel...	Perguntando ao kernel...
+dialog.set_path.current	(current folder)	(pasta atual)
+dialog.set_path.note	Folders where the kernel looks for modules and packages, in order:	Pastas onde o kernel procura módulos e pacotes, em ordem:
+dialog.set_path.title	Set Path — search path ({lang})	Set Path — caminho de busca ({lang})
+dialog.shortcuts.close_current	Close current file	Fechar o arquivo atual
+dialog.shortcuts.current_folder	Current Folder	Current Folder
+dialog.shortcuts.reopen_closed	Reopen Closed File	Reopen Closed File
+dialog.shortcuts.run_selection	Run Selection	Run Selection
+dialog.shortcuts.send_selection	Send selection to terminal	Enviar seleção ao terminal
+dialog.shortcuts.terminal_toggle	Terminal ↔ Command Window	Terminal ↔ Command Window
+dialog.shortcuts.web_note	In the browser, Ctrl+N/Ctrl+T/Ctrl+W belong to the browser:	No navegador, Ctrl+N/Ctrl+T/Ctrl+W são do próprio navegador:
+dialog.unsaved.body	{name} has unsaved changes.	{name} tem alterações não salvas.
+dialog.unsaved.dont_save	Don't save	Não salvar
+dialog.unsaved.title	Save changes?	Salvar alterações?
+editor.context.add_to_path	Add {folder} to Search Path	Add {folder} to Search Path
+editor.context.change_folder	Change Current Folder to {folder}	Change Current Folder to {folder}
+editor.context.close_all	Close All	Close All
+editor.context.close_all_except	Close All Except {name}	Close All Except {name}
+editor.context.close_all_right	Close All to the Right	Close All to the Right
+editor.context.copy_path	Copy Full Path to Clipboard	Copy Full Path to Clipboard
+editor.context.exit_fullscreen	Exit Fullscreen	Exit Fullscreen
+editor.context.fullscreen	Fullscreen	Fullscreen
+editor.context.hide_full_path	Hide Full Path of Files	Hide Full Path of Files
+editor.context.open_as_live_script	Open {name} as Live Script	Open {name} as Live Script
+editor.context.restore	Restore Editor	Restore Editor
+editor.context.show_full_path	Show Full Path of Files	Show Full Path of Files
+editor.context.show_in_file_manager	Show in File Manager	Show in File Manager
+editor.context.undock	Undock {name}	Undock {name}
+editor.figures.code_image	code image	imagem do código
+editor.figures.count	{n} figure(s)	{n} figura(s)
+editor.figures.empty	No figures	Nenhuma figura
+editor.figures.note	The Workspace charts and the images the code produces (plt.show, Plots.jl…) appear in the Figures window.	Os gráficos do Workspace e as imagens que o código produz (plt.show, Plots.jl…) aparecem na janela Figures.
+editor.figures.open_window	Open the Figures window	Abrir a janela Figures
+editor.find.close	Close Find (Esc)	Close Find (Esc)
+editor.find.invalid_regex	Invalid regular expression	Invalid regular expression
+editor.find.match_case	Match case	Match case
+editor.find.next	Next match (F3)	Next match (F3)
+editor.find.no_matches	No matches	No matches
+editor.find.previous	Previous match (Shift+F3)	Previous match (Shift+F3)
+editor.find.regex	Regular expression	Regular expression
+editor.find.replaced	{n} replaced	{n} replaced
+editor.find.show_replace	Show or hide Replace	Show or hide Replace
+editor.find.whole_word	Whole word	Whole word
+editor.find.within_selection	Search within the original selection	Search within the original selection
+editor.fold.collapse	Collapse block	Collapse block
+editor.fold.expand	Expand block	Expand block
+editor.tab.empty	No document open. Click + to create a script.	Nenhum documento aberto. Clique em + para criar um script.
+editor.tab.figure	Figure {number} · {kind}	Figure {number} · {kind}
+editor.tab.figures	Figures ({n})	Figures ({n})
+editor.tab.new_script	New Script	New Script
+editor.tab.new_script_tooltip	New script (Ctrl+N)	Novo script (Ctrl+N)
+editor.tab.single	Single	Single
+editor.tab.variable	Variable - {name}	Variable - {name}
+editor.tabs.alphabetize	Alphabetize	Alphabetize
+editor.tabs.bottom	Bottom	Bottom
+editor.tabs.left	Left	Left
+editor.tabs.original_order	Original Tab Order	Original Tab Order
+editor.tabs.position	Tab Position	Tab Position
+editor.tabs.right	Right	Right
+editor.tabs.shape_tooltip	{cols} × {rows}	{cols} × {rows}
+editor.tabs.tile	Tile Tabs	Tile Tabs
+editor.tabs.top	Top	Top
+editor.variable.first_rows	showing the first {n} rows	mostrando as primeiras {n} linhas
+editor.variable.reading	Reading the variable from the kernel...	Lendo a variável do kernel...
+figure.annot.colorbar	Colorbar	Colorbar
+figure.annot.grid	Grid	Grid
+figure.annot.minor_grid	Minor Grid	Minor Grid
+figure.annot.xgrid	X-Grid	X-Grid
+figure.annot.xlabel	X-Label	X-Label
+figure.annot.ygrid	Y-Grid	Y-Grid
+figure.annot.ylabel	Y-Label	Y-Label
+figure.annot.zgrid	Z-Grid	Z-Grid
+figure.annot.zlabel	Z-Label	Z-Label
+figure.awaiting_render	Awaiting rendering with {renderer}…	Aguardando renderização com {renderer}…
+figure.basic_fitting.center_scale	Center and scale x-axis data	Center and scale x-axis data
+figure.basic_fitting.copy_coefficients	Copy coefficients	Copiar coeficientes
+figure.basic_fitting.data	Data:	Data:
+figure.basic_fitting.data_n	data{n}	data{n}
+figure.basic_fitting.equation	Equation	Equation
+figure.basic_fitting.error_estimation	ERROR ESTIMATION (RESIDUALS)	ERROR ESTIMATION (RESIDUALS)
+figure.basic_fitting.export_workspace	Export to Workspace	Export to Workspace
+figure.basic_fitting.export_workspace_tooltip	Creates a variable with the coefficients in the kernel	Cria uma variável com os coeficientes no kernel
+figure.basic_fitting.fit_results	FIT RESULTS	FIT RESULTS
+figure.basic_fitting.interpolate	INTERPOLATE / EXTRAPOLATE DATA	INTERPOLATE / EXTRAPOLATE DATA
+figure.basic_fitting.norm_residuals	Norm of residuals	Norm of residuals
+figure.basic_fitting.note	Basic Fitting works with line charts (plot, area, scatter, stairs, stem, semilog).	Basic Fitting funciona com gráficos de linha (plot, area, scatter, stairs, stem, semilog).
+figure.basic_fitting.pick_type	Check a fit type above.	Marque um tipo de ajuste acima.
+figure.basic_fitting.r2	R²	R²
+figure.basic_fitting.residual_line	{fit} — largest residual {max}, norm {norm}	{fit} — maior resíduo {max}, norma {norm}
+figure.basic_fitting.significant_digits	Significant digits:	Significant digits:
+figure.basic_fitting.types_of_fit	TYPES OF FIT	TYPES OF FIT
+figure.basic_fitting.x_equals	X =	X =
+figure.basic_fitting.x_hint	e.g.: 45, 50  or  41:2:49	ex.: 45, 50  ou  41:2:49
+figure.canvas.close_all	Close All Figures	Close All Figures
+figure.canvas.close_figure	Close Figure	Close Figure
+figure.canvas.copy_image	Copy as Image	Copy as Image
+figure.canvas.export_png	Export to PNG…	Export to PNG…
+figure.canvas.more_annotations	More annotations	Mais anotações
+figure.canvas.restore_view	Restore View	Restore View
+figure.canvas.tab_all	Tab All	Tab All
+figure.canvas.tile_all	Tile All	Tile All
+figure.canvas.zoom_in	Zoom In	Zoom In
+figure.canvas.zoom_out	Zoom Out	Zoom Out
+figure.category.bar	BAR PLOTS	BAR PLOTS
+figure.category.contour	CONTOUR PLOTS	CONTOUR PLOTS
+figure.category.histogram	HISTOGRAMS	HISTOGRAMS
+figure.category.image	IMAGE PLOTS	IMAGE PLOTS
+figure.category.line	LINE PLOTS	LINE PLOTS
+figure.category.pie	PIE CHARTS	PIE CHARTS
+figure.category.polar	POLAR PLOTS	POLAR PLOTS
+figure.category.scatter	SCATTER PLOTS	SCATTER PLOTS
+figure.category.stem_stair	STEM AND STAIR PLOTS	STEM AND STAIR PLOTS
+figure.category.surface	3-D SURFACES	3-D SURFACES
+figure.code.new_script_tooltip	Open the code in a new script	Abre o código num script novo
+figure.code.title	Figure code	Código da figura
+figure.colormap_editor.title	Colormap Editor	Colormap Editor
+figure.edit.subtitle	Subtitle	Subtítulo
+figure.edit.title	Title	Título
+figure.edit.xlabel	X-axis label	Rótulo do eixo X
+figure.edit.ylabel	Y-axis label	Rótulo do eixo Y
+figure.edit.zlabel	Z-axis label	Rótulo do eixo Z
+figure.empty	No figures. Choose a variable in the Workspace and a chart type in PLOTS.	Sem figuras. Escolha uma variável no Workspace e um tipo de gráfico no PLOTS.
+figure.enable.select_plot_edit	Select &\nplot edit	Select &\nplot edit
+figure.enable.select_plot_edit_tooltip	Click the figure to choose the axes, the title or a line and change its format	Clique na figura para escolher os eixos, o título ou uma linha e mudar o seu formato
+figure.export.3d_needs_rust	To export a 3D image, select Rust in the renderer menu.	Para exportar uma imagem do 3D, selecione Rust no menu de renderizadores.
+figure.export.capture_failed	Failed to capture the figure.	Falha ao capturar a figura.
+figure.export.capturing	Capturing figure…	Capturando figura…
+figure.export.copy_ok	Figure copied to the clipboard.	Figura copiada para a área de transferência.
+figure.export.done	Figure exported to {path}	Figura exportada para {path}
+figure.export.downloading	Downloading {name}	Baixando {name}
+figure.export.error	Export: {error}	Exportar: {error}
+figure.export.error_png	Export PNG: {error}	Exportar PNG: {error}
+figure.export.failed	Failed to export the figure.	Falha ao exportar a figura.
+figure.export.no_capture	Could not receive the Figures window capture; try exporting again.	Não foi possível receber a captura da janela Figures; tente exportar novamente.
+figure.export.no_svg	The current figure has no ready SVG.	A figura atual não tem SVG pronto.
+figure.export.not_visible	The figure is not visible for export.	A figura não está visível para exportação.
+figure.export.png_failed	Failed to save PNG: {error}	Falha ao salvar PNG: {error}
+figure.export.png_saved	PNG saved: {path}	PNG salvo: {path}
+figure.export.render_failed	Could not export: rendering by {renderer} failed: {message}	Não foi possível exportar: a renderização por {renderer} falhou: {message}
+figure.export.saved	Figure saved to {path}	Figura guardada em {path}
+figure.export.started	Export started: {name}	Exportação iniciada: {name}
+figure.export.svg_saved	SVG saved to {path}	SVG salvo em {path}
+figure.export.visible_error	Export: the figure is not visible.	Exportar: a figura não está visível.
+figure.file.copy_figure	Copy Figure	Copy Figure
+figure.file.copy_figure_tooltip	Copies the figure image to the clipboard	Copia a imagem da figura para a área de transferência
+figure.file.menu.fig	Save As FIG	Save As FIG
+figure.file.menu.other	Export to...	Export to...
+figure.file.menu.pdf	Export to PDF	Export to PDF
+figure.file.menu.png	Export to PNG	Export to PNG
+figure.file.menu.svg	Export to SVG	Export to SVG
+figure.file.print_tooltip	Generates a PDF and opens it in the system viewer to print	Gera um PDF e abre-o no visualizador do sistema para imprimir
+figure.file.save_as	Save As	Save As
+figure.file.show_code	Show Code	Show Code
+figure.file.show_code_tooltip	Shows the code that recreates this figure in the kernel	Mostra o código que refaz esta figura no kernel
+figure.fit.cubic	Cubic	Cubic
+figure.fit.degree	{n}th degree polynomial	{n}th degree polynomial
+figure.fit.legend_cubic	cubic	cubic
+figure.fit.legend_degree	{n}th degree	{n}th degree
+figure.fit.legend_linear	linear	linear
+figure.fit.legend_quadratic	quadratic	quadratic
+figure.fit.legend_shape_preserving	shape-preserving	shape-preserving
+figure.fit.legend_spline	spline	spline
+figure.fit.linear	Linear	Linear
+figure.fit.quadratic	Quadratic	Quadratic
+figure.fit.shape_preserving	Shape-preserving interpolant	Shape-preserving interpolant
+figure.fit.spline	Spline interpolant	Spline interpolant
+figure.format.colormap.cool	cool	cool
+figure.format.colormap.gray	gray	gray
+figure.format.colormap.hot	hot	hot
+figure.format.colormap.jet	jet	jet
+figure.format.colormap.parula	parula	parula
+figure.format.colormap.viridis	viridis	viridis
+figure.format.dark_theme	Dark Theme	Dark Theme
+figure.format.edge_color	Edge Color	Edge Color
+figure.format.fill_color	Fill Color	Fill Color
+figure.format.light_theme	Light Theme	Light Theme
+figure.format.line.dashdot	Dash-dot  ( -. )	Dash-dot  ( -. )
+figure.format.line.dashed	Dashed  ( -- )	Dashed  ( -- )
+figure.format.line.dotted	Dotted  ( : )	Dotted  ( : )
+figure.format.line.solid	Solid  ( - )	Solid  ( - )
+figure.format.marker.circle	o  circle	o  circle
+figure.format.marker.cross	x  cross	x  cross
+figure.format.marker.none	none	none
+figure.format.marker.plus	+  plus	+  plus
+figure.format.marker.square	s  square	s  square
+figure.format.marker.star	*  asterisk	*  asterisk
+figure.format.theme	Theme	Theme
+figure.generate_function.open_as_script	Open as script	Abrir como script
+figure.generate_function.title	Generate Function	Generate Function
+figure.generated_image	Image generated by the code · {width}×{height} px · edit the script and run again to change it	Imagem gerada pelo código · {width}×{height} px · edite o script e rode de novo para mudá-la
+figure.interactive.back_to_image	Back to image	Voltar à imagem
+figure.interactive.browser_failed	Could not open the browser: {error}	Não consegui abrir o navegador: {error}
+figure.interactive.error	Interactive figure: {error}	Figura interativa: {error}
+figure.interactive.kernel_busy	The kernel is busy with another figure; try again in a moment.	O kernel está ocupado com outra figura; tente de novo em instantes.
+figure.interactive.missing	The figure no longer exists.	A figura não existe mais.
+figure.interactive.needs_julia	The interactive view (Plotly) uses Plots.jl: enable a Julia kernel.	A visualização interativa (Plotly) usa o Plots.jl: ative um kernel Julia.
+figure.interactive.no_browser_link	{reason}\nUse "Open in browser".	{reason}\nUse "Abrir no navegador".
+figure.interactive.no_colorscale	· this type has no color scale	· este tipo não tem escala de cores
+figure.interactive.offline	The chart did not load (no internet access for plotly.js?). Connect and use Refresh.	O gráfico não carregou (sem acesso à internet para o plotly.js?). Conecte-se e use Atualizar.
+figure.interactive.open_browser	Open in browser	Abrir no navegador
+figure.interactive.opened_in_browser	Figure {number}: opened in the browser ({path}).	Figure {number}: aberta no navegador ({path}).
+figure.interactive.opened_in_figures	Figure {number}: interactive figure (Plotly) opened in the Figures window.	Figure {number}: figura interativa (Plotly) aberta na janela Figures.
+figure.interactive.plotly_hint	Plotly: drag to rotate, scroll to zoom	Plotly: arraste para girar, role para ampliar
+figure.interactive.start_failed	Could not start the interactive figure in the kernel.	Não foi possível iniciar a figura interativa no kernel.
+figure.interactive.webview_unavailable	Embedded webview unavailable: {reason}.	Webview embutido indisponível: {reason}.
+figure.interactive.webview_unavailable_platform	Embedded webview unavailable on this platform.	Webview embutido indisponível nesta plataforma.
+figure.interactive.wgl_hint	WGLMakie: drag to rotate, scroll to zoom	WGLMakie: arraste para girar, role para ampliar
+figure.kind.area	area	area
+figure.kind.bar	bar	bar
+figure.kind.bar_stacked	bar (stacked)	bar (stacked)
+figure.kind.barh	barh	barh
+figure.kind.barh_stacked	barh (stacked)	barh (stacked)
+figure.kind.bubblechart	bubblechart	bubblechart
+figure.kind.contour	contour	contour
+figure.kind.contour3	contour3	contour3
+figure.kind.contourf	contourf	contourf
+figure.kind.donut	donutchart	donutchart
+figure.kind.heatmap	heatmap	heatmap
+figure.kind.histogram	histogram	histogram
+figure.kind.image	image	image
+figure.kind.imagesc	imagesc	imagesc
+figure.kind.loglog	loglog	loglog
+figure.kind.mesh	mesh	mesh
+figure.kind.pareto	pareto	pareto
+figure.kind.pcolor	pcolor	pcolor
+figure.kind.pie	piechart	piechart
+figure.kind.plot	plot	plot
+figure.kind.plot3	plot3	plot3
+figure.kind.polarhistogram	polarhistogram	polarhistogram
+figure.kind.polarplot	polarplot	polarplot
+figure.kind.polarscatter	polarscatter	polarscatter
+figure.kind.ribbon	ribbon	ribbon
+figure.kind.scatter	scatter	scatter
+figure.kind.scatter3	scatter3	scatter3
+figure.kind.semilogx	semilogx	semilogx
+figure.kind.semilogy	semilogy	semilogy
+figure.kind.spy	spy	spy
+figure.kind.stairs	stairs	stairs
+figure.kind.stem	stem	stem
+figure.kind.stem3	stem3	stem3
+figure.kind.surf	surf	surf
+figure.kind.surfc	surfc	surfc
+figure.kind.waterfall	waterfall	waterfall
+figure.no_figure	No figure.	Sem figura.
+figure.property_inspector.title	Property Inspector	Property Inspector
+figure.props.axes	Axes	Axes
+figure.props.box	Box	Box
+figure.props.font_size	FontSize	FontSize
+figure.props.legend	Legend	Legend
+figure.props.line	Line (data{n})	Line (data{n})
+figure.props.line_style	LineStyle	LineStyle
+figure.props.line_width	LineWidth	LineWidth
+figure.props.marker	Marker	Marker
+figure.props.minor	minor	minor
+figure.props.on	on	on
+figure.props.text_title	Text (Title)	Text (Title)
+figure.props.title	Title	Title
+figure.props.visible	visible	visible
+figure.props.x	X	X
+figure.props.xcolor_ycolor	XColor/YColor	XColor/YColor
+figure.props.xgrid_ygrid	XGrid / YGrid	XGrid / YGrid
+figure.props.xlabel	XLabel	XLabel
+figure.props.xlim	XLim	XLim
+figure.props.y	Y	Y
+figure.props.ylabel	YLabel	YLabel
+figure.props.ylim	YLim	YLim
+figure.renderer.cairomakie	CairoMakie.jl	CairoMakie.jl
+figure.renderer.failed	Renderer failure: {message}	Falha no renderer: {message}
+figure.renderer.install	Install {package}	Instalar {package}
+figure.renderer.installing	Installing {package}…	Instalando {package}…
+figure.renderer.interactive	Interactive (Plotly)	Interativo (Plotly)
+figure.renderer.interactive_tooltip	Opens an optional interactive view. Requires Plots.jl in the Julia kernel and internet to load Plotly.js.	Abre uma visualização interativa opcional. Requer Plots.jl no kernel Julia e internet para carregar o Plotly.js.
+figure.renderer.kernel	Kernel ({renderer})	Kernel ({renderer})
+figure.renderer.kernel_lib	Kernel library	Biblioteca do kernel
+figure.renderer.kernel_unavailable	Kernel (unavailable)	Kernel (indisponível)
+figure.renderer.label	Renderer:	Renderizador:
+figure.renderer.matplotlib	Matplotlib	Matplotlib
+figure.renderer.plotsjl	Plots.jl (environment backend)	Plots.jl (backend do ambiente)
+figure.renderer.rgraphics	R graphics	R graphics
+figure.renderer.rust	Internal MATCraft renderer (Rust)	Renderizador interno do MATCraft (Rust)
+figure.renderer.rust_internal	Rust (internal)	Rust (interno)
+figure.renderer.use_rust	Use Rust	Usar Rust
+figure.renderer.wait_kernel	Start and wait for the kernel to install.	Inicie e aguarde o kernel para instalar.
+figure.renderer.wglmakie	WGLMakie.jl	WGLMakie.jl
+figure.rendering_with	Rendering with {renderer}…	Renderizando com {renderer}…
+figure.ribbon.collapse_toolstrip	Collapse Toolstrip	Collapse Toolstrip
+figure.ribbon.help	Help	Ajuda
+figure.ribbon.redo	Redo	Refazer
+figure.ribbon.undo	Undo	Desfazer
+figure.stats.copy_table	Copy table	Copiar tabela
+figure.stats.empty	—	—
+figure.stats.max	max	max
+figure.stats.mean	mean	mean
+figure.stats.median	median	median
+figure.stats.min	min	min
+figure.stats.mode	mode	mode
+figure.stats.plot_y	Plot Y	Plot Y
+figure.stats.range	range	range
+figure.stats.statistics_for	Statistics for	Statistics for
+figure.stats.std	std	std
+figure.tab.figure	FIGURE	FIGURE
+figure.tab.format	FORMAT	FORMAT
+figure.tab.layout	LAYOUT	LAYOUT
+figure.tab.tools	TOOLS	TOOLS
+figure.text.alignment_tooltip	Title alignment	Alinhamento do título
+figure.text.bold_tooltip	Bold (title)	Negrito (título)
+figure.text.decrease_font	Decrease font size	Diminuir a letra
+figure.text.increase_font	Increase font size	Aumentar a letra
+figure.text.italic_tooltip	Italic (title)	Itálico (título)
+figure.text.line_width	Line width	Line width
+figure.text.marker	Marker  {marker}	Marker  {marker}
+figure.text.style	Style  {style}	Style  {style}
+figure.tools.basic_fitting	Basic\nFitting	Basic\nFitting
+figure.tools.basic_fitting_tooltip	Fit lines, polynomials and interpolants to the data	Ajustar retas, polinómios e interpolantes aos dados
+figure.tools.camera	Camera\nTools	Camera\nTools
+figure.tools.camera_tooltip	Turn on to drag and rotate the surface (surf)	Ative para arrastar e girar a superfície (surf)
+figure.tools.colormap_editor	Colormap\nEditor	Colormap\nEditor
+figure.tools.data_linking	Data\nLinking	Data\nLinking
+figure.tools.data_linking_tooltip	Update the figure when the variable changes in the Workspace	Atualizar a figura quando a variável muda no Workspace
+figure.tools.data_statistics	Data\nStatistics	Data\nStatistics
+figure.tools.data_statistics_tooltip	Minimum, maximum, mean, median, mode, standard deviation and range	Mínimo, máximo, média, mediana, moda, desvio e amplitude
+figure.tools.generate_function	Generate\nFunction	Generate\nFunction
+figure.tools.generate_function_tooltip	Writes a function that recreates this figure	Escreve uma função que refaz esta figura
+figure.tools.more_properties	More\nProperties	More\nProperties
+figure.toolstrip.hint	Figures: pick a type in PLOTS; FIGURE sets title/labels/legend, FORMAT changes colors and lines (turn on 'Select & plot edit' and click the figure), TOOLS has Basic Fitting and Data Statistics.	Figures: escolha um tipo no PLOTS; FIGURE põe título/rótulos/legenda, FORMAT muda cores e linhas (ligue 'Select & plot edit' e clique na figura), TOOLS tem Basic Fitting e Data Statistics.
+file.filter.all	All	Todos
+file.filter.data	Data	Dados
+file.filter.figure	Figure (FIG)	Figura (FIG)
+file.filter.matlab	MATLAB files	Arquivos MATLAB
+file.filter.matlab_v7	MATLAB v7	MATLAB v7
+file.filter.pdf	PDF	PDF
+file.filter.png	PNG	PNG
+file.filter.scripts	Scripts	Scripts
+file.filter.svg	SVG	SVG
+file.git.title	Source Control	Controle de versão
+file.group.none	No grouping	Sem agrupamento
+file.group.type	Type	Tipo
+file.menu.add_view	Add Current Folder as View	Add Current Folder as View
+file.menu.available_with_kernel	Available with a ready Python or Julia kernel.	Disponível com um kernel Python ou Julia pronto.
+file.menu.git_unavailable	Git is not available on this platform.	Git não está disponível nesta plataforma.
+file.menu.group_by	Group By	Group By
+file.menu.hidden	Hidden files	Arquivos ocultos
+file.menu.indicate_off_path	Indicate Files Not on Path	Indicate Files Not on Path
+file.menu.open_folder_in_manager	Open Current Folder in File Manager	Open Current Folder in File Manager
+file.menu.paste	Paste	Paste
+file.menu.remove_view	Remove Current View	Remove Current View
+file.menu.size_column	Size column	Coluna de tamanho
+file.menu.sort_by	Sort By	Sort By
+file.menu.source_control	Source Control	Source Control
+file.menu.upload	Upload file…	Enviar arquivo…
+file.menu.upload_tooltip	Bring a file from outside the folder into the project	Trazer um arquivo de fora da pasta para o projeto
+file.menu.views	Views	Views
+file.ops.create	create	criar
+file.ops.delete	delete	excluir
+file.ops.paste	paste	colar
+file.ops.rename	rename	renomear
+file.ops.replace	replace	substituir
+file.sort.ascending	Ascending	Crescente
+file.sort.descending	Descending	Decrescente
+lang.julia	Julia	Julia
+lang.matlab	MATLAB	MATLAB
+lang.matlab_octave	MATLAB/Octave	MATLAB/Octave
+lang.octave	Octave	Octave
+lang.python	Python	Python
+lang.python3	Python 3	Python 3
+lang.r	R	R
+octave.ignored_names	Names ignored in the .mat: {names}.	Nomes ignorados no .mat: {names}.
+octave.import_mat_only	Import .mat with an active Octave kernel.	Importe .mat com um kernel Octave ativo.
+octave.mat_incomplete	The .mat variable list came back incomplete.	A lista de variáveis do .mat veio incompleta.
+octave.mat_needs_kernel	This .mat operation needs an active Octave kernel.	Esta operação de .mat precisa de um kernel Octave ativo.
+octave.mat_no_loadable	The .mat file has no variables Octave can load here.	O arquivo .mat não tem variáveis que o Octave possa carregar por aqui.
+octave.mat_not_listed	Octave did not list the .mat variables.	O Octave não listou as variáveis do .mat.
+octave.mat_v73	MAT v7.3 detected. The import depends on the HDF5 types this Octave installation can read.	MAT v7.3 detectado. A importação depende dos tipos HDF5 que esta instalação do Octave consegue ler.
+octave.wait_idle	Wait for the Octave kernel to be idle.	Aguarde o kernel Octave ficar ocioso.
+octave.wait_idle_read	Wait for the Octave kernel to be idle to read the .mat.	Aguarde o kernel Octave ficar ocioso para ler o .mat.
+panel.addons.confirm_note	The operation changes the environment associated with the kernel. The output appears in the console.	A operação altera o ambiente associado ao kernel. A saída aparece no console.
+panel.addons.install	Install…	Install…
+panel.addons.install_action	Install	Instalar
+panel.addons.install_confirm	Install package?	Instalar pacote?
+panel.addons.installed	Installed · {lang}	Installed · {lang}
+panel.addons.package_hint	Package name	Nome do pacote
+panel.addons.recommended	Recommended for You	Recommended for You
+panel.addons.remove_confirm	Remove package?	Remover pacote?
+panel.addons.search_hint	Search add-ons	Search add-ons
+panel.addons.select	Select package for installation	Selecionar pacote para instalação
+panel.addons.start_kernel	Start a Python, Julia or R kernel.	Inicie um kernel Python, Julia ou R.
+panel.console.title	Command Window	Command Window
+panel.dock.hide	Hide panel	Ocultar painel
+panel.dock.hide_tooltip	Hide panel (View ▸ Panels brings it back)	Ocultar painel (View ▸ Panels traz de volta)
+panel.dock.move	Move panel	Mover painel
+panel.dock.tag	{panel} → {zone}	{panel} → {zone}
+panel.dock.undock	Undock {panel}	Undock {panel}
+panel.files.add_current_folder	Add Current Folder to Path	Add Current Folder to Path
+panel.files.add_folder	Add Folder	Add Folder
+panel.files.add_with_subfolders	Add with Subfolders	Add with Subfolders
+panel.files.collapse	Collapse Panel	Collapse Panel
+panel.files.copy_path	Copy path	Copiar caminho
+panel.files.cut	Cut	Recortar
+panel.files.delete	Delete…	Excluir…
+panel.files.download	Download	Baixar
+panel.files.empty	(empty folder)	(pasta vazia)
+panel.files.expand	Expand Panel	Expand Panel
+panel.files.file_actions	File Actions	File Actions
+panel.files.folder_actions	Folder Actions	Folder Actions
+panel.files.folders	Folders	Pastas
+panel.files.items	Files	Arquivos
+panel.files.open_error	Could not open the folder: {error}	Não foi possível abrir a pasta: {error}
+panel.files.open_external	Open externally	Abrir externamente
+panel.files.open_folder	Open folder	Abrir pasta
+panel.files.open_in_editor	Open in editor	Abrir no editor
+panel.files.pin	Pin Folder	Pin Folder
+panel.files.remove_folder	Remove Folder	Remove Folder
+panel.files.remove_with_subfolders	Remove with Subfolders	Remove with Subfolders
+panel.files.rename	Rename…	Renomear…
+panel.files.search_path	Search Path	Search Path
+panel.files.show_in_file_manager	Show in File Manager	Mostrar no gerenciador de arquivos
+panel.files.unpin	Unpin Folder	Unpin Folder
+panel.find.applied	{changed} file(s) changed in the editor, {skipped} skipped.	{changed} arquivo(s) alterado(s) no editor, {skipped} ignorado(s).
+panel.find.apply	Apply {total} occurrence(s) in the editor	Aplicar {total} ocorrência(s) no editor
+panel.find.browse	Browse…	Browse…
+panel.find.case_sensitive	Match case	Diferenciar maiúsculas e minúsculas
+panel.find.content	Content within files	Content within files
+panel.find.current_folder	Current folder	Current folder
+panel.find.deselect_all	Deselect All	Desmarcar todas
+panel.find.export	Export…	Export…
+panel.find.file_types	File types	File types
+panel.find.filename	Filename	Filename
+panel.find.filters	Search filters	Filtros de busca
+panel.find.hint	Search file names and contents in the current folder.	Busque nos nomes e no conteúdo dos arquivos da pasta atual.
+panel.find.include_subfolders	Include subfolders	Include subfolders
+panel.find.list_error	Could not list files: {error}	Falha ao listar arquivos: {error}
+panel.find.load_preset	Load Search…	Load Search…
+panel.find.look_in	Look in	Look in
+panel.find.no_text_matches	No text occurrences in the searched files.	Nenhuma ocorrência de texto nos arquivos da busca.
+panel.find.not_in_document	The searched text does not appear in the document.	O texto buscado não aparece no documento.
+panel.find.open_folder	Open file folder	Abrir pasta do arquivo
+panel.find.preset_error	Could not read or save the search file: {error}	Falha ao ler ou salvar o arquivo de busca: {error}
+panel.find.preset_unreadable	Unreadable search preset: {error}	Preset de busca ilegível: {error}
+panel.find.presets	Search presets	Search presets
+panel.find.preview_too_large	The preview exceeds 16 MB. Narrow the search.	A prévia excede 16 MB. Restrinja a busca.
+panel.find.replace_all	Replace All	Replace All
+panel.find.replace_all_tooltip	Replace all occurrences in the selected file	Substituir todas as ocorrências no arquivo selecionado
+panel.find.replace_tooltip	Replace the first occurrence in the selected file	Substituir a primeira ocorrência no arquivo selecionado
+panel.find.replaced_in_editor	Replacement made in the editor. Save the file to write it.	Substituição feita no editor. Salve o arquivo para gravar.
+panel.find.results	{n} result(s)	{n} resultado(s)
+panel.find.review	Review Replace in Files…	Review Replace in Files…
+panel.find.review.note	The changes will open in the editor. Review and save the files to write them.	As alterações serão abertas no editor. Revise e salve os arquivos para gravá-las.
+panel.find.review.title	Review Replace in Files	Review Replace in Files
+panel.find.save_preset	Save Search…	Save Search…
+panel.find.search_error	Search failed: {error}	Falha na busca: {error}
+panel.find.select_all	Select All	Selecionar todas
+panel.find.toggle_replace	Show or hide Replace	Mostrar ou recolher substituição
+panel.find.too_many	More than 10,000 occurrences in one file. Narrow the search.	Há mais de 10.000 ocorrências em um arquivo. Restrinja a busca.
+panel.find.whole_word	Whole word	Buscar palavras inteiras
+panel.go_to_file.hint	File name	Nome do arquivo
+panel.history.double_click	Double-click to run again	Clique duplo para executar de novo
+panel.history.insert_stamp	Insert Time Stamp	Insert Time Stamp
+panel.history.stamp	Mark	Marcação
+panel.history.title	Command History	Command History
+panel.sidebar.minimize	Minimize Sidebar	Minimize Sidebar
+panel.sidebar.move	Move {title}	Move {title}
+panel.sidebar.restore_width	Restore Width	Restore Width
+panel.sidebar.widen	Widen Sidebar	Widen Sidebar
+panel.workspace.columns.value	Value	Value
+panel.workspace.delete_workspace	Delete Workspace	Delete Workspace
+panel.workspace.empty_no_kernel	No active kernel.	Sem kernel ativo.
+panel.workspace.empty_no_variables	No variables yet.	Nenhuma variável ainda.
+panel.workspace.empty_wait_kernel	The Workspace appears when the kernel is ready.	O Workspace aparece quando o kernel estiver pronto.
+panel.workspace.import_mat	Import .mat…	Import .mat…
+panel.workspace.menu	Workspace menu	Workspace menu
+panel.workspace.move	Move Workspace	Move Workspace
+panel.workspace.open_more_panels	Open more panels…	Open more panels…
+panel.workspace.open_variable	Open variable	Abrir variável
+panel.workspace.plot_by_kernel	Plot via kernel (Figures)	Plot pelo kernel (Figures)
+panel.workspace.plot_figures	Plot (Figures window)	Plot (janela Figures)
+panel.workspace.print	Print…	Print…
+panel.workspace.save_selection	Save Selection…	Save Selection…
+panel.workspace.select_all	Select All	Select All
+panel.zone.bottom	bottom strip	faixa de baixo
+panel.zone.bottom_short	Bottom	Em baixo
+panel.zone.center	central area	área central
+panel.zone.center_short	Center	Centro
+panel.zone.left	left column	coluna da esquerda
+panel.zone.left_short	Left	Esquerda
+panel.zone.right	right column	coluna da direita
+panel.zone.right_short	Right	Direita
+profiler.benchmark_selection	Benchmark Selection…	Benchmark Selection…
+profiler.benchmark_summary	BenchmarkTools · {samples} samples · {allocations} allocations · {bytes} bytes per run	BenchmarkTools · {samples} amostras · {allocations} alocações · {bytes} bytes por execução
+profiler.calls	Calls	Calls
+profiler.children	Children (called functions)	Children (called functions)
+profiler.compilation	Compilation	Compilação
+profiler.detail_total_self	{name} · Total time {total} · Self time {self}	{name} · Total time {total} · Self time {self}
+profiler.error_execution_incomplete	Execution ended without completing the profiler collection.	A execução terminou sem completar a coleta do profiler.
+profiler.error_incomplete_line	Incomplete line measurement.	Medição de linha incompleta.
+profiler.error_incomplete_py_line	Incomplete Python line measurement.	Medição de linha Python incompleta.
+profiler.error_invalid_benchmark	Invalid benchmark measurements.	Medições de benchmark inválidas.
+profiler.error_invalid_block	Invalid block measurement.	Medição de bloco inválida.
+profiler.error_invalid_block_line	Invalid block line.	Linha de bloco inválida.
+profiler.error_invalid_line	Invalid line measurement.	Medição de linha inválida.
+profiler.error_invalid_metadata	Invalid profiling metadata.	Metadados de profiling inválidos.
+profiler.error_invalid_py_line	Invalid Python line measurement.	Medição de linha Python inválida.
+profiler.error_invalid_py_text	Invalid Python profiling text.	Texto de profiling Python inválido.
+profiler.error_invalid_stack	Invalid profiler stack.	Pilha do profiler inválida.
+profiler.error_missing_line_path	Line path missing.	Caminho da linha ausente.
+profiler.error_missing_source	Source path missing.	Caminho de fonte ausente.
+profiler.error_missing_source_content	Source content missing.	Conteúdo de fonte ausente.
+profiler.error_no_summary	The kernel returned no profiler summary.	O kernel não retornou o resumo do profiler.
+profiler.error_py_not_utf8	Python profiling text is not valid UTF-8.	Texto de profiling Python não está em UTF-8.
+profiler.file_not_open	The report's script is no longer open.	O script do relatório não está mais aberto.
+profiler.file_open_failed	Could not open the measured file: {file}	Não foi possível abrir o arquivo medido: {file}
+profiler.find_next	Find next match	Find next match
+profiler.flame_graph	Flame Graph	Flame Graph
+profiler.function_listing	Function Listing	Function Listing
+profiler.function_name	Function Name	Function Name
+profiler.function_type	Function Type	Function Type
+profiler.highlight_tooltip	Highlight the lines that take the most time and the search results	Highlight linhas de maior tempo e resultados da busca
+profiler.line_counts	{measured} lines with measurements · {total} lines in the file	{measured} linhas com medições · {total} linhas no arquivo
+profiler.line_number	Line Number	Line Number
+profiler.lines_most_time	Lines that take the most time	Lines that take the most time
+profiler.median	Median	Mediana
+profiler.method_julia	Julia: Profile stdlib sampling; times estimated from the samples.	Julia: amostragem do Profile stdlib; tempos estimados a partir dos samples.
+profiler.method_python	Python: line instrumentation in .py files in the working folder (sys.settrace; includes tracer overhead).	Python: instrumentação por linha em arquivos .py da pasta de trabalho (sys.settrace; inclui overhead do tracer).
+profiler.method_r	R: Rprof with line.profiling; CPU sampling, 10 ms interval.	R: Rprof com line.profiling; amostragem de CPU, intervalo de 10 ms.
+profiler.method_unavailable	Profiling method unavailable.	Método de profiling indisponível.
+profiler.minimum	Minimum	Mínimo
+profiler.no_call_stacks	This run did not capture call stacks for the flame graph.	This run did not capture call stacks for the flame graph.
+profiler.no_functions	No functions match the search.	No functions match the search.
+profiler.no_kernel	No kernel compatible with the script.	Nenhum kernel compatível com o script.
+profiler.no_line_measurements	No line measurements for this selection.	Sem medições por linha para esta seleção.
+profiler.open_full_listing	Open the script full listing	Abrir listagem completa do script
+profiler.open_in_editor_hint	Open this report's script in the editor.	Abra no editor o script deste relatório.
+profiler.parents	Parents (calling functions)	Parents (calling functions)
+profiler.percent_time	% Time	% Time
+profiler.print_unavailable	Report printing is not available yet.	Impressão de relatórios ainda não está disponível.
+profiler.profile_summary	Profile Summary	Profile Summary
+profiler.run_duration	Execution duration	Duração da execução
+profiler.run_once_measure	Run the script once and measure per line	Executar script uma vez e medir por linha
+profiler.run_whole_script_tooltip	Runs the whole script once and opens the report by line.	Executa o script inteiro uma vez e abre o relatório por linha.
+profiler.running	Running and collecting measurements…	Executando e coletando medições…
+profiler.sample_buffer_full	The Julia sample buffer filled up. Measurements may be incomplete.	O buffer de amostras Julia ficou cheio. As medições podem estar incompletas.
+profiler.sample_tooltip	{label} · {value} · {percent}% of the time captured in the stacks	{label} · {value} · {percent}% do tempo capturado nas pilhas
+profiler.samples	Samples	Amostras
+profiler.select_code	Select code in the editor to measure its execution time.	Select code in the editor to measure its execution time.
+profiler.select_julia	Select a piece of Julia code to measure.	Selecione um trecho de código Julia para medir.
+profiler.self_time_s	Self Time (s)	Self Time (s)
+profiler.time_per_run	Time per run	Tempo por execução
+profiler.time_plot	Time Plot	Time Plot
+profiler.total	Total time	Tempo total
+profiler.total_time	Total time: {time}	Total time: {time}
+profiler.total_time_s	Total Time (s)	Total Time (s)
+profiler.truncated	The visualization reached the bar or depth limit.	A visualização atingiu o limite de barras ou profundidade.
+profiler.unavailable_for	Profiling is not available for {lang}.	Profiling não está disponível para {lang}.
+profiler.use_run_and_time	Use Run and Time to generate a report.	Use Run and Time para gerar um relatório.
+repl.prompt.continuation	...	...
+repl.prompt.help	help?>	help?>
+repl.prompt.input	input>	input>
+repl.prompt.julia	julia>	julia>
+repl.prompt.octave	octave>	octave>
+repl.prompt.pkg	pkg>	pkg>
+repl.prompt.python	>>>	>>>
+repl.prompt.r	>	>
+repl.prompt.r_continuation	+	+
+repl.prompt.shell	shell>	shell>
+terminal.close	Close this terminal	Fechar este terminal
+terminal.dismiss_warnings	Dismiss warnings	Dispensar avisos
+terminal.new_shell	+ Shell	+ Shell
+terminal.new_shell_current	Shell in the current folder	Shell na pasta atual
+terminal.new_shell_project	Shell in the project folder	Shell na pasta do projeto
+terminal.none_open	No terminal open.	Nenhum terminal aberto.
+terminal.open_location	Open {name}:{line}	Abrir {name}:{line}
+terminal.opening_console	Opening the kernel console…	Abrindo o console do kernel…
+terminal.reopen_repl	Reopen REPL	Reabrir REPL
+terminal.repl_exited	The REPL exited ({reason}).	O REPL encerrou ({reason}).
+terminal.repl_open_failed	Could not open the REPL: {error}	Não foi possível abrir o REPL: {error}
+terminal.scroll_back_lines	↑ {n} lines	↑ {n} linhas
+terminal.session	{title}: {reason}	{title}: {reason}
