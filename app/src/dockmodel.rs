@@ -11,6 +11,7 @@
 use craft::behavior::dock::{Column, DockEdge, Group, Layout, Node, SplitSize, Workspace};
 use craft::behavior::flow::Axis;
 use craft::ui::contract::PlainData;
+use craft::behavior::dock::Permissions;
 use craft::ui::docking::{PanelSpec, PanelSpecs};
 
 use crate::dock::{Panel, Preset};
@@ -66,9 +67,39 @@ pub(crate) fn workspace(preset: Preset) -> Workspace<Panel> {
     Workspace::new(Layout::new(Some(root), Vec::new()))
 }
 
+/// Os painéis que um layout salvo pode conter.
+pub(crate) const PANELS: [Panel; 6] = [
+    Panel::Files,
+    Panel::Workspace,
+    Panel::History,
+    Panel::Console,
+    Panel::Terminal,
+    Panel::Documents,
+];
+
+/// O layout salvo como texto.
+pub(crate) fn save(workspace: &Workspace<Panel>) -> String {
+    serde_json::to_string(workspace).unwrap_or_default()
+}
+
+/// O layout do texto salvo, reconciliado com o que o app tem hoje.
+///
+/// Um texto ilegível ou um layout inválido volta ao default; um painel que não existe mais sai;
+/// um painel registado que falta volta para o sítio onde o default o põe (`Workspace::reconcile`).
+pub(crate) fn load(text: &str) -> Workspace<Panel> {
+    let default = workspace(Preset::TwoColumn);
+    let Ok(saved) = serde_json::from_str::<Workspace<Panel>>(text) else {
+        return default;
+    };
+    let mut saved = saved;
+    saved.reconcile(|panel| PANELS.contains(panel), |_| Permissions::ALL, &default);
+    saved
+}
+
 #[cfg(test)]
 mod tests {
-    use super::workspace;
+    use super::{load, save, workspace};
+    use craft::behavior::dock::Permissions;
     use crate::dock::{Panel, Preset};
 
     fn panels(preset: Preset) -> Vec<Panel> {
@@ -97,6 +128,37 @@ mod tests {
         let workspace = workspace(Preset::ThreeColumn);
         assert!(workspace.layout().location(&Panel::Workspace).is_ok());
         assert!(workspace.layout().location(&Panel::Files).is_ok());
+    }
+
+    #[test]
+    fn a_saved_layout_round_trips_and_a_broken_one_falls_back_to_the_default() {
+        let saved = workspace(Preset::ThreeColumn);
+        let text = save(&saved);
+        let loaded = load(&text);
+        let mut before: Vec<Panel> = saved.layout().panels().into_iter().copied().collect();
+        let mut after: Vec<Panel> = loaded.layout().panels().into_iter().copied().collect();
+        before.sort_by_key(|panel| panel.label());
+        after.sort_by_key(|panel| panel.label());
+        assert_eq!(before, after, "os mesmos painéis voltam");
+
+        // Texto ilegível: o default.
+        let fallback = load("{ isto não é json }");
+        assert!(fallback.layout().location(&Panel::Console).is_ok());
+        assert!(fallback.layout().location(&Panel::Files).is_ok());
+
+        // Um layout que não valida também volta ao default.
+        let empty = load("{\"version\": 999}");
+        assert!(empty.layout().location(&Panel::Console).is_ok());
+    }
+
+    #[test]
+    fn a_panel_that_is_no_longer_registered_is_dropped() {
+        // `reconcile` tira do layout o painel que o registro não tem, e devolve ao sítio do
+        // default o registado que falta. Um painel que saiu do app não sobrevive ao load.
+        let mut saved = workspace(Preset::TwoColumn);
+        saved.reconcile(|panel| *panel != Panel::Files, |_| Permissions::ALL, &workspace(Preset::TwoColumn));
+        assert!(saved.layout().location(&Panel::Files).is_err(), "o Files não está registado: sai");
+        assert!(saved.layout().location(&Panel::Console).is_ok(), "o Console fica");
     }
 
     #[test]

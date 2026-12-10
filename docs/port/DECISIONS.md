@@ -269,6 +269,23 @@ tabela de chords é lida a cada quadro por `Cmd::ALL` (15 comandos, desprezível
 
 ---
 
+## D30–D32 — o que a B1b decide antes de renderizar
+
+Ver `docs/port/reports/B1.md` §«O desenho que falta decidir». Em resumo:
+
+- **D30**: a faixa de ícones vira `IconicColumn` e o painel de ferramentas vira `Panel::Tools` no
+  dock; `tool_panels.docked_in`/`floating_open` saem.
+- **D31**: `Saved.dock` vira `Saved.workspace` (JSON do `Workspace`), com migração de uma versão a
+  partir das zonas antigas; `dock_sizes` é descartado.
+- **D32**: painel destacado vira `Floating`/`FloatingGroup`; o `show_viewport_immediate` por painel
+  sai.
+
+**Motivo.** Sem estas três, a `DockArea` não pode substituir o desenho: o app tem duas laterais
+paralelas, um formato de persistência que não é o do layout e um mecanismo próprio de janelas
+destacadas.
+
+---
+
 ## Revisitar` em vez de contornar.
 
 Formato: data, decisão, motivo, consequência.
@@ -641,6 +658,23 @@ atalho global nenhum.
 **Consequência.** Uma declaração, uma resolução. O dia em que o framework expuser o key stage em
 `embed`, basta o `accept_fired` entregar: a resolução local se desliga sozinha. O custo é que a
 tabela de chords é lida a cada quadro por `Cmd::ALL` (15 comandos, desprezível).
+
+---
+
+## D30–D32 — o que a B1b decide antes de renderizar
+
+Ver `docs/port/reports/B1.md` §«O desenho que falta decidir». Em resumo:
+
+- **D30**: a faixa de ícones vira `IconicColumn` e o painel de ferramentas vira `Panel::Tools` no
+  dock; `tool_panels.docked_in`/`floating_open` saem.
+- **D31**: `Saved.dock` vira `Saved.workspace` (JSON do `Workspace`), com migração de uma versão a
+  partir das zonas antigas; `dock_sizes` é descartado.
+- **D32**: painel destacado vira `Floating`/`FloatingGroup`; o `show_viewport_immediate` por painel
+  sai.
+
+**Motivo.** Sem estas três, a `DockArea` não pode substituir o desenho: o app tem duas laterais
+paralelas, um formato de persistência que não é o do layout e um mecanismo próprio de janelas
+destacadas.
 
 ---
 
