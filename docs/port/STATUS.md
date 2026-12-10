@@ -66,5 +66,9 @@ P1.5 está fechada: o catálogo do app está instalado no `Host`; cada área tro
 | W1 | P0.4 | done | ordem invertida por D1; `types.rs` extraído |
 | W2 | P0.2 | **done** | 61 → 0 erros; 204 testes verdes; lockfile só com o fork |
 | W3 | P0.3a | **done** | craft resolvido e compilando nos dois alvos |
-| W3 | P0.3b | **done** | runtime do Craft instalado; 204 testes verdes |
+| W3 | P0.3b | **done** | runtime do Craft instalado |
+| W4 | P1.1 | **done** | tema resolvido pelo framework |
+| W5 | P1.2 | **done** | paleta lida do tema; 346 usos convertidos |
+| W5 | P1.5 | **done** | catálogo no `Host`; `tr()` no código |
+| W0 | P0.7 | **done** | portão de higiene com linha de base no CI; `--workspace` verde (287 testes) |
 | W3+ | resto | blocked | ver acima |
