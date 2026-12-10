@@ -77,6 +77,8 @@ impl eframe::App for MATCraft {
 
 impl MATCraft {
     fn frame_ui(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        // O tema manda nas cores: resolve a paleta do `Tokens` antes de desenhar qualquer coisa.
+        crate::theme::refresh(ctx);
         self.frame += 1;
         self.sync_window_state(ctx);
         self.platform.sync_display();
