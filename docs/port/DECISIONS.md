@@ -437,3 +437,25 @@ Files/Workspace, que o MATLAB mostra expandidos) e a perder os grupos que o util
 **Consequência.** `sidebar_icons` fica no app, classificado `app-only` no `MAP` com esta
 justificativa — como as figuras e o terminal (D3). O que a D30 prometia de concreto (as ferramentas
 como painel do dock) está feito; o que sobra da faixa é decisão de desenho, não lacuna de biblioteca.
+
+## D34 — `place_panel` abre na borda; "mover para o lado" fica pendente
+
+**Decisão.** `place_panel` chama `Workspace::set_visible(panel, true, None, …)`: o painel abre na
+borda do dock, sem âncora. A âncora (`Some(panel do sítio)`) travava o laço de quadros (B6).
+
+**Consequência, dita por inteiro.** Duas coisas funcionam pior:
+
+1. **A zona pedida é uma sugestão, não um destino**: `DockTo(panel, Right)` abre o painel na borda
+   que o dock escolher, não necessariamente à direita.
+2. **Mover um painel já visível é um no-op**: `set_visible(panel, true)` num painel que já está no
+   layout só o ativa; ele não muda de coluna. O menu "Move Workspace ▸ Right" não move.
+
+**Por que não corrigi agora.** O caminho que move de verdade é `Action::Move { panel, anchor,
+placement }` (ou o `Open` com âncora, que trava). Descobrir se o `Move` também trava exige uma
+captura que **clique no menu** — e o canal ainda não clica em menus (só `ui.set`/`ui.key`, e a
+entrada sintética é inerte em `embed`, P1.6b). Sem esse teste, trocar um no-op por um travamento
+seria pior.
+
+**O que desbloqueia.** Uma das duas: (a) o canal ganhar `ui.click` de verdade em `embed` (P1.6b), para
+capturar o resultado de um "Move"; (b) a biblioteca expor um caminho de `Move` que não passe pelo
+`Open` com âncora — é pergunta para os donos do framework (PLAN §6).
