@@ -244,20 +244,24 @@ Perguntas a levar para os donos do framework (mesmo formato das "Questions for t
 
 ## 7. Progresso e custo
 
-Métricas que dizem se o port anda (atualizar ao fim de cada onda):
+Métricas que dizem se o port anda (atualizar ao fim de cada onda). **Números de hoje** (P0 fechada):
 
-| Métrica | Início | Agora (P0.7) | Meta |
+| Métrica | Início | Agora | Meta |
 |---|---|---|---|
 | Parte visível inventariada | 0 | **164** | 164 |
-| Partes portadas (código sobre o framework) | 0 | tokens, i18n e o runtime (A17, A18, chrome/console herdados) | todas as do MAP |
-| Partes com comparação antigo×novo aprovada | 0 | 0 (depende de P0.5/P0.6) | todas |
+| Partes portadas (código sobre o framework) | 0 | runtime, tokens, i18n, comandos e o modelo do dock | todas as do MAP |
+| Partes com comparação antigo×novo aprovada | 0 | 0 (o instrumento existe: P0.5/P0.6) | todas |
 | `Color32::from_rgb` em `src/` (ocorrências) | 226 | **226** | 0, fora de `app-only` justificado |
 | `egui::Window::new` | 28 | 28 | 0 |
-| `Key::` | 120 | 120 | só em `app-only` |
+| `Key::` | 120 | **106** (a P1.6 migrou 14 comandos) | só em `app-only` |
 | `use super::*` | 50 | 50 | 0 |
 | Arquivos com `unsafe` | 3 arquivos, 6 sítios | 6 | 0 (adapter) |
-| `dock.rs`, `icons.rs`, `widgets.rs`, `look.rs`, `shot.rs` | existem | existem (widgets sem cor) | deletados |
-| Testes | 245 | **209 no app + os das 3 crates** | reescritos + suíte compartilhada |
+| `dock.rs`, `icons.rs`, `widgets.rs`, `look.rs`, `shot.rs` | existem | existem (todos, ainda) | deletados |
+| Testes | 245 | **221 na lib** (+ as crates do workspace) | reescritos + suíte compartilhada |
+| Execuções limpas da suíte (I1) | — | **5/5** nesta rodada | 0 falhas |
+| Commits em `port` sobre `main` | 0 | **45** | — |
+| Tarefas P0 | 0/7 | **7/7** | 7/7 |
+| Tarefas P1 | 0/8 | **6/8** (P1.3/P1.4 bloqueadas por G3) | 8/8 |
 | Design lint | não roda | não roda (sem o binário no grafo) | limpo |
 
 **Nota sobre os números de cor.** A primeira medição do PLAN (192) contou *linhas* com
