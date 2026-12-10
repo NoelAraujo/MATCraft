@@ -666,7 +666,7 @@ impl MATCraft {
                     egui::TextEdit::singleline(&mut self.input_text)
                         .font(mono.clone())
                         .password(pw)
-                        .frame(false)
+                        .frame(egui::Frame::NONE)
                         .background_color(Color32::from_rgb(0xff, 0xfb, 0xe6))
                         .desired_width(f32::INFINITY),
                 );
@@ -800,8 +800,8 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
                 let cursor = original.cursor.char_range()
                     .unwrap_or_else(|| CCursorRange::one(CCursor::new(s.sel.1)));
                 display.cursor.set_char_range(Some(CCursorRange::two(
-                    CCursor::new(view.to_view(cursor.secondary.index)),
-                    CCursor::new(view.to_view(cursor.primary.index)),
+                    CCursor::new(view.to_view(cursor.secondary.index.0)),
+                    CCursor::new(view.to_view(cursor.primary.index.0)),
                 )));
                 display.store(ui.ctx(), id);
                 original
@@ -823,7 +823,7 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
             let out = egui::TextEdit::multiline(buffer)
                 .id(id)
                 .code_editor()
-                .frame(false)
+                .frame(egui::Frame::NONE)
                 .desired_width(avail)
                 .desired_rows(30)
                 .lock_focus(true)
@@ -843,10 +843,10 @@ fn script_editor(ui: &mut egui::Ui, s: &mut Script, fs: f32, ln: bool, platform:
             }
             if let Some(mut cursor) = out.state.cursor.char_range() {
                 if let Some(view) = &projection {
-                    cursor.secondary.index = view.to_source(cursor.secondary.index);
-                    cursor.primary.index = view.to_source(cursor.primary.index);
+                    cursor.secondary.index = view.to_source(cursor.secondary.index.0).into();
+                    cursor.primary.index = view.to_source(cursor.primary.index.0).into();
                 }
-                s.sel = (cursor.secondary.index, cursor.primary.index);
+                s.sel = (cursor.secondary.index.0, cursor.primary.index.0);
                 if let Some(state) = &mut source_state {
                     state.cursor.set_char_range(Some(cursor));
                 }

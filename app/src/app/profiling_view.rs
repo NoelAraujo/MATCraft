@@ -124,7 +124,7 @@ fn function_id(file: &str, name: &str) -> String {
     if file == PROFILE_SCRIPT_FILE { name.into() } else { format!("{file}\0{name}") }
 }
 
-#[derive(Clone, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Default, PartialEq, Eq, Hash, Debug)]
 enum Page {
     #[default]
     Summary,
@@ -192,7 +192,7 @@ impl ProfileView {
         let search = self.search.trim().to_lowercase();
         ui.add_space(6.0);
 
-        egui::ScrollArea::both().id_salt(&self.page).auto_shrink([false, false]).show(ui, |ui| {
+        egui::ScrollArea::both().id_salt(self.page.clone()).auto_shrink([false, false]).show(ui, |ui| {
             let page = self.page.clone();
             if page == Page::Summary {
                 ui.horizontal_wrapped(|ui| {

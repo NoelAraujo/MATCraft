@@ -309,7 +309,7 @@ impl MATCraft {
         ctx.request_repaint();
     }
 
-    pub(super) fn sidebar_icons(&mut self, ctx: &egui::Context) {
+    pub(super) fn sidebar_icons(&mut self, ctx: &egui::Context, root: &mut egui::Ui) {
         let mut clicked = None;
         let mut started = None;
         let mut dropped = None;
@@ -319,7 +319,7 @@ impl MATCraft {
 
         egui::Panel::left("sidebar_icons").exact_size(34.0)
             .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::symmetric(2, 4)))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 let mut rows = Vec::new();
                 let mut bounds = Vec::new();
@@ -460,12 +460,12 @@ impl MATCraft {
         }
     }
 
-    pub(super) fn tool_sidebar(&mut self, ctx: &egui::Context) {
+    pub(super) fn tool_sidebar(&mut self, ctx: &egui::Context, root: &mut egui::Ui) {
         if self.tool_panels.find_open {
-            self.find_files_window(ctx, None);
+            self.find_files_window(ctx, root, false);
         }
         if self.tool_panels.addons_open {
-            self.addons_window(ctx, None);
+            self.addons_window(ctx, root, false);
         }
     }
 
@@ -473,8 +473,8 @@ impl MATCraft {
         let ctx = ui.ctx().clone();
         match item {
             SidebarItem::Panel(panel) => self.panel_body(ui, panel),
-            SidebarItem::FindFiles => self.find_files_window(&ctx, Some(ui)),
-            SidebarItem::AddOns => self.addons_window(&ctx, Some(ui)),
+            SidebarItem::FindFiles => self.find_files_window(&ctx, ui, true),
+            SidebarItem::AddOns => self.addons_window(&ctx, ui, true),
         }
         if self.tool_panels.placement.right || self.tool_panels.placement.floating {
             if !matches!(item, SidebarItem::Panel(_)) {
@@ -485,7 +485,7 @@ impl MATCraft {
         }
     }
 
-    fn find_files_window(&mut self, ctx: &egui::Context, inline: Option<&mut egui::Ui>) {
+    fn find_files_window(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
         let mut open = true;
         let mut replace = None;
         let mut export_error = None;
@@ -512,7 +512,7 @@ impl MATCraft {
             self.toast(format!("Falha na busca: {error}"));
         }
         let tools = &mut self.tool_panels;
-        tool_panel(ctx, inline, "find_files", "Find Files", &mut open, &mut tools.placement, |ui| {
+        tool_panel(ui, inline, "find_files", "Find Files", &mut open, &mut tools.placement, |ui| {
             let field_width = (ui.available_width() - 166.0).max(44.0);
             let mut start_search = false;
             ui.horizontal(|ui| {
@@ -902,7 +902,7 @@ impl MATCraft {
         }
     }
 
-    fn addons_window(&mut self, ctx: &egui::Context, inline: Option<&mut egui::Ui>) {
+    fn addons_window(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
         let mut open = true;
         let ready = self.active.as_ref().is_some_and(|k| self.status(k) == KStatus::Idle && !self.busy(k));
         let kernel = self.active.clone();
@@ -911,7 +911,7 @@ impl MATCraft {
         let supported = matches!(lang, Lang::Python | Lang::Julia | Lang::R);
         let mut refresh = false;
         let mut request = None;
-        tool_panel(ctx, inline, "add_ons", "Add-Ons", &mut open, &mut tools.placement, |ui| {
+        tool_panel(ui, inline, "add_ons", "Add-Ons", &mut open, &mut tools.placement, |ui| {
             ui.horizontal(|ui| {
                 let width = (ui.available_width() - 90.0).max(80.0);
                 ui.add(egui::TextEdit::singleline(&mut tools.package_filter)
@@ -1003,9 +1003,10 @@ impl MATCraft {
 }
 
 fn tool_panel(
-    ctx: &egui::Context, inline: Option<&mut egui::Ui>, id: &'static str, title: &str, open: &mut bool,
+    ui: &mut egui::Ui, inline: bool, id: &'static str, title: &str, open: &mut bool,
     placement: &mut ToolPlacement, mut body: impl FnMut(&mut egui::Ui),
 ) {
+    let ctx = ui.ctx().clone();
     let current = *placement;
     let mut contents = |ui: &mut egui::Ui, open: &mut bool| {
         let (rect, header) = widgets::panel_header_with_icon(
@@ -1051,17 +1052,18 @@ fn tool_panel(
         });
         body(ui);
     };
-    if let Some(ui) = inline {
+    if inline {
         contents(ui, open);
     } else if current.floating {
         let viewport = egui::ViewportBuilder::default().with_title(title).with_inner_size([400.0, 580.0]);
-        let closed = ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), viewport, |ctx, class| {
+        let closed = ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), viewport, |ui, class| {
+            let ctx = ui.ctx().clone();
             if class == egui::ViewportClass::EmbeddedWindow {
                 let mut window = true;
-                egui::Window::new(title).open(&mut window).show(ctx, |ui| contents(ui, open));
+                egui::Window::new(title).open(&mut window).show(&ctx, |ui| contents(ui, open));
                 !window
             } else {
-                egui::CentralPanel::default().show(ctx, |ui| contents(ui, open));
+                egui::CentralPanel::default().show(ui, |ui| contents(ui, open));
                 ctx.input(|input| input.viewport().close_requested())
             }
         });
@@ -1070,10 +1072,10 @@ fn tool_panel(
         }
     } else {
         let panel = if current.right { egui::Panel::right(egui::Id::new((id, true, current.wide))) } else { egui::Panel::left(egui::Id::new((id, false, current.wide))) };
-        panel.resizable(true).default_width(if current.wide { 560.0 } else { 300.0 })
-            .width_range(240.0..=640.0)
+        panel.resizable(true).default_size(if current.wide { 560.0 } else { 300.0 })
+            .size_range(240.0..=640.0)
             .frame(egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(6))
-            .show(ctx, |ui| contents(ui, open));
+            .show(ui, |ui| contents(ui, open));
     }
 }
 

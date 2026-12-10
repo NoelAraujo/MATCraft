@@ -76,11 +76,13 @@ impl TerminalView {
                 origin.y + grid.cursor.line.max(0) as f32 * cell_h,
             );
             ui.ctx().output_mut(|output| {
-                output.ime = Some(egui::output::IMEOutput {
+                output.ime = Some(egui::output::IMEOutput::new(
+                    id,
+                    1,
+                    egui::IMEPurpose::Normal,
                     rect,
-                    cursor_rect: Rect::from_min_size(at, vec2(cell_w, cell_h)),
-                    ..Default::default()
-                });
+                    Rect::from_min_size(at, vec2(cell_w, cell_h)),
+                ));
             });
             self.keyboard(ui, grid, &mut requests);
         }

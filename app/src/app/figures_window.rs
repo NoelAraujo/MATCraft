@@ -66,7 +66,7 @@ pub(super) struct FigWin {
     pub generated: Option<String>,
     pub capture: Option<Capture>,
     pub capture_sent: bool,
-    capture_user_data: Option<egui::UserData>,
+    capture_slot: Option<std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>>,
     capture_image: Option<std::sync::Arc<egui::ColorImage>>,
     capture_started: Option<Instant>,
     pub camera: bool,
@@ -117,7 +117,7 @@ impl Default for FigWin {
             generated: None,
             capture: None,
             capture_sent: false,
-            capture_user_data: None,
+            capture_slot: None,
             capture_image: None,
             capture_started: None,
             camera: false,
@@ -142,14 +142,10 @@ impl Default for FigWin {
 }
 
 impl FigWin {
-    pub(super) fn collect_capture_screenshot(&mut self, ctx: &egui::Context) {
-        let Some(request) = self.capture_user_data.as_ref() else { return };
-        let image = ctx.input(|input| {
-            input.events.iter().find_map(|event| match event {
-                egui::Event::Screenshot { user_data, image, .. } if user_data == request => Some(image.clone()),
-                _ => None,
-            })
-        });
+    pub(super) fn collect_capture_screenshot(&mut self, _ctx: &egui::Context) {
+        // No 0.37 a captura chega por `ScreenshotCallback`, que deposita a imagem no slot.
+        let Some(slot) = self.capture_slot.as_ref() else { return };
+        let image = slot.lock().ok().and_then(|mut guard| guard.take());
         if image.is_some() {
             self.capture_image = image;
         }
@@ -157,7 +153,7 @@ impl FigWin {
 
     fn reset_capture_request(&mut self) {
         self.capture_sent = false;
-        self.capture_user_data = None;
+        self.capture_slot = None;
         self.capture_image = None;
         self.capture_started = None;
     }
@@ -706,34 +702,36 @@ impl MATCraft {
         if self.figwin.fitting_open {
             let id = egui::ViewportId::from_hash_of("matcraft-basic-fitting");
             let title = format!("{}: Basic Fitting", self.figwin.fig().map(|f| f.name()).unwrap_or_default());
-            ctx.show_viewport_immediate(id, egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([470.0, 600.0]), |ctx, class| {
-                self.figwin.collect_capture_screenshot(ctx);
+            ctx.show_viewport_immediate(id, egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([470.0, 600.0]), |ui, class| {
+                let ctx = ui.ctx().clone();
+                self.figwin.collect_capture_screenshot(&ctx);
                 if ctx.input(|i| i.viewport().close_requested()) {
                     self.figwin.fitting_open = false;
                     return;
                 }
-                self.in_side_viewport(ctx, class, &title, |s, ui| s.basic_fitting_ui(ui));
+                self.in_side_viewport(ui, class, &title, |s, ui| s.basic_fitting_ui(ui));
             });
         }
         if self.figwin.stats_open {
             let id = egui::ViewportId::from_hash_of("matcraft-data-statistics");
             let title = format!("{}: Data Statistics", self.figwin.fig().map(|f| f.name()).unwrap_or_default());
-            ctx.show_viewport_immediate(id, egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([460.0, 330.0]), |ctx, class| {
-                self.figwin.collect_capture_screenshot(ctx);
+            ctx.show_viewport_immediate(id, egui::ViewportBuilder::default().with_title(title.clone()).with_inner_size([460.0, 330.0]), |ui, class| {
+                let ctx = ui.ctx().clone();
+                self.figwin.collect_capture_screenshot(&ctx);
                 if ctx.input(|i| i.viewport().close_requested()) {
                     self.figwin.stats_open = false;
                     return;
                 }
-                self.in_side_viewport(ctx, class, &title, |s, ui| s.data_stats_ui(ui));
+                self.in_side_viewport(ui, class, &title, |s, ui| s.data_stats_ui(ui));
             });
         }
     }
 
-    fn in_side_viewport(&mut self, ctx: &egui::Context, class: egui::ViewportClass, title: &str, body: impl FnOnce(&mut Self, &mut egui::Ui)) {
+    fn in_side_viewport(&mut self, ui: &mut egui::Ui, class: egui::ViewportClass, title: &str, body: impl FnOnce(&mut Self, &mut egui::Ui)) {
         if class == egui::ViewportClass::EmbeddedWindow {
-            egui::Window::new(title).default_size([440.0, 520.0]).show(ctx, |ui| body(self, ui));
+            egui::Window::new(title).default_size([440.0, 520.0]).show(ui.ctx(), |ui| body(self, ui));
         } else {
-            egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON).inner_margin(10)).show(ctx, |ui| {
+            egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON).inner_margin(10)).show(ui, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| body(self, ui));
             });
         }
@@ -2481,13 +2479,20 @@ impl MATCraft {
             return;
         }
         if !self.figwin.capture_sent {
-            let request = egui::UserData::new(());
-            self.figwin.capture_user_data = Some(request.clone());
+            let slot: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> = std::sync::Arc::new(std::sync::Mutex::new(None));
+            let written = slot.clone();
+            self.figwin.capture_slot = Some(slot);
             self.figwin.capture_image = None;
             self.figwin.capture_started = Some(Instant::now());
             self.figwin.capture_sent = true;
             self.toast("Capturando figura…".into());
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(request));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(
+                move |image| {
+                    if let Ok(mut guard) = written.lock() {
+                        *guard = Some(image);
+                    }
+                },
+            )));
             ctx.request_repaint();
             return;
         }

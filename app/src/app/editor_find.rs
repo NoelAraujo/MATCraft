@@ -374,27 +374,27 @@ fn clear_match(ctx: &egui::Context, uid: u64) {
 pub(super) fn highlight_match(job: &mut egui::text::LayoutJob, range: Range<usize>) {
     let old_sections = std::mem::take(&mut job.sections);
     for section in old_sections {
-        let start = range.start.max(section.byte_range.start);
-        let end = range.end.min(section.byte_range.end);
+        let start = range.start.max(section.byte_range.start.0);
+        let end = range.end.min(section.byte_range.end.0);
         if start >= end {
             job.sections.push(section);
             continue;
         }
-        if section.byte_range.start < start {
+        if section.byte_range.start.0 < start {
             let mut prefix = section.clone();
-            prefix.byte_range.end = start;
+            prefix.byte_range.end = egui::text::ByteIndex(start);
             job.sections.push(prefix);
         }
         let mut highlight = section.clone();
-        highlight.byte_range = start..end;
-        if start != section.byte_range.start {
+        highlight.byte_range = egui::text::ByteIndex(start)..egui::text::ByteIndex(end);
+        if start != section.byte_range.start.0 {
             highlight.leading_space = 0.0;
         }
         highlight.format.background = Color32::from_rgb(0xff, 0xe5, 0x99);
         job.sections.push(highlight);
-        if end < section.byte_range.end {
+        if end < section.byte_range.end.0 {
             let mut suffix = section;
-            suffix.byte_range.start = end;
+            suffix.byte_range.start = egui::text::ByteIndex(end);
             suffix.leading_space = 0.0;
             job.sections.push(suffix);
         }

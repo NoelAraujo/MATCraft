@@ -39,8 +39,8 @@ impl MATCraft {
                 let key = format!("split/Bottom/{:?}", lower[i]);
                 let response = egui::Panel::top(egui::Id::new(&key))
                     .resizable(true)
-                    .default_height(self.dock_size(&key, h / n as f32))
-                    .height_range(70.0..=(h - 70.0).max(80.0))
+                    .default_size(self.dock_size(&key, h / n as f32))
+                    .size_range(70.0..=(h - 70.0).max(80.0))
                     .frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
                     .show_inside(ui, |ui| {
                         widgets::panel_frame().show(ui, |ui| {
@@ -264,7 +264,7 @@ impl MATCraft {
             }
             let group = if zone == Zone::Left { self.left_sidebar_group() } else { None };
             if group.is_none() && tool_zone == Some(zone) {
-                self.tool_sidebar(ctx);
+                self.tool_sidebar(ctx, ui);
                 continue;
             }
             let panels = group.unwrap_or_else(|| self.dock.in_zone(zone).into_iter()
@@ -360,7 +360,7 @@ impl MATCraft {
         self.windows(ctx);
         self.profiler_window(ctx);
         if floating_tool && self.tool_panels.floating_open() {
-            self.tool_sidebar(ctx);
+            self.tool_sidebar(ctx, ui);
         }
 
         for a in std::mem::take(&mut self.actions) {
@@ -1169,14 +1169,18 @@ impl MATCraft {
             let waited = SINCE.get_or_init(web_time::Instant::now).elapsed().as_secs() >= wait;
             if self.frame >= 120 && waited && !self.shot_requested {
                 self.shot_requested = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
+                let slot: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> = std::sync::Arc::new(std::sync::Mutex::new(None));
+                let written = slot.clone();
+                self.shot_slot = Some(slot);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(
+                    move |image| {
+                        if let Ok(mut guard) = written.lock() {
+                            *guard = Some(image);
+                        }
+                    },
+                )));
             }
-            let shot = ctx.input(|i| {
-                i.events.iter().find_map(|e| match e {
-                    egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                    _ => None,
-                })
-            });
+            let shot = self.shot_slot.as_ref().and_then(|slot| slot.lock().ok().and_then(|mut guard| guard.take()));
             if let Some(img) = shot {
                 let [w, h] = img.size;
                 let mut raw = Vec::with_capacity(w * h * 4);

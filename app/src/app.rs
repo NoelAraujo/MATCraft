@@ -235,6 +235,8 @@ pub struct MATCraft {
 
     screenshot: Option<PathBuf>,
     shot_requested: bool,
+    /// Onde o `ScreenshotCallback` do fork deposita a imagem (o 0.37 trocou o evento por callback).
+    shot_slot: Option<std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>>,
     ctx_handle: Option<egui::Context>,
 }
 
@@ -462,6 +464,7 @@ impl MATCraft {
             actions: vec![],
             screenshot,
             shot_requested: false,
+            shot_slot: None,
             ctx_handle: Some(ctx),
         };
         // No navegador não há janelas nativas: a janela Figures é uma janela do egui dentro da página.

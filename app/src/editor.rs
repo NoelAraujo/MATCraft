@@ -135,7 +135,7 @@ fn identifier_continue(ch: char, lang: Lang) -> bool {
 pub fn highlight_identifier(job: &mut LayoutJob, lang: Lang, matlab: bool, cursor: usize) {
     let byte = char_to_byte(&job.text, cursor);
     let identifier = |section: &egui::text::LayoutSection| {
-        let word = &job.text[section.byte_range.clone()];
+        let word = &job.text[section.byte_range.start.0..section.byte_range.end.0];
         let mut chars = word.chars();
         section.format.color == TEXT
             && chars.next().is_some_and(identifier_start)
@@ -143,10 +143,10 @@ pub fn highlight_identifier(job: &mut LayoutJob, lang: Lang, matlab: bool, curso
             && !(matlab && MATLAB_KEYWORDS.contains(&word))
     };
     let Some(active) = job.sections.iter()
-        .filter(|section| section.byte_range.start <= byte && byte <= section.byte_range.end)
+        .filter(|section| section.byte_range.start.0 <= byte && byte <= section.byte_range.end.0)
         .filter(|section| identifier(section))
         .last()
-        .map(|section| section.byte_range.clone())
+        .map(|section| section.byte_range.start.0..section.byte_range.end.0)
     else {
         return;
     };
@@ -161,8 +161,8 @@ pub fn highlight_identifier(job: &mut LayoutJob, lang: Lang, matlab: bool, curso
     }
     let word = &job.text[active];
     for section in &mut job.sections {
-        if section.format.color == TEXT && &job.text[section.byte_range.clone()] == word
-            && is_code(&section.byte_range)
+        if section.format.color == TEXT && &job.text[section.byte_range.start.0..section.byte_range.end.0] == word
+            && is_code(&(section.byte_range.start.0..section.byte_range.end.0))
         {
             section.format.background = Color32::from_rgb(0xd0, 0xf9, 0xf4);
         }
@@ -301,7 +301,7 @@ pub fn smart_indent(text: &str, a: usize, b: usize, lang: Lang) -> String {
                 match section.format.color {
                     COMMENT => break,
                     STR => code.push('_'),
-                    _ => code.push_str(&syntax.text[section.byte_range]),
+                    _ => code.push_str(&syntax.text[section.byte_range.start.0..section.byte_range.end.0]),
                 }
             }
             let code = code.trim();
@@ -379,7 +379,7 @@ ação
 
         let matches: Vec<_> = job.sections.iter()
             .filter(|section| section.format.background != Color32::TRANSPARENT)
-            .map(|section| section.byte_range.clone())
+            .map(|section| section.byte_range.start.0..section.byte_range.end.0)
             .collect();
         let use_site = source.find("ação +").unwrap();
         assert_eq!(matches, [0.."ação".len(), use_site..use_site + "ação".len()]);
