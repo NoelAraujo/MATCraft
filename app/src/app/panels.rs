@@ -292,7 +292,7 @@ impl MATCraft {
             ui.painter().text(close.center(), Align2::CENTER_CENTER, "×", FontId::proportional(15.0), if accent { Color32::WHITE } else if cr.hovered() { RED } else { crate::theme::muted() });
         }
         if cr.on_hover_text("Ocultar painel (View ▸ Panels traz de volta)").clicked() {
-            self.dock.hide(panel);
+            self.hide_panel(panel);
             if panel == Panel::History { self.sidebar_history = false; }
             if panel == Panel::Figures { self.show_fig_tab = false; }
         }
@@ -372,11 +372,11 @@ impl MATCraft {
                 painter.galley(box_.min + vec2(6.0, 3.0), galley, Color32::WHITE);
                 if released {
                     if panel == Panel::Figures && zone == Zone::Center {
-                        self.dock.hide(panel);
+                        self.hide_panel(panel);
                         self.show_fig_tab = true;
                         self.doc = Doc::Figures;
                     } else {
-                    self.dock.place(panel, zone);
+                    self.place_panel(panel, zone);
                     if panel == Panel::Figures && self.doc == Doc::Figures { self.doc = Doc::Script(0); }
                     if zone == Zone::Center {
                         self.doc = Doc::Panel(panel);

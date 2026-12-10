@@ -90,7 +90,7 @@ impl MATCraft {
             match crate::app_env::var("MATCRAFT_SCREENSHOT_PANEL").as_deref() {
                 Ok("find") => self.select_tool_sidebar(true),
                 Ok("addons") => self.select_tool_sidebar(false),
-                Ok("files-history") => self.dock.place(Panel::History, Zone::Left),
+                Ok("files-history") => self.place_panel(Panel::History, Zone::Left),
                 Ok("terminal") => self.show_terminal(),
                 _ => {}
             }
@@ -263,102 +263,12 @@ impl MATCraft {
         self.address_bar(ctx, ui);
         self.status_bar(ctx, ui);
 
-        // Encaixe: as colunas laterais e a faixa de baixo vêm do `dock`; o resto vai para o centro.
-        self.drops.clear();
-        let editor_maximized = self.editor_maximized && matches!(&self.doc, Doc::Script(i) if *i < self.scripts.len());
-        if !editor_maximized {
-            self.sidebar_icons(ctx, ui);
+        // Encaixe pelo framework: a `DockArea` desenha a árvore do `Workspace` (colunas laterais,
+        // faixa de baixo e o centro, com os documentos como corpo do painel `Documents`).
+        if !self.editor_maximized {
+            self.dock_area(ui);
         }
-        let tool_zone = [Zone::Left, Zone::Right].into_iter().find(|zone| self.tool_panels.docked_in(*zone));
         let floating_tool = self.tool_panels.floating_open();
-        for (zone, id, side) in [(Zone::Left, "dock_left", 0), (Zone::Right, "dock_right", 1)] {
-            if editor_maximized {
-                break;
-            }
-            let group = if zone == Zone::Left { self.left_sidebar_group() } else { None };
-            if group.is_none() && tool_zone == Some(zone) {
-                self.tool_sidebar(ctx, ui);
-                continue;
-            }
-            let panels = group.unwrap_or_else(|| self.dock.in_zone(zone).into_iter()
-                .filter(|p| *p != Panel::Figures || self.show_fig_tab)
-                .filter(|p| zone != Zone::Left || !self.sidebar_history || *p == Panel::History)
-                .map(super::tools_panel::SidebarItem::Panel)
-                .collect());
-            if panels.is_empty() {
-                continue;
-            }
-            let margin = if side == 0 {
-                egui::Margin { left: 3, right: 0, top: 3, bottom: 3 }
-            } else {
-                egui::Margin { left: 0, right: 3, top: 3, bottom: 3 }
-            };
-            let bar = if side == 0 { egui::Panel::left(id) } else { egui::Panel::right(id) };
-            let response = bar
-                .resizable(true)
-                .default_size(self.dock_size(id, 300.0))
-                .size_range(200.0..=620.0)
-                .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(margin))
-                .show(ui, |ui| {
-                    self.drops.push((zone, ui.max_rect()));
-                    self.zone_column(ui, zone, panels);
-                });
-            self.remember_dock_size(id, response.response.rect.width());
-        }
-
-        let lower: Vec<_> = self.dock.in_zone(Zone::Bottom).into_iter().filter(|p| *p != Panel::Figures || self.show_fig_tab).collect();
-        let center_empty = self.scripts.is_empty()
-            && !(self.show_fig_tab && self.dock.zone_of(Panel::Figures).is_none())
-            && !self.show_var_tab
-            && self.dock.in_zone(Zone::Center).is_empty();
-        if !editor_maximized && !lower.is_empty() && !center_empty {
-            let response = egui::Panel::bottom("dock_bottom")
-                .resizable(true)
-                .default_size(self.dock_size("dock_bottom", 260.0))
-                .size_range(110.0..=640.0)
-                .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin { left: 3, right: 3, top: 3, bottom: 3 }))
-                .show(ui, |ui| {
-                    self.bottom_panels(ui, &lower);
-                });
-            self.remember_dock_size("dock_bottom", response.response.rect.height());
-        }
-
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(3)).show(ui, |ui| {
-            let center = ui.max_rect();
-            if self.drag.is_some() {
-                let w = (center.width() * 0.2).clamp(45.0, 110.0);
-                let h = (center.height() * 0.2).clamp(45.0, 100.0);
-                if self.dock.zone_empty(Zone::Left) { self.drops.push((Zone::Left, egui::Rect::from_min_max(center.min, pos2(center.left() + w, center.bottom())))); }
-                if self.dock.zone_empty(Zone::Right) { self.drops.push((Zone::Right, egui::Rect::from_min_max(pos2(center.right() - w, center.top()), center.max))); }
-                if self.dock.zone_empty(Zone::Bottom) { self.drops.push((Zone::Bottom, egui::Rect::from_min_max(pos2(center.left(), center.bottom() - h), center.max))); }
-            }
-            if center_empty && !lower.is_empty() {
-                // A faixa inferior ocupa temporariamente todo o centro quando não há
-                // documentos. Ainda assim, é preciso permitir voltar a encaixar um
-                // painel no centro; as bordas continuam disponíveis para outros destinos.
-                if self.drag.is_some() {
-                    let w = (center.width() * 0.2).clamp(45.0, 110.0);
-                    let h = (center.height() * 0.2).clamp(45.0, 100.0);
-                    self.drops.push((Zone::Center, center.shrink2(vec2(w, h))));
-                }
-                self.bottom_panels(ui, &lower);
-                return;
-            }
-            self.drops.push((Zone::Center, center));
-            widgets::panel_frame().show(ui, |ui| {
-                ui.set_min_size(ui.available_size());
-                if self.dock.in_zone(Zone::Center) == vec![Panel::Console]
-                    && self.scripts.is_empty()
-                    && !self.show_fig_tab
-                {
-                    self.command_window(ui);
-                } else {
-                    self.documents(ui);
-                }
-            });
-        });
-
-        self.dock_drag_finish(ctx);
         self.mirror_log();
 
         if crate::app_env::var_os("MATCRAFT_DEBUG_LAYOUT").is_some() && self.frame == 90 {

@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! O dock desenhado pelo framework (B1b-2).
+//!
+//! A verdade do layout é o `Workspace<Panel>` (um `Arc` entre passes, como o guia manda); o
+//! `Dock` antigo sobrevive só como **leitura derivada** (`sync_zone_cache`), para os menus que
+//! perguntam "este painel está à mostra?" e "onde?". Escritas vão sempre para o `Workspace`.
+
+use std::sync::Arc;
+
+use craft::behavior::dock::{ColumnLocation, DockEdge, GroupLocation, Layout, Permissions, Workspace};
+use craft::ui::contract::{Bind, BodyCx};
+use craft::ui::docking::{DockConfig, DockPanels};
+use craft::ui::patterns::dock::DockArea;
+
+use crate::app::{MATCraft, Preset, Zone};
+use crate::dock::Panel;
+
+/// Os painéis que o `DockPanels` desenha: o app inteiro, emprestado.
+struct Bodies<'a> {
+    app: &'a mut MATCraft,
+}
+
+impl DockPanels<Panel> for Bodies<'_> {
+    fn body(&mut self, panel: &Panel, ui: &mut egui::Ui, _: &mut BodyCx<'_>) {
+        self.app.panel_body(ui, *panel);
+    }
+}
+
+impl MATCraft {
+    /// Desenha o dock: a `DockArea` do framework sobre o `Workspace`, e o cache de sítios que os
+    /// menus leem.
+    pub(super) fn dock_area(&mut self, ui: &mut egui::Ui) {
+        let mut workspace = Arc::clone(&self.workspace);
+        let specs = self.specs.clone();
+        let output = {
+            let mut bodies = Bodies { app: self };
+            DockArea::new("MatCraft dock", Bind::bound(&mut workspace), &specs, &mut bodies, DockConfig::default())
+                .show(ui)
+        };
+        self.workspace = workspace;
+        self.dock_focused = output.focused;
+        self.sync_zone_cache();
+    }
+
+    /// O sítio de um painel, derivado do `Workspace` (não é o estado: é leitura).
+    pub(super) fn zone_of(&self, panel: Panel) -> Option<Zone> {
+        if !self.workspace.layout().contains(&panel) {
+            return None;
+        }
+        let location = self.workspace.layout().location(&panel).ok()?;
+        if let Some(GroupLocation { column: Some(ColumnLocation { side: Some(edge), .. }), .. }) = location.group {
+            return Some(match edge {
+                DockEdge::Start => Zone::Left,
+                DockEdge::End => Zone::Right,
+                _ => Zone::Center,
+            });
+        }
+        // Sem coluna (nó de abas no split): o painel mora onde nasce.
+        Some(panel.home())
+    }
+
+    /// Se o painel está à mostra (o cache acompanha o `Workspace`).
+    pub(super) fn panel_shown(&self, panel: Panel) -> bool {
+        self.workspace.layout().contains(&panel)
+    }
+
+    /// Reconstrói o cache de sítios que os menus leem, a partir do `Workspace`.
+    pub(super) fn sync_zone_cache(&mut self) {
+        let mut slots = Vec::with_capacity(crate::dockmodel::PANELS.len());
+        for panel in crate::dockmodel::PANELS {
+            if let Some(zone) = self.zone_of(panel) {
+                slots.push((zone, panel));
+            }
+        }
+        self.dock.slots = slots;
+    }
+
+    /// Põe o painel num sítio: sai do painel destacado, se estava, e entra no `Workspace`.
+    pub(super) fn place_panel(&mut self, panel: Panel, zone: Zone) {
+        self.detached_panels.remove(&panel);
+        let anchor = self.panel_in_zone(zone).filter(|other| *other != panel);
+        let workspace = Arc::make_mut(&mut self.workspace);
+        let _ = workspace.set_visible(panel, true, anchor, false, |_| Permissions::ALL);
+        self.sync_zone_cache();
+        self.state_dirty = true;
+    }
+
+    /// Tira o painel do `Workspace`.
+    pub(super) fn hide_panel(&mut self, panel: Panel) {
+        let workspace = Arc::make_mut(&mut self.workspace);
+        let _ = workspace.set_visible(panel, false, None, false, |_| Permissions::ALL);
+        self.sync_zone_cache();
+        self.state_dirty = true;
+    }
+
+    /// Mostra/oculta, voltando ao sítio onde estava (ou ao de origem).
+    pub(super) fn toggle_panel(&mut self, panel: Panel, last: Option<Zone>) {
+        if self.panel_shown(panel) {
+            self.hide_panel(panel);
+        } else {
+            self.place_panel(panel, last.unwrap_or_else(|| panel.home()));
+        }
+    }
+
+    /// Aplica um layout pronto.
+    pub(super) fn apply_layout(&mut self, preset: Preset) {
+        self.preset = preset;
+        self.workspace = Arc::new(crate::dockmodel::workspace(preset));
+        self.specs = craft::tracked::Tracked::new(crate::dockmodel::Specs);
+        self.detached_panels.clear();
+        self.drops.clear();
+        self.sync_zone_cache();
+        self.state_dirty = true;
+    }
+
+    /// O primeiro painel que o `Workspace` tem num sítio (âncora para `place`).
+    fn panel_in_zone(&self, zone: Zone) -> Option<Panel> {
+        crate::dockmodel::PANELS.into_iter().find(|panel| self.zone_of(*panel) == Some(zone))
+    }
+
+    /// O layout pronto que o `Workspace` está a mostrar, para os menus.
+    pub(super) fn saved_workspace(&self) -> String {
+        crate::dockmodel::save(&self.workspace)
+    }
+}
+
+/// `Layout` vazio, só para o `Workspace::new` no arranque sem estado salvo.
+pub(super) fn empty_workspace() -> Workspace<Panel> {
+    Workspace::new(Layout::new(None, Vec::new()))
+}

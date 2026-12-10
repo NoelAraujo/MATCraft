@@ -39,6 +39,7 @@ mod terminal_panel;
 #[cfg(all(test, unix))]
 mod consoletest;
 mod tools_panel;
+mod dock_ui;
 mod ui;
 mod octave_mat;
 mod workspace;
@@ -53,6 +54,12 @@ pub(crate) use crate::commands::Cmd;
 pub struct MATCraft {
     /// O runtime do Craft entregou algum comando neste quadro (então os chords são dele).
     pub(crate) runtime_fired: bool,
+    /// A verdade do dock: a árvore do framework (um `Arc` entre passes).
+    pub(crate) workspace: std::sync::Arc<craft::behavior::dock::Workspace<Panel>>,
+    /// O que o dock sabe de cada painel (rótulo).
+    pub(crate) specs: craft::tracked::Tracked<crate::dockmodel::Specs>,
+    /// O painel que o dock diz estar em foco.
+    pub(crate) dock_focused: Option<Panel>,
     bridge: Session,
     /// Arquivos, ambiente e estado: direto no desktop, por pedido e resposta no navegador.
     platform: crate::platform::Platform,
@@ -338,6 +345,9 @@ impl MATCraft {
             drag: None,
             drops: vec![],
             runtime_fired: false,
+            workspace: std::sync::Arc::new(crate::dockmodel::workspace(crate::dock::Preset::TwoColumn)),
+            specs: craft::tracked::Tracked::new(crate::dockmodel::Specs),
+            dock_focused: None,
             kernels: vec![],
             kstate: HashMap::new(),
             active: saved.kernel,

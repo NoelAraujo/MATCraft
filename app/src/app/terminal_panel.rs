@@ -370,7 +370,7 @@ impl MATCraft {
     /// Traz o painel Terminal para a frente e dá-lhe o teclado.
     pub(super) fn show_terminal(&mut self) {
         if self.dock.zone_of(Panel::Terminal).is_none() && !self.detached_panels.contains_key(&Panel::Terminal) {
-            self.dock.place(Panel::Terminal, Zone::Bottom);
+            self.place_panel(Panel::Terminal, Zone::Bottom);
         }
         if self.dock.zone_of(Panel::Terminal) == Some(Zone::Center) {
             self.doc = Doc::Panel(Panel::Terminal);

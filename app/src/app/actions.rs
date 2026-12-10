@@ -136,7 +136,7 @@ impl MATCraft {
                 self.leave_sidebar_group();
                 self.preset = p;
                 self.detached_panels.clear();
-                self.dock.apply(p);
+                self.apply_layout(p);
                 if let Doc::Panel(panel) = self.doc {
                     if !self.dock.is_shown(panel) {
                         self.doc = Doc::Script(0);
@@ -148,9 +148,9 @@ impl MATCraft {
                 // explicação que o servidor manda em vez de esconder o recurso
                 if p == Panel::History { self.sidebar_history = false; }
                 if let Some(zone) = self.detached_panels.remove(&p) {
-                    self.dock.place(p, zone);
+                    self.place_panel(p, zone);
                 } else {
-                    self.dock.toggle(p, None);
+                    self.toggle_panel(p, None);
                 }
                 if p == Panel::Terminal && self.dock.is_shown(p) { self.show_terminal(); }
             }
@@ -158,7 +158,7 @@ impl MATCraft {
                 if panel == Panel::History { self.sidebar_history = false; }
                 if let Some(zone) = self.dock.zone_of(panel) {
                     self.detached_panels.insert(panel, zone);
-                    self.dock.hide(panel);
+                    self.hide_panel(panel);
                     if self.doc == Doc::Panel(panel) {
                         self.doc = Doc::Script(0);
                     }
@@ -166,7 +166,7 @@ impl MATCraft {
             }
             Action::RedockPanel(panel) => {
                 if let Some(zone) = self.detached_panels.remove(&panel) {
-                    self.dock.place(panel, zone);
+                    self.place_panel(panel, zone);
                     if zone == Zone::Center {
                         self.doc = Doc::Panel(panel);
                     }
@@ -175,11 +175,11 @@ impl MATCraft {
             Action::DockTo(p, z) => {
                 self.detached_panels.remove(&p);
                 if p == Panel::Figures && z == Zone::Center {
-                    self.dock.hide(p);
+                    self.hide_panel(p);
                     self.show_fig_tab = true;
                     self.doc = Doc::Figures;
                 } else {
-                self.dock.place(p, z);
+                self.place_panel(p, z);
                 if z == Zone::Center {
                     self.doc = Doc::Panel(p);
                 } else if matches!(&self.doc, Doc::Panel(q) if *q == p) {
@@ -270,7 +270,7 @@ impl MATCraft {
                 self.leave_sidebar_group();
                 self.active_pane = ActivePane::Docked(panel);
                 if self.dock.zone_of(panel).is_none() && !self.detached_panels.contains_key(&panel) {
-                    self.dock.place(panel, panel.home());
+                    self.place_panel(panel, panel.home());
                 }
                 if self.dock.zone_of(panel) == Some(Zone::Center) {
                     self.doc = Doc::Panel(panel);
@@ -495,7 +495,7 @@ impl MATCraft {
                 }
                 Doc::Figures => {
                     self.show_fig_tab = false;
-                    self.dock.hide(Panel::Figures);
+                    self.hide_panel(Panel::Figures);
                     self.doc = Doc::Script(0);
                 }
                 Doc::Variable(name) => {
@@ -508,7 +508,7 @@ impl MATCraft {
                         .unwrap_or(Doc::Script(0));
                 }
                 Doc::Panel(p) => {
-                    self.dock.hide(p);
+                    self.hide_panel(p);
                     self.doc = Doc::Script(0);
                 }
             },

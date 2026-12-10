@@ -1078,6 +1078,7 @@ dependencies = [
  "craft-theme",
  "craft-theme-store",
  "craft-timeline",
+ "craft-tracked",
  "craft-ui",
  "craft-update",
  "craft-window",

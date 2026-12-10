@@ -175,7 +175,9 @@ fn captures_the_baseline_states() {
 
     let mut app = App::start();
     for state in &list {
-        let path = shots_dir(&area).join(format!("old-{}.png", state.id));
+        // `MATCRAFT_SHOT_PREFIX=new` grava o app portado; o padrão é a referência antiga.
+        let prefix = std::env::var("MATCRAFT_SHOT_PREFIX").unwrap_or_else(|_| "old".into());
+        let path = shots_dir(&area).join(format!("{prefix}-{}.png", state.id));
         app.capture(size, &state.steps, &path);
         let bytes = std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
         assert!(bytes > 1024, "{} ficou com {bytes} bytes", path.display());
