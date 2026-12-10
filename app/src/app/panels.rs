@@ -609,18 +609,19 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         let ready = self.active.as_ref().is_some_and(|kernel| self.workspace_kernel_ready(kernel));
         let has_variables = !self.vars.is_empty();
         ui.set_min_width(155.0);
-        let item = |ui: &mut egui::Ui, label, enabled| {
+        let item = |ui: &mut egui::Ui, label: &str, enabled| {
             ui.add_enabled(enabled, egui::Button::new(label).frame_when_inactive(false))
         };
-        for (label, enabled, action) in [
-            ("New", ready, Action::NewUnnamedVariable),
-            ("Save Workspace", ready && has_variables, Action::SaveWorkspace),
-            ("Import .mat…", ready && self.active.as_ref().is_some_and(|kernel| self.kernel_is_octave(kernel)), Action::ImportMat),
-            ("Delete Workspace", ready && has_variables, Action::RequestDeleteWorkspace),
-            ("Refresh", ready, Action::RefreshWorkspace),
+        // Os itens vêm da tabela de comandos (`commands.rs`), não de uma segunda lista.
+        for (cmd, enabled) in [
+            (Cmd::NewVariable, ready),
+            (Cmd::SaveWorkspace, ready && has_variables),
+            (Cmd::ImportMat, ready && self.active.as_ref().is_some_and(|kernel| self.kernel_is_octave(kernel))),
+            (Cmd::DeleteWorkspace, ready && has_variables),
+            (Cmd::RefreshWorkspace, ready),
         ] {
-            if item(ui, label, enabled).clicked() {
-                self.actions.push(action);
+            if item(ui, &cmd.label(), enabled).clicked() {
+                self.actions.push(cmd.action());
                 ui.close();
             }
         }

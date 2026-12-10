@@ -65,11 +65,26 @@ pub(crate) enum Cmd {
     /// Comenta ou descomenta as linhas selecionadas.
     #[command(label = "Comment", default = "Cmd+R")]
     Comment,
+    /// Cria uma variável sem nome no Workspace.
+    #[command(label = "New Variable")]
+    NewVariable,
+    /// Grava o Workspace num `.mat`.
+    #[command(label = "Save Workspace")]
+    SaveWorkspace,
+    /// Importa um `.mat` para o Workspace.
+    #[command(label = "Import MAT-File…")]
+    ImportMat,
+    /// Apaga o Workspace do kernel.
+    #[command(label = "Delete Workspace")]
+    DeleteWorkspace,
+    /// Pede ao kernel a lista de variáveis outra vez.
+    #[command(label = "Refresh Workspace")]
+    RefreshWorkspace,
 }
 
 impl Cmd {
     /// Os comandos, na ordem em que a tabela os declara.
-    pub(crate) const ALL: [Cmd; 15] = [
+    pub(crate) const ALL: [Cmd; 20] = [
         Cmd::ToggleTerminal,
         Cmd::FocusConsole,
         Cmd::FocusHistory,
@@ -85,6 +100,11 @@ impl Cmd {
         Cmd::Open,
         Cmd::ReopenClosed,
         Cmd::Comment,
+        Cmd::NewVariable,
+        Cmd::SaveWorkspace,
+        Cmd::ImportMat,
+        Cmd::DeleteWorkspace,
+        Cmd::RefreshWorkspace,
     ];
 
     /// O chord padrão deste comando, lido dos `defs()` do derive: uma tabela só, a declaração.
@@ -119,7 +139,20 @@ impl Cmd {
             Self::Open => Action::OpenDialog,
             Self::ReopenClosed => Action::ReopenClosed,
             Self::Comment => Action::Comment,
+            Self::NewVariable => Action::NewUnnamedVariable,
+            Self::SaveWorkspace => Action::SaveWorkspace,
+            Self::ImportMat => Action::ImportMat,
+            Self::DeleteWorkspace => Action::RequestDeleteWorkspace,
+            Self::RefreshWorkspace => Action::RefreshWorkspace,
         }
+    }
+
+    /// O rótulo que a tabela de comandos declara (para o menu do app não ter uma segunda lista).
+    pub(crate) fn label(self) -> String {
+        Self::defs()
+            .ok()
+            .and_then(|defs| defs.into_iter().find(|def| def.command.id == self.id()).map(|def| def.label))
+            .unwrap_or_default()
     }
 
     /// A ação de um comando disparado, se ele é nosso.
@@ -138,23 +171,7 @@ mod tests {
     #[test]
     fn every_command_has_an_action_and_a_unique_id() {
         let mut ids = std::collections::BTreeSet::new();
-        for cmd in [
-            Cmd::ToggleTerminal,
-            Cmd::FocusConsole,
-            Cmd::FocusHistory,
-            Cmd::FocusFiles,
-            Cmd::FocusWorkspace,
-            Cmd::SendToTerminal,
-            Cmd::RunScript,
-            Cmd::RunSelection,
-            Cmd::RunSection,
-            Cmd::RunAndAdvance,
-            Cmd::Save,
-            Cmd::NewScript,
-            Cmd::Open,
-            Cmd::ReopenClosed,
-            Cmd::Comment,
-        ] {
+        for cmd in Cmd::ALL {
             assert!(ids.insert(cmd.id()), "id repetido: {}", cmd.id());
             assert!(cmd.id().starts_with("matcraft."), "id fora do prefixo: {}", cmd.id());
             // A ação não pode entrar em pânico nem ser vazia.
