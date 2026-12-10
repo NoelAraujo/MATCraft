@@ -13,7 +13,8 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 | Tarefa | Branch | Commit | O que ficou |
 |---|---|---|---|
 | P0.1 | `port` | `4ad4ba6` | `docs/port/` com 10 documentos, `xtask` (sem deps), `.cargo/config.toml` com `jobs = 2`, `.github/workflows/port.yml` |
-| P0.5 | `port-P0.5c` | (este) | canal completo: `ui.resize`, `ui.screenshot` (adiado), entrada sintética (`ui.click`/`ui.key`/…), `ui.find` |
+| P0.6 (parcial) | `port-P0.6` | (este) | `app/tests/screens.rs` + `states/baseline.json`; `old-default.png` 1440×900 conferido a olho |
+| P0.5 | `port-P0.5c` | canal completo: `ui.resize`, `ui.screenshot` (adiado), entrada sintética (`ui.click`/`ui.key`/…), `ui.find` |
 | P0.5c | `port-P0.5c` | entrada sintética + `ui.find`; canal completo (resize, click/key, screenshot); 217 verdes |
 | P0.5b | `port-P0.5b` | `ui.screenshot` (fila de pendentes + `png::write_png` único); 217 testes verdes |
 | P0.5a | `port` (direto: a branch da tarefa não foi criada) | `--control` + servidor + `ControlChannel`; `ui.resize` responde; teste e2e com cliente real; 216 verdes |

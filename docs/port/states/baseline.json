@@ -1,0 +1,15 @@
+{
+  "size": {
+    "width": 1440,
+    "height": 900
+  },
+  "theme": "matcraft",
+  "area": "baseline",
+  "states": [
+    {
+      "id": "default",
+      "title": "Layout padrão (Two Column)",
+      "steps": []
+    }
+  ]
+}
