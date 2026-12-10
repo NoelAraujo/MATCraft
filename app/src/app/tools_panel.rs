@@ -690,7 +690,7 @@ impl MATCraft {
                         for result in &tools.results {
                             use std::fmt::Write;
                             let _ = writeln!(text, "{}", result.path.display());
-                            for (line, snippet) in &result.lines {
+                            for (line, snippet) in result.lines.iter().take(DRAWN_LINES) {
                                 let _ = writeln!(text, "  {}: {snippet}", line + 1);
                             }
                         }
@@ -698,8 +698,16 @@ impl MATCraft {
                     }
                 });
             }
+            // A busca pode devolver dezenas de milhares de ficheiros: desenhar todos num quadro
+            // bloqueia o laço (foi o que travou a captura do painel em /home/noel). O limite é
+            // declarado ao utilizador; a virtualização de verdade é a `List` (B6).
+            const DRAWN_FILES: usize = 400;
+            const DRAWN_LINES: usize = 100;
+            if tools.results.len() > DRAWN_FILES {
+                ui.label(RichText::new(format!("   {DRAWN_FILES} de {} ficheiros (refine a busca)", tools.results.len())).color(crate::theme::muted()));
+            }
             egui::ScrollArea::vertical().show(ui, |ui| {
-                for result in &tools.results {
+                for result in tools.results.iter().take(DRAWN_FILES) {
                     let path = &result.path;
                     let relative = tools.result_root.as_ref().and_then(|root| path.strip_prefix(root).ok()).unwrap_or(path);
                     let row = ui.add(egui::Button::selectable(tools.selected.as_ref() == Some(path), relative.display().to_string()).truncate())
@@ -724,7 +732,7 @@ impl MATCraft {
                     });
                     if !tools.collapsed {
                         ui.indent(path, |ui| {
-                            for (line, snippet) in &result.lines {
+                            for (line, snippet) in result.lines.iter().take(DRAWN_LINES) {
                                 let label = format!("{}: {snippet}", line + 1);
                                 if ui.add(egui::Button::new(&label).truncate()).on_hover_text(label).clicked() {
                                     self.actions.push(Action::OpenAtLine(path.clone(), *line));
