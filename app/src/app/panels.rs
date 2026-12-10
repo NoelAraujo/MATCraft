@@ -179,71 +179,7 @@ impl MATCraft {
         }
     }
 
-    /// Desenha os painéis encaixados numa coluna lateral, empilhados com divisórias arrastáveis.
-    pub(super) fn zone_column(&mut self, ui: &mut egui::Ui, zone: Zone, panels: Vec<super::tools_panel::SidebarItem>) {
-        let workspace = super::tools_panel::SidebarItem::Panel(Panel::Workspace);
-        let mut panels = panels;
-        if self.workspace_collapsed && panels.contains(&workspace) {
-            panels.retain(|panel| *panel != workspace);
-            egui::Panel::bottom(egui::Id::new(("collapsed_workspace", zone)))
-                .exact_size(22.0).frame(egui::Frame::new().fill(crate::theme::bg()))
-                .show_inside(ui, |ui| self.workspace_panel(ui));
-        }
-        let h = ui.available_height();
-        let n = panels.len();
-        for (i, p) in panels.iter().copied().enumerate() {
-            if i + 1 == n {
-                widgets::panel_frame().show(ui, |ui| {
-                    ui.set_min_size(ui.available_size());
-                    self.sidebar_item_body(ui, p);
-                });
-            } else {
-                let rest = (n - i - 1) as f32;
-                let available = ui.available_rect_before_wrap();
-                let available_height = available.height().max(0.0);
-                let max_height = (available_height - rest * 70.0).max(80.0).min(available_height);
-                let min_height = 70.0_f32.min(max_height);
-                let key = format!("split/{zone:?}/{p:?}");
-                let fraction_key = format!("fraction/{key}");
-                let id = egui::Id::new(&key);
-                let divider_id = id.with("divider");
-                let legacy_height = self.dock_sizes.get(&key).copied();
-                let mut height = self.dock_sizes.get(&fraction_key)
-                    .filter(|&&fraction| fraction.is_finite() && (0.0..=1.0).contains(&fraction))
-                    .map(|fraction| fraction * available_height)
-                    .or(legacy_height)
-                    .unwrap_or(h / n as f32);
-                if let Some(pointer) = ui.ctx().read_response(divider_id)
-                    .filter(|response| response.dragged())
-                    .and_then(|response| response.interact_pointer_pos())
-                {
-                    height = (pointer.y - available.top()).clamp(min_height, max_height);
-                    if available_height > 0.0 {
-                        self.remember_dock_size(&fraction_key, height / available_height);
-                        self.dock_sizes.remove(&key);
-                    }
-                } else if legacy_height.is_some() && available_height > 0.0 {
-                    self.remember_dock_size(&fraction_key, height.clamp(min_height, max_height) / available_height);
-                    self.dock_sizes.remove(&key);
-                }
-                let response = egui::Panel::top(id)
-                    .exact_size(height.clamp(min_height, max_height))
-                    .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
-                    .show_inside(ui, |ui| {
-                        widgets::panel_frame().show(ui, |ui| {
-                            ui.set_min_size(ui.available_size());
-                            self.sidebar_item_body(ui, p);
-                        });
-                    });
-                let rect = response.response.rect;
-                let divider = egui::Rect::from_x_y_ranges(rect.x_range(), rect.bottom()..=rect.bottom())
-                    .expand2(vec2(0.0, ui.style().interaction.resize_grab_radius_side));
-                ui.interact(divider, divider_id, Sense::drag()).on_hover_and_drag_cursor(egui::CursorIcon::ResizeVertical);
-            }
-        }
-    }
-
-    /// O conteúdo de um painel encaixável.
+/// O conteúdo de um painel encaixável.
     pub(super) fn panel_body(&mut self, ui: &mut egui::Ui, panel: Panel) {
         match panel {
             Panel::Files => self.files_panel(ui),
@@ -353,51 +289,7 @@ impl MATCraft {
         }
     }
 
-    /// Enquanto se arrasta um painel: realça o sítio debaixo do rato e larga lá o painel.
-    pub(super) fn dock_drag_finish(&mut self, ctx: &egui::Context) {
-        let Some(panel) = self.drag else { return };
-        let pos = ctx.input(|i| i.pointer.latest_pos());
-        let released = ctx.input(|i| i.pointer.any_released());
-        let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("dock_drag")));
-        if let Some(pos) = pos {
-            let hit = self.drops.iter().find(|(_, r)| r.contains(pos)).map(|(z, r)| (*z, *r));
-            if let Some((zone, rect)) = hit {
-                painter.rect_filled(rect, 2.0, crate::theme::select().gamma_multiply(0.45));
-                painter.rect_stroke(rect, 2.0, Stroke::new(2.0_f32, BLUE), egui::StrokeKind::Inside);
-                let tag = format!("{} → {}", panel.label(), zone.label());
-                let font = FontId::proportional(13.0);
-                let galley = painter.layout_no_wrap(tag, font, Color32::WHITE);
-                let box_ = egui::Rect::from_min_size(pos2(pos.x + 12.0, pos.y + 12.0), galley.size() + vec2(12.0, 6.0));
-                painter.rect_filled(box_, 3.0, Color32::from_rgb(0x33, 0x3a, 0x42));
-                painter.galley(box_.min + vec2(6.0, 3.0), galley, Color32::WHITE);
-                if released {
-                    if panel == Panel::Figures && zone == Zone::Center {
-                        self.hide_panel(panel);
-                        self.show_fig_tab = true;
-                        self.doc = Doc::Figures;
-                    } else {
-                    self.place_panel(panel, zone);
-                    if panel == Panel::Figures && self.doc == Doc::Figures { self.doc = Doc::Script(0); }
-                    if zone == Zone::Center {
-                        self.doc = Doc::Panel(panel);
-                    } else if matches!(&self.doc, Doc::Panel(q) if *q == panel) {
-                        self.doc = Doc::Script(0);
-                    }
-                    }
-                }
-            } else {
-                let galley = painter.layout_no_wrap(panel.label().to_string(), FontId::proportional(13.0), Color32::WHITE);
-                let box_ = egui::Rect::from_min_size(pos2(pos.x + 12.0, pos.y + 12.0), galley.size() + vec2(12.0, 6.0));
-                painter.rect_filled(box_, 3.0, Color32::from_rgb(0x5b, 0x63, 0x6b));
-                painter.galley(box_.min + vec2(6.0, 3.0), galley, Color32::WHITE);
-            }
-        }
-        if released {
-            self.drag = None;
-        }
-    }
-
-    fn files_panel(&mut self, ui: &mut egui::Ui) {
+fn files_panel(&mut self, ui: &mut egui::Ui) {
         self.refresh_files_if_changed();
         ui.ctx().request_repaint_after(Duration::from_secs(1));
         let (r, header) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());

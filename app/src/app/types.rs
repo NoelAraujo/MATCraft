@@ -343,6 +343,10 @@ pub(crate) struct Saved {
     pub(crate) cwd: Option<PathBuf>,
     pub(crate) kernel: Option<String>,
     pub(crate) preset: Preset,
+    /// O layout do dock no formato do framework (JSON do `Workspace`). Só ele é lido; o `dock`
+    /// antigo fica para o formato do arquivo não quebrar (D31).
+    #[serde(default)]
+    pub(crate) workspace: Option<String>,
     #[serde(default)]
     pub(crate) dock: Dock,
     #[serde(default)]

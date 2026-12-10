@@ -223,7 +223,9 @@ impl MATCraft {
         self.tool_panels.sidebar.active = None;
         self.tool_panels.sidebar.collapsed = false;
         if self.tool_panels.find_open != find || !self.tool_panels.sidebar_open() {
-            self.tool_panels.placement = ToolPlacement::default();
+            // Enquanto o painel de ferramentas não é `Panel::Tools` (D30), ele flutua: o desenho
+            // próprio da coluna saiu com a B1b, e um painel flutuante é o que continua alcançável.
+            self.tool_panels.placement = ToolPlacement { floating: true, ..ToolPlacement::default() };
         }
         self.tool_panels.find_open = find;
         self.tool_panels.addons_open = !find;

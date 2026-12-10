@@ -265,6 +265,11 @@ impl MATCraft {
 
         // Encaixe pelo framework: a `DockArea` desenha a árvore do `Workspace` (colunas laterais,
         // faixa de baixo e o centro, com os documentos como corpo do painel `Documents`).
+        // A faixa de ícones das ferramentas fica à esquerda do dock (D30 em aberto: vira
+        // `IconicColumn` do framework quando o painel de ferramentas for `Panel::Tools`).
+        if !self.editor_maximized {
+            self.sidebar_icons(ctx, ui);
+        }
         if !self.editor_maximized {
             self.dock_area(ui);
         }

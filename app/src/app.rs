@@ -1043,6 +1043,7 @@ impl MATCraft {
             cwd: Some(self.cwd.clone()),
             kernel: self.active.clone(),
             preset: self.preset,
+            workspace: Some(self.saved_workspace()),
             dock,
             dock_sizes: self.dock_sizes.clone(),
             window: self.window,
