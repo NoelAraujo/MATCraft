@@ -310,9 +310,13 @@ impl MATCraft {
             Doc::Panel(Panel::Console) if self.zone_of(Panel::Console) == Some(Zone::Center) => {
                 self.command_window_in(ui, false)
             }
+            // `Documents` É esta área: desenhá-lo como painel do centro chamaria `documents()`
+            // outra vez (`documents` → `document_body` → `panel_body` → `documents`…), e a
+            // recursão estoura a pilha e aborta o app (crash de 2026-12-10, signal 6).
+            Doc::Panel(Panel::Documents) => self.documents_fallback(ui),
             Doc::Panel(p) if self.zone_of(*p) == Some(Zone::Center) => self.panel_body(ui, *p),
             _ => {
-                if let Some(p) = self.panels_in_zone(Zone::Center).first().copied() {
+                if let Some(p) = self.panels_in_zone(Zone::Center).into_iter().find(|p| *p != Panel::Documents) {
                     self.doc = Doc::Panel(p);
                 } else if !self.scripts.is_empty() {
                     self.doc = Doc::Script(0);
@@ -320,6 +324,19 @@ impl MATCraft {
                     ui.centered_and_justified(|ui| ui.label(RichText::new("Nenhum documento aberto. Clique em + para criar um script.").color(crate::theme::muted())));
                 }
             }
+        }
+    }
+
+    /// O que a área de documentos mostra quando `doc` aponta para ela mesma: um script, ou o
+    /// aviso de área vazia. Nunca volta a chamar `documents()`.
+    fn documents_fallback(&mut self, ui: &mut egui::Ui) {
+        if !self.scripts.is_empty() {
+            self.doc = Doc::Script(0);
+            self.document_body(ui);
+        } else {
+            ui.centered_and_justified(|ui| {
+                ui.label(RichText::new("Nenhum documento aberto. Clique em + para criar um script.").color(crate::theme::muted()));
+            });
         }
     }
 
@@ -1092,5 +1109,29 @@ mod folding_ui_tests {
         assert!(!folded());
         assert_eq!(script.text, format!("# {source}"));
         assert!(script.dirty);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod recursion_tests {
+    use super::*;
+
+    /// O crash de 2026-12-10: `doc = Panel(Documents)` fazia
+    /// `documents` → `document_body` → `panel_body(Documents)` → `documents`… até estourar a
+    /// pilha (signal 6). Aqui o doc aponta para a própria área e um quadro tem de correr.
+    #[test]
+    fn a_document_area_pointing_at_itself_does_not_recurse() {
+        let cc = eframe::CreationContext::_new_kittest(egui::Context::default());
+        let session = crate::platform::desktop_session(cc.egui_ctx.clone());
+        let mut app = MATCraft::new(&cc, Some(std::env::temp_dir().join("teste-recursao.png")), session, crate::platform::Platform::new());
+        let ctx = egui::Context::default();
+        app.new_shell(&ctx);
+        app.doc = Doc::Panel(Panel::Documents);
+        app.scripts.clear();
+        let _ = crate::test_run_frame(&ctx, egui::RawInput::default(), |ui| {
+            egui::CentralPanel::default().show(ui, |ui| app.documents(ui));
+        });
+        // Sem scripts, o doc volta a ser um script ou fica como está; o que importa é não recursar.
+        assert!(matches!(app.doc, Doc::Panel(Panel::Documents) | Doc::Script(_)));
     }
 }

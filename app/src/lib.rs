@@ -196,6 +196,7 @@ pub fn run_desktop() -> eframe::Result<()> {
     if let Some(code) = selftest_exit_code(&args) {
         std::process::exit(code);
     }
+    install_panic_log();
     if let Err(error) = crate::platform::migrate_config() {
         eprintln!("MATCraft: falha ao importar as configurações anteriores: {error}");
     }
@@ -320,4 +321,39 @@ mod tests {
     fn screenshot_path_is_absent_without_option() {
         assert_eq!(screenshot_path(&args(&[])), None);
     }
+}
+
+/// Grava um panic em `logs/panic.log` (ou `$MATCRAFT_PANIC_LOG`) antes de o app morrer.
+///
+/// Uma janela que fecha sozinha não diz nada: sem a mensagem do panic e o sítio, a única coisa
+/// que se sabe é que fechou. Este hook existe para que a próxima vez deixe a evidência no disco —
+/// mesmo quando o app foi aberto pelo gestor de janelas, sem terminal à vista.
+pub fn install_panic_log() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let path = crate::app_env::var_os("MATCRAFT_PANIC_LOG")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("logs/panic.log"));
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let mut text = String::new();
+        text.push_str("=== panic ===\n");
+        text.push_str(&format!("quando: {:?}\n", web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).unwrap_or_default().as_secs()));
+        text.push_str(&format!("thread: {}\n", std::thread::current().name().unwrap_or("<sem nome>")));
+        text.push_str(&format!("mensagem: {info}\n"));
+        if let Some(location) = info.location() {
+            text.push_str(&format!("local: {}:{}:{}\n", location.file(), location.line(), location.column()));
+        }
+        text.push_str("--- backtrace ---\n");
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        text.push_str(&format!("{backtrace}\n"));
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            use std::io::Write as _;
+            let _ = file.write_all(text.as_bytes());
+            let _ = file.flush();
+        }
+        eprintln!("MATCraft: panic registado em {}", path.display());
+        previous(info);
+    }));
 }

@@ -172,7 +172,7 @@ impl MATCraft {
                     self.doc = Doc::Figures;
                 } else {
                 self.place_panel(p, z);
-                if z == Zone::Center {
+                if z == Zone::Center && p != Panel::Documents {
                     self.doc = Doc::Panel(p);
                 } else if matches!(&self.doc, Doc::Panel(q) if *q == p) {
                     self.doc = Doc::Script(0);
@@ -264,7 +264,7 @@ impl MATCraft {
                 if !self.panel_shown(panel) {
                     self.place_panel(panel, panel.home());
                 }
-                if self.zone_of(panel) == Some(Zone::Center) {
+                if self.zone_of(panel) == Some(Zone::Center) && panel != Panel::Documents {
                     self.doc = Doc::Panel(panel);
                 }
                 match panel {
