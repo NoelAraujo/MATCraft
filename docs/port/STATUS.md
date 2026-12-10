@@ -6,7 +6,7 @@ Fonte única do que está em andamento. Atualizar ao fim de cada tarefa. Estados
 
 | Tarefa | Agente | Branch | Nota |
 |---|---|---|---|
-| P0.2 | lead | `port-P0.2` | migração do egui; **branch vermelha**: 40 erros de API, camadas 1–2 aplicadas |
+| P0.2 | lead | `port-P0.2` | migração do egui; **branch vermelha**: 40 erros de API; camadas 1–2 aplicadas; receita por cluster no relatório |
 
 ## Feitas
 
@@ -52,5 +52,5 @@ B1 (dock, só componentes existentes), C1 (preferências), P1.2 (tokens), P1.5 (
 |---|---|---|---|
 | W0 | P0.1 | done | docs + CI + xtask + limite de memória |
 | W1 | P0.4 | done | ordem invertida por D1; `types.rs` extraído |
-| W2 | P0.2 | doing | migração do egui; toca todos os arquivos |
+| W2 | P0.2 | doing | 61 → 40 erros; faltam viewport closures, texto e captura |
 | W3+ | resto | blocked | ver acima |
