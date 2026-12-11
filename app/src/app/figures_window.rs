@@ -1048,22 +1048,27 @@ impl MATCraft {
         let count = if self.figwin.camera && camera_available { tabs.len() } else { tabs.len() - 1 };
         let tw = ((bar.width() - 168.0) / count as f32).clamp(52.0, 105.0);
         p.rect_filled(Rect::from_min_size(bar.min, vec2(tw * count as f32, bar.height())), 0.0, FIG_TABS);
-        for (i, (t, label)) in tabs.iter().take(count).enumerate() {
-            let r = Rect::from_min_size(pos2(bar.left() + tw * i as f32, bar.top()), vec2(tw, bar.height()));
-            let resp = ui.interact(r, ui.id().with(("figtab", i)), Sense::click());
-            let active = self.figwin.tab == *t && self.figwin.show_ribbon;
+        let tabs: Vec<_> = tabs.iter().take(count).enumerate().map(|(i, (tab, label))| {
+            let rect = Rect::from_min_size(pos2(bar.left() + tw * i as f32, bar.top()), vec2(tw, bar.height()));
+            let response = ui.interact(rect, ui.id().with(("figtab", i)), Sense::click());
+            (*tab, *label, response)
+        }).collect();
+        // Resolve a seleção antes de pintar qualquer aba, para o destaque acompanhar o ribbon.
+        if let Some((tab, _, _)) = tabs.iter().find(|(_, _, response)| response.clicked()) {
+            self.figwin.tab = *tab;
+            self.figwin.show_ribbon = true;
+            self.figwin.color_popup = None;
+        }
+        for (t, label, resp) in tabs {
+            let r = resp.rect;
+            let active = self.figwin.tab == t && self.figwin.show_ribbon;
             if active {
                 p.rect_filled(r.shrink2(vec2(1.0, 0.0)), 0.0, FIG_RIBBON);
                 p.line_segment([r.left_bottom(), r.right_bottom()], ui.visuals().selection.stroke);
             } else if resp.hovered() {
                 p.rect_filled(r, 0.0, Color32::from_rgb(0x2b, 0x80, 0xd4));
             }
-            p.text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, *label, FontId::proportional(11.5), if active { crate::theme::text() } else { Color32::WHITE });
-            if resp.clicked() {
-                self.figwin.tab = *t;
-                self.figwin.show_ribbon = true;
-                self.figwin.color_popup = None;
-            }
+            p.text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, label, FontId::proportional(11.5), if active { crate::theme::text() } else { Color32::WHITE });
         }
         // ícones à direita: salvar, desfazer, refazer, ajuda, recolher
         let mut x = bar.right() - 12.0;
@@ -2941,7 +2946,7 @@ impl MATCraft {
         }
     }
 
-    /// `MATCRAFT_DEMO=plots|figure[:title,format,fill,tools,layout,fit,stats,surf,heatmap,save,code,inspector]`: variáveis de
+    /// `MATCRAFT_DEMO=plots|figure[:title,format,fill,tools,layout,fit,stats,surf,heatmap,save,code,inspector,embedded]`: variáveis de
     /// exemplo no Workspace (sem kernel) e, com `figure`, a janela Figures desenhada dentro da janela principal,
     /// para conferir o visual com --screenshot.
     pub(super) fn demo_setup(&mut self) {
@@ -2994,7 +2999,7 @@ impl MATCraft {
             let data = self.demo_data[name].clone();
             self.figwin.place(name, kind, data, None);
             self.figwin.open = true;
-            self.figwin.embedded = self.screenshot.is_some() || crate::app_env::var_os("MATCRAFT_DEMO_EMBED").is_some();
+            self.figwin.embedded |= opts.contains(&"embedded") || self.screenshot.is_some() || crate::app_env::var_os("MATCRAFT_DEMO_EMBED").is_some();
             let f = self.figwin.fig_mut().expect("figura de demonstração");
             if opts.contains(&"title") || opts.contains(&"fit") || opts.contains(&"fill") {
                 f.title = "Posso colocar titulo aqui".into();
