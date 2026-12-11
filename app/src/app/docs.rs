@@ -172,19 +172,48 @@ impl MATCraft {
     }
 
     pub(super) fn documents(&mut self, ui: &mut egui::Ui) {
-        if matches!(self.doc, Doc::Script(_)) && !self.scripts.is_empty() {
-            self.focus_pane_on_press(ui, ui.available_rect_before_wrap(), ActivePane::Editor);
-            let (header, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-            let active = self.active_pane == ActivePane::Editor;
-            let fill = if active { crate::theme::header_blue() } else { Color32::WHITE };
-            let text = if active { Color32::WHITE } else { crate::theme::text() };
-            ui.painter().rect_filled(header, 0.0, fill);
-            ui.painter().line_segment([header.left_bottom(), header.right_bottom()],
-                Stroke::new(1.0_f32, crate::theme::border()));
-            ui.painter().text(header.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER,
-                "Editor", FontId::proportional(13.0), text);
-            ui.add_space(-ui.spacing().item_spacing.y);
+        let doc = self.doc.clone();
+        let panel = Panel::Documents;
+        let embedded_panel = matches!(doc, Doc::Panel(p) if p != panel && self.zone_of(p) == Some(Zone::Center));
+        let bounds = ui.available_rect_before_wrap();
+        let focus_rect = if embedded_panel {
+            bounds.with_max_y(bounds.top() + widgets::PANEL_HEADER_HEIGHT)
+        } else {
+            bounds
+        };
+        self.focus_pane_on_press(ui, focus_rect, ActivePane::Editor);
+        let close = match &doc {
+            Doc::Script(i) => self.scripts.get(*i).is_some(),
+            Doc::Panel(p) => *p != panel && self.panel_shown(*p),
+            _ => true,
+        }.then_some("Close document");
+        let mut acts = Vec::new();
+        let (title, more, closed) =
+            widgets::panel_header(ui, panel.icon(), panel.label(), self.active_pane == ActivePane::Editor, close);
+        let mut menu = |ui: &mut egui::Ui| {
+            match &doc {
+                Doc::Script(i) if self.scripts.get(*i).is_some() => self.script_tab_menu(ui, *i, &mut acts),
+                _ if close.is_some() => self.other_document_tab_menu(ui, &doc, &mut acts),
+                _ if ui.button("New Script").clicked() => {
+                    acts.push(Action::NewScript);
+                    ui.close();
+                }
+                _ => {}
+            }
+            ui.separator();
+            let dock_options = ui.button("Dock Options…");
+            if dock_options.clicked() {
+                ui.close();
+                Self::open_dock_menu(ui, panel, dock_options.rect.right_top());
+            }
+        };
+        egui::Popup::menu(&more).show(&mut menu);
+        title.context_menu(menu);
+        if closed {
+            acts.push(Action::CloseDoc(doc));
         }
+        self.actions.extend(acts);
+        ui.add_space(-ui.spacing().item_spacing.y);
         if self.tile_tabs.0 * self.tile_tabs.1 > 1 && matches!(self.doc, Doc::Script(_)) {
             self.document_body(ui);
             return;
@@ -340,9 +369,6 @@ impl MATCraft {
             },
             Doc::Figures => self.figures_view(ui),
             Doc::Variable(name) => self.variable_view(ui, &name.clone()),
-            Doc::Panel(Panel::Console) if self.zone_of(Panel::Console) == Some(Zone::Center) => {
-                self.command_window_in(ui, false)
-            }
             // `Documents` É esta área: desenhá-lo como painel do centro chamaria `documents()`
             // outra vez (`documents` → `document_body` → `panel_body` → `documents`…), e a
             // recursão estoura a pilha e aborta o app (crash de 2026-12-10, signal 6).
@@ -652,36 +678,6 @@ impl MATCraft {
     }
 
     pub(super) fn command_window(&mut self, ui: &mut egui::Ui) {
-        // Sem cabeçalho próprio: quem desenha é o grupo do dock (B1b-3).
-        self.command_window_in(ui, false)
-    }
-
-    /// `head = false` desenha o Command Window sem o cabeçalho (quando é uma aba do centro).
-    pub(super) fn command_window_in(&mut self, ui: &mut egui::Ui, head: bool) {
-        if head {
-            let hr = self.dock_header(ui, Panel::Console);
-            if let Some(k) = self.active.as_ref().filter(|_| !self.panel_headers_on_hover || ui.rect_contains_pointer(hr)) {
-                let t = self.kernels.iter().find(|spec| &spec.name == k).map_or("Kernel", |spec| {
-                    match spec.language.to_ascii_lowercase().as_str() {
-                        "python" | "python3" => "Python 3",
-                        "julia" => "Julia",
-                        "r" => "R",
-                        "octave" => "Octave",
-                        "matlab" => "MATLAB",
-                        _ => &spec.language,
-                    }
-                });
-                let status = hr.with_min_x(hr.left() + 148.0).with_max_x(hr.right() - 25.0);
-                if status.is_positive() {
-                    let color = if self.active_pane == ActivePane::Docked(Panel::Console) { Color32::WHITE } else { crate::theme::muted() };
-                    ui.painter().with_clip_rect(status).text(pos2(status.right(), hr.center().y), Align2::RIGHT_CENTER, t, FontId::proportional(11.5), color);
-                }
-            }
-        } else {
-            let bounds = ui.available_rect_before_wrap();
-            self.focus_pane_on_press(ui, bounds, ActivePane::Docked(Panel::Console));
-        }
-
         if self.input_req.is_none() {
             // No navegador o Command Window desenha o log inteiro; repetir aqui os últimos avisos
             // fazia cada um aparecer duas vezes.

@@ -179,6 +179,8 @@ pub fn main_ribbon_stack(ui: &mut Ui, rows: usize, add: impl FnOnce(&mut Ui)) {
     });
 }
 
+pub const PANEL_HEADER_HEIGHT: f32 = 22.0;
+
 /// Desenha o cabeçalho e deixa uma área separada para os botões à direita.
 pub fn panel_header_with_icon(
     ui: &mut Ui,
@@ -188,7 +190,7 @@ pub fn panel_header_with_icon(
     on_hover: bool,
     accent: bool,
 ) -> (Rect, Response) {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), PANEL_HEADER_HEIGHT), Sense::hover());
     let title_rect = rect.with_max_x((rect.right() - controls_width).max(rect.left()));
     let response = ui.interact(title_rect, ui.id().with(("panel_title", title)), Sense::click_and_drag());
     if on_hover && !ui.rect_contains_pointer(rect) && !response.context_menu_opened() {
@@ -204,6 +206,42 @@ pub fn panel_header_with_icon(
         pos2(rect.left() + 28.0, rect.center().y), Align2::LEFT_CENTER, title, FontId::proportional(12.5), text,
     );
     (rect, response)
+}
+
+/// Cabeçalho permanente com o título, o botão de menu e o resultado do botão de fechar.
+pub fn panel_header(
+    ui: &mut Ui,
+    icon: crate::icons::Icon,
+    title: &str,
+    accent: bool,
+    close_tooltip: Option<&str>,
+) -> (Response, Response, bool) {
+    const CONTROL_WIDTH: f32 = PANEL_HEADER_HEIGHT;
+    let close_tooltip = close_tooltip.filter(|_| ui.available_width() >= 110.0);
+    let controls_width = if close_tooltip.is_some() { 2.0 * CONTROL_WIDTH } else { CONTROL_WIDTH };
+    let (rect, title_response) = panel_header_with_icon(ui, icon, title, controls_width, false, accent);
+    let text = if accent { Color32::WHITE } else { crate::theme::text() };
+    let hover = if accent { crate::theme::context_blue() } else { crate::theme::hover() };
+    let control = |offset: f32, label: &str| {
+        let right = rect.right() - offset;
+        let bounds = rect.with_min_x((right - CONTROL_WIDTH).max(rect.left())).with_max_x(right);
+        let response = ui.interact(bounds, ui.scope_id().with(("panel_header_control", title, label)), Sense::click());
+        if response.hovered() {
+            ui.painter().rect_filled(bounds, CornerRadius::ZERO, hover);
+        }
+        response
+    };
+
+    let more = control(0.0, "menu").on_hover_text(format!("{title} menu"));
+    for offset in [-3.0, 0.0, 3.0] {
+        ui.painter().circle_filled(more.rect.center() + vec2(0.0, offset), 0.9, text);
+    }
+    let closed = close_tooltip.is_some_and(|tooltip| {
+        let close = control(CONTROL_WIDTH, "close").on_hover_text(tooltip);
+        ui.painter().text(close.rect.center(), Align2::CENTER_CENTER, "×", FontId::proportional(15.0), text);
+        close.clicked()
+    });
+    (title_response, more, closed)
 }
 
 /// Moldura branca com borda, usada em cada painel.

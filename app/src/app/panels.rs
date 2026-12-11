@@ -179,8 +179,11 @@ impl MATCraft {
         }
     }
 
-/// O conteúdo de um painel encaixável.
+    /// O conteúdo de um painel encaixável.
     pub(super) fn panel_body(&mut self, ui: &mut egui::Ui, panel: Panel) {
+        if matches!(panel, Panel::Files | Panel::History | Panel::Console | Panel::Terminal) {
+            self.dock_header(ui, panel);
+        }
         match panel {
             Panel::Files => self.files_panel(ui),
             Panel::Workspace => self.workspace_panel(ui),
@@ -210,77 +213,40 @@ impl MATCraft {
         }
     }
 
-    /// Cabeçalho de painel com o ícone, o hábito de arrastar, o menu de encaixe e o × de fechar.
-    /// Devolve o retângulo do cabeçalho, para quem quiser escrever algo à direita.
-    pub(super) fn dock_header(&mut self, ui: &mut egui::Ui, panel: Panel) -> egui::Rect {
+    fn dock_header(&mut self, ui: &mut egui::Ui, panel: Panel) {
         let pane = ActivePane::Docked(panel);
         self.focus_pane_on_press(ui, ui.available_rect_before_wrap(), pane);
-        let accent = self.active_pane == pane;
         let detached = self.dock_floating(panel);
-        let controls_width = if detached { 60.0 } else { 22.0 };
-        let (rect, resp) = widgets::panel_header_with_icon(ui, panel.icon(), panel.label(), controls_width, self.panel_headers_on_hover && !detached, accent);
-        if detached {
-            let dock_button = egui::Rect::from_center_size(
-                pos2(rect.right() - 30.0, rect.center().y), vec2(54.0, 22.0)
-            );
-            if ui.put(dock_button, egui::Button::new("Dock")).clicked() {
-                self.actions.push(Action::RedockPanel(panel));
-            }
-            return rect;
-        }
-        if resp.drag_started() {
-        }
-        let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(16.0, 16.0));
-        let cr = ui.interact(close, ui.id().with(("dock_close", panel)), Sense::click());
-        if !self.panel_headers_on_hover || ui.rect_contains_pointer(rect) || resp.context_menu_opened() {
-            ui.painter().text(close.center(), Align2::CENTER_CENTER, "×", FontId::proportional(15.0), if accent { Color32::WHITE } else if cr.hovered() { RED } else { crate::theme::muted() });
-        }
-        if cr.on_hover_text("Ocultar painel (View ▸ Panels traz de volta)").clicked() {
-            self.hide_panel(panel);
-            if panel == Panel::History { self.sidebar_history = false; }
-            if panel == Panel::Figures { self.show_fig_tab = false; }
-        }
-
-        resp.context_menu(|ui| {
-            if panel == Panel::Files {
-                self.folder_context_menu(ui);
-                ui.separator();
-                self.panel_dock_menu(ui, panel);
+        let close = (!detached).then_some("Ocultar painel (View ▸ Panels traz de volta)");
+        let (title, more, closed) =
+            widgets::panel_header(ui, panel.icon(), panel.label(), self.active_pane == pane, close);
+        if panel == Panel::Workspace {
+            egui::Popup::menu(&more).show(|ui| self.workspace_menu(ui));
+            title.context_menu(|ui| self.workspace_menu(ui));
+        } else if more.clicked() || title.secondary_clicked() {
+            let at = if more.clicked() {
+                more.rect.left_bottom()
             } else {
-                self.panel_dock_menu(ui, panel);
-            }
-        });
-        rect
-    }
-
-    fn panel_dock_menu(&mut self, ui: &mut egui::Ui, panel: Panel) {
-        if ui.button(format!("Undock {}", panel.label())).clicked() {
-            self.actions.push(Action::UndockPanel(panel));
-            ui.close();
+                title.interact_pointer_pos().unwrap_or(title.rect.left_bottom())
+            };
+            Self::open_dock_menu(ui, panel, at);
         }
-        if ui.button("Close Other Panels").clicked() {
-            let others = Panel::ALL.into_iter().filter(|&other| other != panel && self.panel_shown(other)).collect::<Vec<_>>();
-            self.actions.extend(others.into_iter().map(Action::TogglePanel));
-            ui.close();
-        }
-        ui.add_enabled(false, egui::Button::new("Maximize Frame"))
-            .on_disabled_hover_text("A maximização de grupo precisa ser ativada na configuração do dock.");
-        ui.menu_button("Mover painel", |ui| {
-            for zone in Zone::ALL {
-                if ui.add_enabled(self.zone_of(panel) != Some(zone), egui::Button::new(zone.short())).clicked() {
-                    self.actions.push(Action::DockTo(panel, zone));
-                    ui.close();
-                }
+        if closed {
+            if panel == Panel::Workspace {
+                self.workspace_collapsed = false;
             }
-        });
-        if ui.button("Ocultar painel").clicked() {
             self.actions.push(Action::TogglePanel(panel));
-            ui.close();
         }
+        ui.add_space(-ui.spacing().item_spacing.y);
+    }
+
+    pub(super) fn open_dock_menu(ui: &egui::Ui, panel: Panel, at: egui::Pos2) {
+        craft::ui::docking::open_panel_menu(ui.ctx(), panel, at);
+        ui.ctx().request_repaint();
     }
 
 
-fn files_panel(&mut self, ui: &mut egui::Ui) {
+    fn files_panel(&mut self, ui: &mut egui::Ui) {
         self.refresh_files_if_changed();
         ui.ctx().request_repaint_after(Duration::from_secs(1));
         let (r, header) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
@@ -576,36 +542,11 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
     }
 
     pub(super) fn workspace_panel(&mut self, ui: &mut egui::Ui) {
-        let body = ui.available_rect_before_wrap();
         if self.workspace_collapsed {
-            ui.add_space((ui.available_height() - 22.0).max(0.0));
+            ui.add_space((ui.available_height() - widgets::PANEL_HEADER_HEIGHT).max(0.0));
         }
-        let (header, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-        let title_rect = header.with_max_x(header.right() - 24.0);
-        let header_response = ui.interact(title_rect, ui.id().with("workspace_header_context"), Sense::click());
-        header_response.context_menu(|ui| self.workspace_menu(ui));
-        let pane = ActivePane::Docked(Panel::Workspace);
-        self.focus_pane_on_press(ui, if self.workspace_collapsed { header } else { body }, pane);
-        let painter = ui.painter();
-
-        // O grupo do dock já desenha o cabeçalho (título e recolher): aqui fica só o menu ⋮,
-        // que é o do painel e não do grupo (B2 vai levá-lo para `DockPanels::panel_rows`).
-        let menu = egui::Rect::from_min_max(pos2(header.right() - 24.0, header.top()), header.max);
-        let menu = ui.interact(menu, ui.id().with("workspace_menu"), Sense::click())
-            .on_hover_text("Workspace menu");
-        let painter = ui.painter();
-        let foreground = if self.active_pane == pane { Color32::WHITE } else { crate::theme::text() };
-        if menu.hovered() {
-            painter.rect_filled(menu.rect, 0.0, if self.active_pane == pane { crate::theme::context_blue() } else { crate::theme::hover() });
-        }
-        for offset in [-3.0, 0.0, 3.0] {
-            painter.circle_filled(menu.rect.center() + vec2(0.0, offset), 0.9, foreground);
-        }
-        let popup = egui::Popup::menu(&menu);
-
-        popup.show(|ui| self.workspace_menu(ui));
+        self.dock_header(ui, Panel::Workspace);
         if !self.workspace_collapsed && ui.available_height() > 0.0 {
-            ui.add_space(-ui.spacing().item_spacing.y);
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 self.workspace_table(ui);
@@ -660,28 +601,25 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
                 }
             }
         });
-        ui.menu_button("Move Workspace", |ui| {
-            let current = self.zone_of(panel);
-            for (zone, label) in [
-                (Zone::Center, "Center"), (Zone::Bottom, "Bottom"),
-                (Zone::Right, "Right"), (Zone::Left, "Left"),
-            ] {
-                if current != Some(zone) && ui.button(label).clicked() {
-                    self.actions.push(Action::DockTo(panel, zone));
-                    ui.close();
-                }
-            }
-        });
+        let dock_options = ui.button("Dock Options…");
+        if dock_options.clicked() {
+            ui.close();
+            Self::open_dock_menu(ui, panel, dock_options.rect.right_top());
+        }
         ui.separator();
-        item(ui, "Maximize", false).on_disabled_hover_text("O dock ainda não habilita maximização de grupo neste layout.");
         let collapse = if self.workspace_collapsed { "Expand Panel" } else { "Collapse Panel" };
         if item(ui, collapse, true).clicked() {
             self.workspace_collapsed = !self.workspace_collapsed;
             ui.close();
         }
         item(ui, "Minimize Sidebar", false).on_disabled_hover_text("Este layout não usa uma sidebar minimizável.");
-        if detached && item(ui, "Dock", true).clicked() {
-            self.actions.push(Action::RedockPanel(panel));
+        let (label, action) = if detached {
+            ("Dock", Action::RedockPanel(panel))
+        } else {
+            ("Undock Workspace", Action::UndockPanel(panel))
+        };
+        if item(ui, label, true).clicked() {
+            self.actions.push(action);
             ui.close();
         }
         if item(ui, "Close", !detached).clicked() {
@@ -694,7 +632,7 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
     fn workspace_table(&mut self, ui: &mut egui::Ui) {
         use craft::behavior::item_source::keyed;
         use craft::behavior::selection::Selection;
-        use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnLayout, ColumnSpec, SelectMode, ShowCollection as _};
+        use craft::ui::contract::{Bind, CollectionEvent, ColumnKey, ColumnSpec, SelectMode, ShowCollection as _};
         use craft::ui::contract::ShowContainer as _;
         use craft::behavior::columns::ColumnWidth;
         use craft::ui::list::ListRow;
@@ -709,22 +647,12 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
         // Colunas e linhas: a chave é o id estável da variável (não o nome, que muda ao renomear).
         let (name, value, size, class) =
             (ColumnKey::new("name"), ColumnKey::new("value"), ColumnKey::new("size"), ColumnKey::new("class"));
-        let statistics = ["Min", "Max", "Range", "Mean", "Median", "Mode", "Var", "Std"];
-        let bytes = ColumnKey::new("Bytes");
-        let optional_columns = statistics.into_iter().chain(["Bytes"]);
-        let default_layout = ColumnLayout {
-            hidden: optional_columns.clone().map(ColumnKey::new).collect(),
-            ..Default::default()
-        };
-        let mut columns = vec![
+        let columns = vec![
             ColumnSpec::new(name, "Name", ColumnWidth::fill(1.4)),
             ColumnSpec::new(value.clone(), "Value", ColumnWidth::fill(1.2)),
             ColumnSpec::new(size.clone(), "Size", ColumnWidth::fill(0.6)),
             ColumnSpec::new(class.clone(), "Class", ColumnWidth::fill(0.8)),
         ];
-        columns.extend(optional_columns.map(|label| {
-            ColumnSpec::new(ColumnKey::new(label), label, ColumnWidth::Content).hideable()
-        }));
         let rows: Vec<(u64, wire::Variable)> = self
             .vars
             .iter()
@@ -738,8 +666,15 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
             .collect();
         let selection: Selection<u64> = Selection::new(chosen, None, None);
 
+        // O Table desenha os rótulos diretamente sobre a superfície do painel.
+        let column_header_height = craft::ui::style::StyleCx::with_root(ui.ctx(), |style| {
+            style.control().height.max(style.tokens.typography.get(craft::ui::style::TypeRole::Label).line_height)
+        });
+        let bounds = ui.available_rect_before_wrap();
+        let column_header = bounds.with_max_y((bounds.top() + column_header_height).min(bounds.bottom()));
+        ui.painter().rect_filled(column_header, 0.0, crate::theme::panel_head());
+
         let output = Table::<u64>::new("Workspace", columns)
-            .column_layout(Bind::kept().reset(default_layout))
             .plain_header_menu(true)
             .empty(msg)
             .select(SelectMode::Multi)
@@ -749,14 +684,12 @@ fn files_panel(&mut self, ui: &mut egui::Ui) {
                     return ListRow::new(String::new()).cells(icx.cells());
                 };
                 let variable = &row.1;
-                let row = ListRow::new(variable.name.clone())
+                ListRow::new(variable.name.clone())
                     .row_menu()
                     .cells(icx.cells())
                     .cell(value.clone(), variable.summary.clone())
                     .cell(size.clone(), shape_text(variable))
                     .cell(class.clone(), variable.type_name.clone())
-                    .cell(bytes.clone(), variable.size_bytes.to_string());
-                statistics.into_iter().fold(row, |row, label| row.cell(ColumnKey::new(label), "—"))
             });
 
         if rows.is_empty() {
