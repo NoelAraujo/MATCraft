@@ -7,6 +7,46 @@ use super::model::{AxisScale, ColorbarLocation, Dash, Fig, FigKind, FigureRender
 use egui::epaint::TextShape;
 use egui::{pos2, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
 
+// ───────────────────────────── dimensões do desenho ─────────────────────────────
+// Medidas da figura desenhada (e não do chrome): o tema não tem token para elas.
+
+/// Traço de 0,5 px da grade menor e das arestas das barras.
+const MINOR_HAIRLINE: f32 = 0.5;
+/// Traço de 0,8 px da grade, das molduras da legenda e da barra de cores e dos contornos.
+const HAIRLINE: f32 = 0.8;
+/// Traço de 1 px do destaque de seleção, da amostra da legenda, da linha de estatística e do aro polar.
+const OUTLINE: f32 = 1.0;
+/// Traço de 0,9 px das curvas de ajuste.
+const FIT_STROKE: f32 = 0.9;
+/// Traço de 1,2 px das linhas de nível do contorno.
+const LEVEL_STROKE: f32 = 1.2;
+/// Traço de 1,4 px da linha acumulada do pareto.
+const ACCUM_STROKE: f32 = 1.4;
+/// Traço de 0,4 px das arestas das células do pcolor.
+const CELL_EDGE_STROKE: f32 = 0.4;
+/// Tamanho da caixa de clique do menu dos eixos.
+const DOTS: egui::Vec2 = vec2(22.0, 14.0);
+/// Tamanho da caixa reservada ao título quando ele está vazio.
+const TITLE_BOX: egui::Vec2 = vec2(220.0, 20.0);
+/// Tamanho da caixa reservada ao subtítulo quando ele está vazio.
+const SUBTITLE_BOX: egui::Vec2 = vec2(220.0, 18.0);
+/// Tamanho da caixa reservada ao rótulo do eixo X quando ele está vazio.
+const XLABEL_BOX: egui::Vec2 = vec2(200.0, 18.0);
+/// Tamanho da caixa reservada ao rótulo do eixo Y quando ele está vazio.
+const YLABEL_BOX: egui::Vec2 = vec2(18.0, 200.0);
+/// Tamanho do marcador que aponta a série escolhida no clique.
+const PICK_DOT: egui::Vec2 = vec2(5.0, 5.0);
+/// Tamanho da amostra de cor da legenda dos gráficos de pizza.
+const LEGEND_SWATCH: egui::Vec2 = vec2(14.0, 9.0);
+/// Deslocamento do rótulo da marca logarítmica.
+const TICK_LABEL_DY: f32 = 3.0;
+/// Deslocamento do rótulo das marcas angulares do gráfico polar.
+const POLAR_LABEL_OFFSET: egui::Vec2 = vec2(2.0, -2.0);
+/// Espessura da barra de cores, na horizontal ou na vertical.
+const COLORBAR_THICKNESS: f32 = 14.0;
+/// Corpo do texto dos valores dentro das células do mapa de calor.
+const CELL_LABEL_PT: f32 = 11.0;
+
 // ───────────────────────────── desenho ─────────────────────────────
 
 /// Onde ficou cada parte, para clicar e editar.
@@ -150,7 +190,7 @@ pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
     let title_font = font(fig, 1.1);
     let axes = plot_rect(fig, p, rect, &tick_font, ink, fig.renderer == FigureRenderer::Rust);
     lay.axes = axes;
-    lay.dots = Rect::from_center_size(pos2(axes.right() - 8.0, axes.top() - 12.0), vec2(22.0, 14.0));
+    lay.dots = Rect::from_center_size(pos2(axes.right() - 8.0, axes.top() - 12.0), DOTS);
 
     let tx = match fig.title_align {
         TextAlign::Left => (axes.left(), Align2::LEFT_BOTTOM),
@@ -160,19 +200,19 @@ pub fn interaction_layout(fig: &Fig, p: &Painter, rect: Rect) -> FigLayout {
     let sub_h = if fig.subtitle.is_empty() { 0.0 } else { 16.0 };
     let ty = axes.top() - 3.0 - sub_h;
     lay.title = if fig.title.is_empty() {
-        Rect::from_center_size(pos2(axes.center().x, ty - 9.0), vec2(220.0, 20.0))
+        Rect::from_center_size(pos2(axes.center().x, ty - 9.0), TITLE_BOX)
     } else {
         let size = p.layout_no_wrap(fig.title.clone(), title_font, ink).size();
         tx.1.anchor_size(pos2(tx.0, ty), size).expand(2.0)
     };
     lay.subtitle = if fig.subtitle.is_empty() {
-        Rect::from_center_size(pos2(axes.center().x, axes.top() - 12.0), vec2(220.0, 18.0))
+        Rect::from_center_size(pos2(axes.center().x, axes.top() - 12.0), SUBTITLE_BOX)
     } else {
         let size = p.layout_no_wrap(fig.subtitle.clone(), tick_font.clone(), ink).size();
         tx.1.anchor_size(pos2(tx.0, axes.top() - 3.0), size).expand(2.0)
     };
-    lay.xlabel = Rect::from_center_size(pos2(axes.center().x, axes.bottom() + 34.0), vec2(200.0, 18.0));
-    lay.ylabel = Rect::from_center_size(pos2(axes.left() - 48.0, axes.center().y), vec2(18.0, 200.0));
+    lay.xlabel = Rect::from_center_size(pos2(axes.center().x, axes.bottom() + 34.0), XLABEL_BOX);
+    lay.ylabel = Rect::from_center_size(pos2(axes.left() - 48.0, axes.center().y), YLABEL_BOX);
 
     let label_font = font(fig, 1.1);
     if !fig.xlabel.is_empty() {
@@ -353,7 +393,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     // posição padrão dos eixos: [0.13 0.11 0.775 0.815] da figura
     let axes = plot_rect(fig, p, rect, &tick_font, ink, true);
     lay.axes = axes;
-    lay.dots = Rect::from_center_size(pos2(axes.right() - 8.0, axes.top() - 12.0), vec2(22.0, 14.0));
+    lay.dots = Rect::from_center_size(pos2(axes.right() - 8.0, axes.top() - 12.0), DOTS);
 
     let tx = match fig.title_align {
         TextAlign::Left => (axes.left(), Align2::LEFT_BOTTOM),
@@ -363,17 +403,17 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     let sub_h = if fig.subtitle.is_empty() { 0.0 } else { 16.0 };
     let ty = axes.top() - 3.0 - sub_h;
     lay.title = if fig.title.is_empty() {
-        Rect::from_center_size(pos2(axes.center().x, ty - 9.0), vec2(220.0, 20.0))
+        Rect::from_center_size(pos2(axes.center().x, ty - 9.0), TITLE_BOX)
     } else {
         styled_text(p, pos2(tx.0, ty), tx.1, &fig.title, title_font.clone(), ink, fig.title_bold, fig.title_italic).expand(2.0)
     };
     lay.subtitle = if fig.subtitle.is_empty() {
-        Rect::from_center_size(pos2(axes.center().x, axes.top() - 12.0), vec2(220.0, 18.0))
+        Rect::from_center_size(pos2(axes.center().x, axes.top() - 12.0), SUBTITLE_BOX)
     } else {
         p.text(pos2(tx.0, axes.top() - 3.0), tx.1, &fig.subtitle, tick_font.clone(), ink).expand(2.0)
     };
-    lay.xlabel = Rect::from_center_size(pos2(axes.center().x, axes.bottom() + 34.0), vec2(200.0, 18.0));
-    lay.ylabel = Rect::from_center_size(pos2(axes.left() - 48.0, axes.center().y), vec2(18.0, 200.0));
+    lay.xlabel = Rect::from_center_size(pos2(axes.center().x, axes.bottom() + 34.0), XLABEL_BOX);
+    lay.ylabel = Rect::from_center_size(pos2(axes.left() - 48.0, axes.center().y), YLABEL_BOX);
 
     if fig.kind.is_pie() || fig.kind.is_polar() || fig.kind.is_3d() {
         if fig.kind.is_pie() {
@@ -417,26 +457,26 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
         for w in xt.windows(2) {
             for k in 1..5 {
                 let x = mx(w[0] + (w[1] - w[0]) * k as f64 / 5.0);
-                p.line_segment([pos2(x, axes.top()), pos2(x, axes.bottom())], Stroke::new(0.5_f32, minor_c));
+                p.line_segment([pos2(x, axes.top()), pos2(x, axes.bottom())], Stroke::new(MINOR_HAIRLINE, minor_c));
             }
         }
         for w in yt.windows(2) {
             for k in 1..5 {
                 let y = my(w[0] + (w[1] - w[0]) * k as f64 / 5.0);
-                p.line_segment([pos2(axes.left(), y), pos2(axes.right(), y)], Stroke::new(0.5_f32, minor_c));
+                p.line_segment([pos2(axes.left(), y), pos2(axes.right(), y)], Stroke::new(MINOR_HAIRLINE, minor_c));
             }
         }
     }
     if fig.xgrid {
         for v in &xt {
             let x = mx(*v);
-            p.line_segment([pos2(x, axes.top()), pos2(x, axes.bottom())], Stroke::new(0.8_f32, grid_c));
+            p.line_segment([pos2(x, axes.top()), pos2(x, axes.bottom())], Stroke::new(HAIRLINE, grid_c));
         }
     }
     if fig.ygrid {
         for v in &yt {
             let y = my(*v);
-            p.line_segment([pos2(axes.left(), y), pos2(axes.right(), y)], Stroke::new(0.8_f32, grid_c));
+            p.line_segment([pos2(axes.left(), y), pos2(axes.right(), y)], Stroke::new(HAIRLINE, grid_c));
         }
     }
 
@@ -473,7 +513,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                         let cx = i as f64 + 1.0 - group / 2.0 + bw * (si as f64 + 0.5);
                         let r = Rect::from_two_pos(pos2(mx(cx - bw / 2.0), my(v)), pos2(mx(cx + bw / 2.0), base_y));
                         pc.rect_filled(r, 0.0, lp.color);
-                        pc.rect_stroke(r, 0.0, Stroke::new(0.5_f32, ink), StrokeKind::Middle);
+                        pc.rect_stroke(r, 0.0, Stroke::new(MINOR_HAIRLINE, ink), StrokeKind::Middle);
                         pts.push(r.center_top());
                     }
                 }
@@ -499,7 +539,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                         for w in runs().flat_map(|run| run.windows(2)) {
                             pc.add(Shape::convex_polygon(vec![w[0], w[1], pos2(w[1].x, base), pos2(w[0].x, base)], lp.color, Stroke::NONE));
                         }
-                        for run in runs() { dashed(&pc, run, Stroke::new(0.8_f32, ink), lp.dash); }
+                        for run in runs() { dashed(&pc, run, Stroke::new(HAIRLINE, ink), lp.dash); }
                     }
                     FigKind::Scatter => {
                         for q in &valid {
@@ -511,7 +551,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                             let t = if bubble_hi > bubble_lo { ((*v - bubble_lo) / (bubble_hi - bubble_lo)) as f32 } else { 0.5 };
                             let radius = 4.0 + 12.0 * t;
                             pc.circle_filled(*q, radius, Color32::from_rgba_unmultiplied(lp.color.r(), lp.color.g(), lp.color.b(), 130));
-                            pc.circle_stroke(*q, radius, Stroke::new(0.8_f32, lp.color));
+                            pc.circle_stroke(*q, radius, Stroke::new(HAIRLINE, lp.color));
                         }
                     }
                     FigKind::Stairs => {
@@ -541,7 +581,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                 }
                 if pick == Some(Pick::Line(si)) {
                     for q in valid.iter().step_by((valid.len() / 12).max(1)) {
-                        pc.rect_filled(Rect::from_center_size(*q, vec2(5.0, 5.0)), 0.0, Color32::from_rgb(0x00, 0x72, 0xbd));
+                        pc.rect_filled(Rect::from_center_size(*q, PICK_DOT), 0.0, Color32::from_rgb(0x00, 0x72, 0xbd));
                     }
                 }
                 lay.lines.push(valid);
@@ -558,7 +598,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                     })
                     .collect();
                 for run in pts.split(|q| !q.is_finite()).filter(|run| run.len() > 1) {
-                    pc.add(Shape::line(run.to_vec(), Stroke::new(0.9_f32, col)));
+                    pc.add(Shape::line(run.to_vec(), Stroke::new(FIT_STROKE, col)));
                 }
             }
             if !fig.stat_lines.is_empty() {
@@ -571,7 +611,7 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
                     let col = ORDER[(k + 3) % ORDER.len()];
                     let yy = my(st[*i]);
                     if !yy.is_finite() { continue; }
-                    pc.extend(Shape::dashed_line(&[pos2(axes.left(), yy), pos2(axes.right(), yy)], Stroke::new(1.0_f32, col), 6.0, 3.0));
+                    pc.extend(Shape::dashed_line(&[pos2(axes.left(), yy), pos2(axes.right(), yy)], Stroke::new(OUTLINE, col), 6.0, 3.0));
                     pc.text(pos2(axes.right() - 4.0, yy - 2.0), Align2::RIGHT_BOTTOM, format!("y {}", STAT_NAMES[*i]), tick_font.clone(), col);
                 }
             }
@@ -659,10 +699,10 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     // Eixos selecionados: só a moldura fina. As alças de redimensionar são desenhadas pela
     // janela, e só quando o ponteiro está na borda (`axes_resize_handles`).
     if pick == Some(Pick::Axes) {
-        p.rect_stroke(axes, 0.0, Stroke::new(1.0_f32, Color32::from_rgb(0x00, 0x5f, 0xb8)), StrokeKind::Outside);
+        p.rect_stroke(axes, 0.0, Stroke::new(OUTLINE, Color32::from_rgb(0x00, 0x5f, 0xb8)), StrokeKind::Outside);
     }
     if pick == Some(Pick::Title) {
-        p.rect_stroke(lay.title, 0.0, Stroke::new(1.0_f32, Color32::from_rgb(0x00, 0x72, 0xbd)), StrokeKind::Outside);
+        p.rect_stroke(lay.title, 0.0, Stroke::new(OUTLINE, Color32::from_rgb(0x00, 0x72, 0xbd)), StrokeKind::Outside);
     }
     lay
 }
@@ -674,7 +714,7 @@ pub(super) fn paint_tick_label(p: &Painter, at: Pos2, align: Align2, v: f64, log
         let base = p.layout_no_wrap(if v < 0.0 { "−10" } else { "10" }.into(), f.clone(), c);
         let sup = p.layout_no_wrap(k.to_string(), FontId::new(f.size * 0.72, f.family.clone()), c);
         let w = base.size().x + sup.size().x;
-        let r = align.anchor_size(at + vec2(0.0, 3.0), vec2(w, base.size().y));
+        let r = align.anchor_size(at + vec2(0.0, TICK_LABEL_DY), vec2(w, base.size().y));
         let bw = base.size().x;
         p.galley(r.min, base, c);
         p.galley(pos2(r.min.x + bw, r.min.y - 5.0), sup, c);
@@ -837,14 +877,14 @@ fn paint_legend(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32, li
     let horizontal = fig.inspector.legend.orientation == LegendOrientation::Horizontal;
     let mut x = r.left();
     p.rect_filled(r, 0.0, fig.axes_fill());
-    p.rect_stroke(r, 0.0, Stroke::new(0.8_f32, ink), StrokeKind::Inside);
+    p.rect_stroke(r, 0.0, Stroke::new(HAIRLINE, ink), StrokeKind::Inside);
     for (i, (t, c, d)) in entries.iter().enumerate() {
         let y = r.top() + 3.0 + row * (if horizontal { 0.0 } else { i as f32 } + 0.5);
         let right = if horizontal { x + p.layout_no_wrap(t.clone(), f.clone(), ink).size().x + 46.0 } else { r.right() - 6.0 };
         if fig.kind.is_pie() {
-            p.rect_filled(Rect::from_center_size(pos2(x + 18.0, y), vec2(14.0, 9.0)), 0.0, *c);
+            p.rect_filled(Rect::from_center_size(pos2(x + 18.0, y), LEGEND_SWATCH), 0.0, *c);
         } else {
-            dashed(p, &[pos2(x + 6.0, y), pos2(x + 36.0, y)], Stroke::new(1.0_f32, *c), *d);
+            dashed(p, &[pos2(x + 6.0, y), pos2(x + 36.0, y)], Stroke::new(OUTLINE, *c), *d);
         }
         p.text(pos2(right, y), Align2::RIGHT_CENTER, t, f.clone(), ink);
         if horizontal { x = right; }
@@ -872,7 +912,7 @@ fn paint_colorbar(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32) 
         West => (axes.left() + 14.0, axes.top()),
         WestOutside => (axes.left() - 28.0, axes.top()),
     };
-    let size = if horizontal { vec2(axes.width(), 14.0) } else { vec2(14.0, axes.height()) };
+    let size = if horizontal { vec2(axes.width(), COLORBAR_THICKNESS) } else { vec2(COLORBAR_THICKNESS, axes.height()) };
     let bar = Rect::from_min_size(pos2(x, y), size);
     let n = 64;
     for i in 0..n {
@@ -885,7 +925,7 @@ fn paint_colorbar(fig: &Fig, p: &Painter, axes: Rect, f: &FontId, ink: Color32) 
         };
         p.rect_filled(r, 0.0, fig.colormap.at(t0 as f64));
     }
-    let stroke = Stroke::new(0.8_f32, ink);
+    let stroke = Stroke::new(HAIRLINE, ink);
     p.rect_stroke(bar, 0.0, stroke, StrokeKind::Middle);
     let (lo, hi) = if fig.kind.uses_grid() { grid_range(fig) } else { (0.0, 1.0) };
     let axis = Axis { limits: [lo, hi], log: false };
@@ -917,7 +957,7 @@ fn paint_grid_kind(fig: &Fig, p: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(
                         None => p.rect_filled(rect, 0.0, Color32::from_gray(230)),
                     };
                     if fig.kind == FigKind::Pcolor {
-                        p.rect_stroke(rect, 0.0, Stroke::new(0.4_f32, Color32::from_gray(120)), StrokeKind::Inside);
+                        p.rect_stroke(rect, 0.0, Stroke::new(CELL_EDGE_STROKE, Color32::from_gray(120)), StrokeKind::Inside);
                     }
                 }
             }
@@ -967,7 +1007,7 @@ fn paint_grid_kind(fig: &Fig, p: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(
                         p.rect_filled(rect, 0.0, col);
                         if roomy {
                             let light = (col.r() as u32 + col.g() as u32 + col.b() as u32) > 380;
-                            p.text(rect.center(), Align2::CENTER_CENTER, fmt_g(v, 4), FontId::proportional(11.0), if light { Color32::BLACK } else { Color32::WHITE });
+                            p.text(rect.center(), Align2::CENTER_CENTER, fmt_g(v, 4), FontId::proportional(CELL_LABEL_PT), if light { Color32::BLACK } else { Color32::WHITE });
                         }
                     }
                     None => {
@@ -981,7 +1021,7 @@ fn paint_grid_kind(fig: &Fig, p: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(
     // contour: linhas de nível por "marching squares", 9 níveis entre o mínimo e o máximo
     for k in 1..10 {
         let lv = lo + (hi - lo) * k as f64 / 10.0;
-        let st = Stroke::new(1.2_f32, fig.colormap.at(t(lv)));
+        let st = Stroke::new(LEVEL_STROKE, fig.colormap.at(t(lv)));
         for r in 0..nr.saturating_sub(1) {
             for c in 0..nc.saturating_sub(1) {
                 let (Some(a), Some(b), Some(cc), Some(d)) = (fig.data.at(r, c), fig.data.at(r, c + 1), fig.data.at(r + 1, c + 1), fig.data.at(r + 1, c)) else { continue };
@@ -1026,7 +1066,7 @@ fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64)
     let tip = |r: Rect| if horizontal { r.right_center() } else { r.center_top() };
     let draw = |r: Rect, col: Color32| {
         pc.rect_filled(r, 0.0, col);
-        pc.rect_stroke(r, 0.0, Stroke::new(0.5_f32, ink), StrokeKind::Middle);
+        pc.rect_stroke(r, 0.0, Stroke::new(MINOR_HAIRLINE, ink), StrokeKind::Middle);
     };
     match fig.kind {
         FigKind::Barh => {
@@ -1086,7 +1126,7 @@ fn paint_bars(fig: &Fig, pc: &Painter, mx: &dyn Fn(f64) -> f32, my: &dyn Fn(f64)
                 .collect();
             let orange = ORDER[1 % ORDER.len()];
             let line: Vec<_> = line.into_iter().filter(|q| q.is_finite()).collect();
-            if line.len() > 1 { pc.add(Shape::line(line.clone(), Stroke::new(1.4_f32, orange))); }
+            if line.len() > 1 { pc.add(Shape::line(line.clone(), Stroke::new(ACCUM_STROKE, orange))); }
             for q in line {
                 pc.circle_filled(q, 2.8, orange);
             }
@@ -1119,15 +1159,15 @@ fn paint_polar(fig: &Fig, p: &Painter, axes: Rect) {
     let to = |theta: f32, value: f64| c + vec2(theta.cos(), -theta.sin()) * (radius * (value / top) as f32);
     p.circle_filled(c, radius, fig.axes_fill());
     for k in 1..=4 {
-        p.circle_stroke(c, radius * k as f32 / 4.0, Stroke::new(0.8_f32, grid));
-        p.text(to(TAU * 0.125, top * k as f64 / 4.0) + vec2(2.0, -2.0), Align2::LEFT_BOTTOM, tick_label(top * k as f64 / 4.0), font(fig, 0.9), ink);
+        p.circle_stroke(c, radius * k as f32 / 4.0, Stroke::new(HAIRLINE, grid));
+        p.text(to(TAU * 0.125, top * k as f64 / 4.0) + POLAR_LABEL_OFFSET, Align2::LEFT_BOTTOM, tick_label(top * k as f64 / 4.0), font(fig, 0.9), ink);
     }
     for k in 0..12 {
         let theta = TAU * k as f32 / 12.0;
-        p.line_segment([c, to(theta, top)], Stroke::new(0.8_f32, grid));
+        p.line_segment([c, to(theta, top)], Stroke::new(HAIRLINE, grid));
         p.text(to(theta, top * 1.12), Align2::CENTER_CENTER, format!("{}°", k * 30), font(fig, 1.0), ink);
     }
-    p.circle_stroke(c, radius, Stroke::new(1.0_f32, ink));
+    p.circle_stroke(c, radius, Stroke::new(OUTLINE, ink));
     if fig.kind == FigKind::Polarhistogram {
         let lp = &fig.lines[0];
         let fill = Color32::from_rgba_unmultiplied(lp.color.r(), lp.color.g(), lp.color.b(), 150);
@@ -1143,7 +1183,7 @@ fn paint_polar(fig: &Fig, p: &Painter, axes: Rect) {
             for j in 1..pts.len() - 1 {
                 p.add(Shape::convex_polygon(vec![c, pts[j], pts[j + 1]], fill, Stroke::NONE));
             }
-            p.add(Shape::closed_line(pts, Stroke::new(0.8_f32, lp.color)));
+            p.add(Shape::closed_line(pts, Stroke::new(HAIRLINE, lp.color)));
         }
         return;
     }
@@ -1189,7 +1229,7 @@ fn paint_pie(fig: &Fig, p: &Painter, axes: Rect) {
         for k in 1..pts.len() - 1 {
             p.add(Shape::convex_polygon(vec![c, pts[k], pts[k + 1]], col, Stroke::NONE));
         }
-        p.add(Shape::closed_line(pts, Stroke::new(0.8_f32, ink)));
+        p.add(Shape::closed_line(pts, Stroke::new(HAIRLINE, ink)));
         let am = (a0 + a1) / 2.0;
         if frac >= 0.01 {
             p.text(c + vec2(am.cos(), am.sin()) * (r + 16.0), Align2::CENTER_CENTER, format!("{}%", (frac * 100.0).round()), font(fig, 1.0), ink);
@@ -1198,7 +1238,7 @@ fn paint_pie(fig: &Fig, p: &Painter, axes: Rect) {
     }
     if fig.kind == FigKind::Donut {
         p.circle_filled(c, r * 0.5, fig.bg());
-        p.circle_stroke(c, r * 0.5, Stroke::new(0.8_f32, ink));
+        p.circle_stroke(c, r * 0.5, Stroke::new(HAIRLINE, ink));
     }
 }
 

@@ -7,6 +7,59 @@ use crate::commands::WorkspaceShortcut;
 use super::menus::*;
 use super::*;
 
+/// Espessura de um traço de 1 px: contorno das barras, do campo de caminho e do cabeçalho do Files.
+const HAIRLINE: f32 = 1.0;
+/// Margem interna da barra de endereço (desenho do componente).
+const ADDRESS_BAR_MARGIN: egui::Margin = egui::Margin::symmetric(6, 3);
+/// Margem interna do campo de caminho da barra de endereço (desenho do componente).
+const PATH_FIELD_MARGIN: egui::Margin = egui::Margin::symmetric(6, 1);
+/// Margem interna da barra de status (desenho do componente).
+const STATUS_BAR_MARGIN: egui::Margin = egui::Margin::symmetric(8, 3);
+/// Margem interna da pastilha de kernel da barra de status (desenho do componente).
+const STATUS_CHIP_MARGIN: egui::Margin = egui::Margin::symmetric(8, 1);
+/// Raio dos cantos da pastilha de kernel da barra de status (desenho do componente).
+const STATUS_CHIP_RADIUS: u8 = 4;
+/// Caixa de um botão de pasta da barra de endereço (desenho do componente).
+const FOLDER_BUTTON_SIZE: egui::Vec2 = egui::Vec2::new(21.0, 20.0);
+/// Caixa do ponto de status do kernel na barra de status (desenho do componente).
+const STATUS_DOT_SIZE: egui::Vec2 = egui::Vec2::new(9.0, 9.0);
+/// Caixa da seta do seletor de kernel na barra de status (desenho do componente).
+const STATUS_CARET_SIZE: egui::Vec2 = egui::Vec2::new(10.0, 10.0);
+/// Espaço entre os botões e o campo de caminho da barra de endereço.
+const ADDRESS_PATH_GAP: f32 = 4.0;
+/// Espaço entre a pastilha de kernel e o estado do kernel na barra de status.
+const STATUS_GAP_S: f32 = 6.0;
+/// Espaço antes do aviso de conexão na barra de status.
+const STATUS_GAP_M: f32 = 10.0;
+/// Espaço antes do toast na barra de status.
+const STATUS_GAP_L: f32 = 16.0;
+/// Altura do cabeçalho de colunas do painel Files (desenho do componente).
+const FILES_HEADER_H: f32 = 20.0;
+/// Altura de uma linha da árvore de arquivos (desenho do componente).
+const FILE_ROW_H: f32 = 21.0;
+/// Largura da seta de expandir de uma linha da árvore de arquivos (desenho do componente).
+const FILE_ARROW_W: f32 = 16.0;
+/// Caixa do ícone de arquivo ou pasta na árvore de arquivos (desenho do componente).
+const FILE_ICON_SIZE: egui::Vec2 = egui::Vec2::new(16.0, 16.0);
+/// Corpo do rótulo das colunas do Files e do tamanho dos arquivos.
+const FILES_LABEL_PT: f32 = 11.5;
+/// Corpo do nome do arquivo na lista do Files.
+const FILES_NAME_PT: f32 = 12.5;
+/// Espessura da seta de ordenação do cabeçalho do Files (desenho do componente).
+const SORT_ARROW_STROKE_W: f32 = 1.2;
+/// Meia-largura das hastes da seta de ordenação do Files (desenho do componente).
+const SORT_ARROW_HALF_W: f32 = 3.0;
+/// Altura das hastes da seta de ordenação do Files (desenho do componente).
+const SORT_ARROW_HALF_H: f32 = 3.5;
+/// Espaço antes de "(pasta vazia)" na lista de arquivos.
+const FILES_EMPTY_GAP: f32 = 8.0;
+/// Triângulo da pasta aberta na árvore de arquivos (desenho do componente).
+const FOLDER_OPEN_TRIANGLE: [egui::Vec2; 3] = [vec2(-4.0, -2.0), vec2(4.0, -2.0), vec2(0.0, 3.0)];
+/// Triângulo da pasta fechada na árvore de arquivos (desenho do componente).
+const FOLDER_CLOSED_TRIANGLE: [egui::Vec2; 3] = [vec2(-2.0, -4.0), vec2(3.0, 0.0), vec2(-2.0, 4.0)];
+/// Margem interna do campo de busca do painel Command History (desenho do componente).
+const HISTORY_SEARCH_MARGIN: egui::Vec2 = egui::Vec2::new(4.0, 2.0);
+
 fn workspace_menu_row(
     ui: &mut egui::Ui,
     label: &str,
@@ -43,13 +96,13 @@ impl MATCraft {
         let mut acts = vec![];
         egui::Panel::top("address")
             .exact_size(28.0)
-            .frame(egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(egui::Margin::symmetric(6, 3)).stroke(Stroke::new(1.0_f32, crate::theme::border())))
+            .frame(egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(ADDRESS_BAR_MARGIN).stroke(Stroke::new(HAIRLINE, crate::theme::border())))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     let c = crate::theme::context_blue();
                     let folder_button = |ui: &mut egui::Ui, icon, color, enabled| {
-                        sized_icon_button(ui, icon, color, vec2(21.0, 20.0), 16.0, enabled)
+                        sized_icon_button(ui, icon, color, FOLDER_BUTTON_SIZE, 16.0, enabled)
                     };
                     if folder_button(ui, Icon::ArrowLeft, c, !self.back.is_empty()).on_hover_text("Voltar à pasta anterior").clicked() {
                         acts.push(Action::FolderBack);
@@ -97,10 +150,10 @@ impl MATCraft {
                             }
                         }
                     }
-                    ui.add_space(4.0);
+                    ui.add_space(ADDRESS_PATH_GAP);
                     let path_width = ui.available_width();
-                    let path_frame = egui::Frame::new().fill(Color32::WHITE)
-                        .stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(egui::Margin::symmetric(6, 1));
+                    let path_frame = egui::Frame::new().fill(crate::theme::sunken())
+                        .stroke(Stroke::new(HAIRLINE, crate::theme::border())).inner_margin(PATH_FIELD_MARGIN);
                     path_frame.show(ui, |ui| {
                         ui.set_width((path_width - path_frame.total_margin().sum().x).max(0.0));
                         egui::ScrollArea::horizontal()
@@ -160,20 +213,20 @@ impl MATCraft {
         let mut open_kernel = None;
         egui::Panel::bottom("status")
             .exact_size(28.0)
-            .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin::symmetric(8, 3)).stroke(Stroke::new(1.0_f32, crate::theme::border())))
+            .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(STATUS_BAR_MARGIN).stroke(Stroke::new(HAIRLINE, crate::theme::border())))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
                     let r = egui::Frame::new()
                         .fill(crate::theme::panel_head())
-                        .stroke(Stroke::new(1.0_f32, crate::theme::border()))
-                        .corner_radius(4)
-                        .inner_margin(egui::Margin::symmetric(8, 1))
+                        .stroke(Stroke::new(HAIRLINE, crate::theme::border()))
+                        .corner_radius(STATUS_CHIP_RADIUS)
+                        .inner_margin(STATUS_CHIP_MARGIN)
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                let (r, _) = ui.allocate_exact_size(vec2(9.0, 9.0), Sense::hover());
+                                let (r, _) = ui.allocate_exact_size(STATUS_DOT_SIZE, Sense::hover());
                                 ui.painter().circle_filled(r.center(), 4.0, dot);
                                 ui.label(RichText::new(&label).color(crate::theme::text()));
-                                let (cr, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+                                let (cr, _) = ui.allocate_exact_size(STATUS_CARET_SIZE, Sense::hover());
                                 widgets::caret(ui.painter(), cr.center(), crate::theme::muted());
                             });
                         })
@@ -183,14 +236,14 @@ impl MATCraft {
                     if r.clicked() {
                         open_kernel = Some(r.clone());
                     }
-                    ui.add_space(6.0);
+                    ui.add_space(STATUS_GAP_S);
                     ui.label(RichText::new(status).color(crate::theme::text()));
                     if !self.connection.is_connected() {
-                        ui.add_space(10.0);
+                        ui.add_space(STATUS_GAP_M);
                         ui.label(RichText::new(self.connection.label()).color(RED));
                     }
                     if let Some((t, _)) = &self.toast {
-                        ui.add_space(16.0);
+                        ui.add_space(STATUS_GAP_L);
                         ui.label(RichText::new(t).color(RED));
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -283,7 +336,7 @@ impl MATCraft {
     fn files_panel(&mut self, ui: &mut egui::Ui) {
         self.refresh_files_if_changed();
         ui.ctx().request_repaint_after(Duration::from_secs(1));
-        let (r, header) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
+        let (r, header) = ui.allocate_exact_size(vec2(ui.available_width(), FILES_HEADER_H), Sense::click());
         header.context_menu(|ui| self.folder_context_menu(ui));
         if self.file_view.mark_off_path && !self.file_view.paths_requested
             && matches!(self.active_lang(), Lang::Python | Lang::Julia)
@@ -312,25 +365,25 @@ impl MATCraft {
                 self.file_view.sort_by(by_size);
             }
             let (x, align) = if by_size { (r.right() - 10.0, Align2::RIGHT_CENTER) } else { (r.left() + 26.0, Align2::LEFT_CENTER) };
-            let text = ui.painter().text(pos2(x, r.center().y), align, label, FontId::proportional(11.5), crate::theme::muted());
+            let text = ui.painter().text(pos2(x, r.center().y), align, label, FontId::proportional(FILES_LABEL_PT), crate::theme::muted());
             if self.file_view.sort_by_size == by_size {
                 // seta da ordem: no fim da coluna Name, e à esquerda do texto Size
                 let center = pos2(if by_size { text.left() - 7.0 } else { column.right() - 12.0 }, r.center().y);
                 let up = if self.file_view.descending { -1.0 } else { 1.0 };
-                let stroke = Stroke::new(1.2_f32, crate::theme::text());
+                let stroke = Stroke::new(SORT_ARROW_STROKE_W, crate::theme::text());
                 let tip = center - vec2(0.0, 4.5 * up);
                 ui.painter().line_segment([center + vec2(0.0, 4.5 * up), tip], stroke);
-                ui.painter().line_segment([tip, tip + vec2(-3.0, 3.5 * up)], stroke);
-                ui.painter().line_segment([tip, tip + vec2(3.0, 3.5 * up)], stroke);
+                ui.painter().line_segment([tip, tip + vec2(-SORT_ARROW_HALF_W, SORT_ARROW_HALF_H * up)], stroke);
+                ui.painter().line_segment([tip, tip + vec2(SORT_ARROW_HALF_W, SORT_ARROW_HALF_H * up)], stroke);
             }
         }
-        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
         let mut acts = vec![];
 
         egui::ScrollArea::vertical().id_salt("files").auto_shrink([false, false]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             if self.files.is_empty() {
-                ui.add_space(8.0);
+                ui.add_space(FILES_EMPTY_GAP);
                 ui.label(RichText::new("   (pasta vazia)").color(crate::theme::muted()));
             }
             self.file_tree_rows(ui, self.files.clone(), 0, off_path, &mut acts);
@@ -359,9 +412,9 @@ impl MATCraft {
             }
             let path = f.path.clone();
             let indent = depth as f32 * 16.0;
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 21.0), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), FILE_ROW_H), Sense::hover());
             let arrow_x = (r.left() + indent).min(r.right() - 16.0).max(r.left());
-            let arrow = egui::Rect::from_min_size(pos2(arrow_x, r.top()), vec2(16.0, r.height()));
+            let arrow = egui::Rect::from_min_size(pos2(arrow_x, r.top()), vec2(FILE_ARROW_W, r.height()));
             let mut expanded = self.file_view.expanded.contains(&path);
             if f.expandable {
                 let toggle = ui.interact(arrow, ui.id().with((&path, "expand")), Sense::click());
@@ -384,9 +437,9 @@ impl MATCraft {
             if f.expandable {
                 let center = arrow.center();
                 let offsets = if expanded {
-                    [vec2(-4.0, -2.0), vec2(4.0, -2.0), vec2(0.0, 3.0)]
+                    FOLDER_OPEN_TRIANGLE
                 } else {
-                    [vec2(-2.0, -4.0), vec2(3.0, 0.0), vec2(-2.0, 4.0)]
+                    FOLDER_CLOSED_TRIANGLE
                 };
                 ui.painter().add(egui::Shape::convex_polygon(
                     offsets.into_iter().map(|offset| center + offset).collect(),
@@ -395,7 +448,7 @@ impl MATCraft {
                 ));
             }
             let lang = Lang::from_path(&f.name);
-            let icon_rect = egui::Rect::from_min_size(pos2(arrow.right() + 2.0, r.center().y - 8.0), vec2(16.0, 16.0));
+            let icon_rect = egui::Rect::from_min_size(pos2(arrow.right() + 2.0, r.center().y - 8.0), FILE_ICON_SIZE);
             if f.is_dir {
                 icons::paint(ui.painter(), icon_rect, Icon::Folder, AMBER);
             } else {
@@ -409,10 +462,10 @@ impl MATCraft {
             }
             ui.painter().with_clip_rect(r.with_max_x(name_end)).text(
                 pos2(name_start, r.center().y), Align2::LEFT_CENTER, &f.name,
-                FontId::proportional(12.5), if off_path && !f.is_dir { crate::theme::muted() } else { crate::theme::text() },
+                FontId::proportional(FILES_NAME_PT), if off_path && !f.is_dir { crate::theme::muted() } else { crate::theme::text() },
             );
             if !f.is_dir && !self.file_view.hide_size {
-                ui.painter().text(pos2(r.right() - 10.0, r.center().y), Align2::RIGHT_CENTER, human_size(f.size), FontId::proportional(11.5), crate::theme::muted());
+                ui.painter().text(pos2(r.right() - 10.0, r.center().y), Align2::RIGHT_CENTER, human_size(f.size), FontId::proportional(FILES_LABEL_PT), crate::theme::muted());
             }
             if resp.clicked() {
                 if ui.input(|input| input.modifiers.command) {
@@ -998,7 +1051,7 @@ impl MATCraft {
             let search = ui.add_sized(
                 [(width - toolbar_width).max(0.0), 22.0],
                 egui::TextEdit::singleline(&mut self.history_filter).hint_text("Search")
-                    .desired_width(0.0).margin(vec2(4.0, 2.0)),
+                    .desired_width(0.0).margin(HISTORY_SEARCH_MARGIN),
             );
             if std::mem::take(&mut self.history_focus) { search.request_focus(); }
             changed = search.changed();

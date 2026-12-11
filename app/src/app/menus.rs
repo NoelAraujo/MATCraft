@@ -7,6 +7,43 @@ use super::script_execution::{octave_enable_message, octave_executable_present, 
 const MENU_W: f32 = 250.0;
 const EDITOR_COMMAND_BLUE: Color32 = Color32::from_rgb(0x16, 0x56, 0xa7);
 
+/// Margem interna do quadro do menu suspenso (desenho do componente).
+const MENU_FRAME_MARGIN: i8 = 4;
+/// Raio do realce de hover nos itens de menu e nos botões de ícone.
+const HOVER_RADIUS: f32 = 3.0;
+/// Largura da barra vertical de destaque do item de menu em hover.
+const ACCENT_BAR_W: f32 = 2.0;
+/// Raio da barra vertical de destaque do item de menu.
+const ACCENT_BAR_RADIUS: f32 = 1.0;
+/// Corpo do título nas linhas de menu detalhadas.
+const ROW_TITLE_PT: f32 = 12.5;
+/// Corpo do detalhe nas linhas de menu detalhadas.
+const ROW_DETAIL_PT: f32 = 10.5;
+/// Corpo do atalho nas linhas de menu.
+const SHORTCUT_PT: f32 = 11.0;
+/// Recuo horizontal do detalhe dentro da linha de menu.
+const ROW_DETAIL_INSET: f32 = 8.0;
+/// Espaço pequeno entre seções de menu.
+const GAP_4: f32 = 4.0;
+/// Espaço entre seções de menu e entre os botões grandes da galeria.
+const GAP_6: f32 = 6.0;
+/// Espaço entre seções de diálogo.
+const GAP_8: f32 = 8.0;
+/// Espaço entre seções de diálogo e entre colunas de grade.
+const GAP_12: f32 = 12.0;
+/// Diâmetro do indicador de status do kernel na lista de kernels.
+const STATUS_DOT: f32 = 10.0;
+/// Corpo do rótulo de painel no menu de layout.
+const PANEL_LABEL_PT: f32 = 11.5;
+/// Corpo do ponto de interrogação do diálogo de exclusão do workspace.
+const DIALOG_QUESTION_PT: f32 = 26.0;
+/// Altura da célula das tabelas de diálogo.
+const CELL_H: f32 = 22.0;
+/// Espessura do traço da grade de células.
+const HAIRLINE: f32 = 0.5;
+/// Corpo do texto das células de tabela.
+const CELL_PT: f32 = 12.0;
+
 pub(super) fn dialog_window(title: impl egui::IntoAtoms<'static>, width: f32) -> egui::Window<'static> {
     egui::Window::new(title).collapsible(false).default_width(width)
 }
@@ -151,8 +188,8 @@ fn detailed_menu_row(
         if enabled { Sense::click() } else { Sense::hover() });
     let painter = ui.painter();
     if enabled && response.hovered() {
-        painter.rect_filled(rect, 3.0, crate::theme::hover());
-        painter.rect_filled(egui::Rect::from_min_size(rect.min, vec2(2.0, height)), 1.0, BLUE);
+        painter.rect_filled(rect, HOVER_RADIUS, crate::theme::hover());
+        painter.rect_filled(egui::Rect::from_min_size(rect.min, vec2(ACCENT_BAR_W, height)), ACCENT_BAR_RADIUS, BLUE);
     }
     if let Some((icon, color, size)) = icon {
         let center = pos2(rect.left() + 16.0, rect.center().y);
@@ -160,14 +197,14 @@ fn detailed_menu_row(
     }
     let x = rect.left() + 32.0;
     let y = rect.center().y - if detail.is_empty() { 0.0 } else { 8.0 };
-    let shortcut_font = FontId::proportional(11.0);
+    let shortcut_font = FontId::proportional(SHORTCUT_PT);
     let shortcut_width = painter.layout_no_wrap(shortcut.into(), shortcut_font.clone(), crate::theme::muted()).size().x;
     painter.with_clip_rect(rect.with_max_x(rect.right() - shortcut_width - 12.0))
-        .text(pos2(x, y), Align2::LEFT_CENTER, title, FontId::proportional(12.5), title_color);
+        .text(pos2(x, y), Align2::LEFT_CENTER, title, FontId::proportional(ROW_TITLE_PT), title_color);
     painter.text(pos2(rect.right() - 8.0, y), Align2::RIGHT_CENTER, shortcut, shortcut_font, crate::theme::muted());
     if !detail.is_empty() {
-        painter.with_clip_rect(rect.shrink2(vec2(8.0, 0.0))).text(pos2(x, y + 16.0),
-            Align2::LEFT_CENTER, detail, FontId::proportional(10.5), detail_color);
+        painter.with_clip_rect(rect.shrink2(vec2(ROW_DETAIL_INSET, 0.0))).text(pos2(x, y + 16.0),
+            Align2::LEFT_CENTER, detail, FontId::proportional(ROW_DETAIL_PT), detail_color);
     }
     response
 }
@@ -190,7 +227,7 @@ impl MATCraft {
             .pivot(if above { Align2::LEFT_BOTTOM } else { Align2::LEFT_TOP })
             .fixed_pos(pos)
             .show(ctx, |ui| {
-                egui::Frame::menu(ui.style()).fill(crate::theme::panel_head()).inner_margin(4).show(ui, |ui| {
+                egui::Frame::menu(ui.style()).fill(crate::theme::panel_head()).inner_margin(MENU_FRAME_MARGIN).show(ui, |ui| {
                     if key == "run_menu" {
                         ui.set_width(294.0);
                     } else if key.starts_with("home_") {
@@ -198,6 +235,7 @@ impl MATCraft {
                     } else {
                         ui.set_width(MENU_W);
                     }
+                    // design: allow[style-mutation](as linhas do menu têm de ficar coladas; o tema espaça os itens)
                     ui.spacing_mut().item_spacing.y = 0.0;
                     let mut item = |ui: &mut egui::Ui, label: &str, sc: &str, check: bool, on: bool, dot: Option<Color32>, a: Option<Action>| {
                         let response = widgets::menu_item(ui, label, sc, check, on && a.is_some(), dot);
@@ -491,7 +529,8 @@ impl MATCraft {
                             ui.set_width(580.0);
                             widgets::menu_header(ui, "MATLAB");
                             ui.horizontal_wrapped(|ui| {
-                                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                                // design: allow[style-mutation](os botões grandes da galeria precisam de 6pt entre si; o tema espaça diferente)
+                                ui.spacing_mut().item_spacing = vec2(GAP_6, GAP_6);
                                 for (l, ic, c) in [
                                     ("Class Diagram\nViewer", Icon::PathTree, GRAY),
                                     ("Code Analyzer", Icon::Help, GREEN),
@@ -507,10 +546,11 @@ impl MATCraft {
                                         .on_hover_text("Esta ferramenta ainda não está disponível no MATCraft.");
                                 }
                             });
-                            ui.add_space(4.0);
+                            ui.add_space(GAP_4);
                             widgets::menu_header(ui, "TEST AND MEASUREMENT");
                             ui.horizontal_wrapped(|ui| {
-                                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                                // design: allow[style-mutation](os botões grandes da galeria precisam de 6pt entre si; o tema espaça diferente)
+                                ui.spacing_mut().item_spacing = vec2(GAP_6, GAP_6);
                                 for (l, ic, c) in [
                                     ("Arduino\nExplorer", Icon::Cpu, TEAL),
                                     ("Hardware\nManager", Icon::Cpu, GREEN),
@@ -581,7 +621,7 @@ impl MATCraft {
                             widgets::menu_header(ui, "Mover painel");
                             for p in Panel::ALL {
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new(format!("{}:", p.label())).color(crate::theme::muted()).size(11.5));
+                                    ui.label(RichText::new(format!("{}:", p.label())).color(crate::theme::muted()).size(PANEL_LABEL_PT));
                                     for z in Zone::ALL {
                                         if ui.selectable_label(self.zone_of(p) == Some(z), z.short()).clicked() {
                                             self.actions.push(Action::DockTo(p, z));
@@ -758,9 +798,9 @@ impl MATCraft {
                     });
                 });
                 ui.separator();
-                ui.add_space(8.0);
+                ui.add_space(GAP_8);
                 ui.horizontal_top(|ui| {
-                    ui.label(RichText::new("?").color(BLUE).size(26.0).strong());
+                    ui.label(RichText::new("?").color(BLUE).size(DIALOG_QUESTION_PT).strong());
                     ui.vertical(|ui| {
                         ui.label("Are you sure you want to delete all variables in the workspace?");
                         if julia {
@@ -769,7 +809,7 @@ impl MATCraft {
                         ui.checkbox(&mut skip, "Do not show this prompt again.");
                     });
                 });
-                ui.add_space(12.0);
+                ui.add_space(GAP_12);
                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                     let button = ui.button("Cancel");
                     initial_focus(&button);
@@ -971,14 +1011,14 @@ impl MATCraft {
                 ui.heading("MATCraft");
                 let version = concat!("versão ", env!("CARGO_PKG_VERSION"));
                 copyable_label(ui, version, version);
-                ui.add_space(6.0);
+                ui.add_space(GAP_6);
                 ui.label("O MATCraft é uma interface inspirada no MATLAB que usa kernels Jupyter para executar código. O MATLAB é um programa independente e não depende do Jupyter.");
-                ui.add_space(6.0);
+                ui.add_space(GAP_6);
                 ui.label(
                     RichText::new("Atalhos: F5 executa o script · F9 executa a seleção · Ctrl+Enter executa a seção · Ctrl+Shift+Enter executa e avança · Ctrl+R comenta · Ctrl+C (Command Window) interrompe · clc limpa o console.")
                         .small(),
                 );
-                ui.add_space(6.0);
+                ui.add_space(GAP_6);
                 ui.label(RichText::new("Licença: GNU AGPL v3 ou posterior.").small().color(crate::theme::muted()));
                 close = dialog_close_button(ui) || escape;
             });
@@ -999,7 +1039,7 @@ impl MATCraft {
                             copyable_label(ui, RichText::new(text).monospace(), text);
                         }
                     });
-                    ui.add_space(8.0);
+                    ui.add_space(GAP_8);
                     ui.horizontal(|ui| {
                         if ui.button("Diagnóstico de kernels").clicked() {
                             diagnose = true;
@@ -1025,7 +1065,7 @@ impl MATCraft {
             centered_dialog("Preferences", 380.0).open(&mut open).show(ctx, |ui| {
                 let escape = dialog_escape(ui);
                 ui.set_width(380.0);
-                egui::Grid::new("prefs").num_columns(2).spacing(vec2(12.0, 8.0)).show(ui, |ui| {
+                egui::Grid::new("prefs").num_columns(2).spacing(vec2(GAP_12, GAP_8)).show(ui, |ui| {
                     ui.label("Tamanho da fonte do código");
                     let font = ui.add(egui::Slider::new(&mut self.font_size, 6.5..=39.0).step_by(1.0));
                     initial_focus(&font);
@@ -1076,7 +1116,7 @@ impl MATCraft {
                             if !d.kernels.iter().any(|k| k.language.eq_ignore_ascii_case("matlab")) {
                                 ui.label(RichText::new("MATLAB: kernel Jupyter não encontrado").strong());
                                 ui.label("O MATLAB funciona de forma independente e não precisa do Jupyter. O MATCraft, porém, usa kernels Jupyter para executar código; para executar MATLAB aqui, é necessário instalar e registrar um kernel MATLAB compatível.");
-                                ui.add_space(8.0);
+                                ui.add_space(GAP_8);
                             }
                             let octave_ready = d.kernels.iter().any(|k| k.ok && k.language.eq_ignore_ascii_case("octave"));
                             if !octave_ready {
@@ -1086,7 +1126,7 @@ impl MATCraft {
                                     OctaveAbsence::NotRegistered
                                 };
                                 ui.label(RichText::new(octave_enable_message(kind, octave_executable_present())).color(RED));
-                                ui.add_space(8.0);
+                                ui.add_space(GAP_8);
                             }
                             for p in &d.global {
                                 copyable_label(ui, RichText::new(format!("! {}", p.message)).color(RED), &p.message);
@@ -1095,9 +1135,9 @@ impl MATCraft {
                                 }
                             }
                             for k in &d.kernels {
-                                ui.add_space(6.0);
+                                ui.add_space(GAP_6);
                                 ui.horizontal(|ui| {
-                                    let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+                                    let (r, _) = ui.allocate_exact_size(vec2(STATUS_DOT, STATUS_DOT), Sense::hover());
                                     ui.painter().circle_filled(r.center(), 4.5, if k.ok { GREEN } else { RED });
                                     copyable_label(ui, RichText::new(&k.display_name).strong(), &k.display_name);
                                     ui.label(RichText::new(format!("({}, {})", k.name, k.language)).color(crate::theme::muted()));
@@ -1112,7 +1152,7 @@ impl MATCraft {
                                     }
                                 }
                             }
-                            ui.add_space(8.0);
+                            ui.add_space(GAP_8);
                             let paths = d.search_dirs.join(", ");
                             copyable_label(ui, RichText::new(format!("Pastas de kernelspecs: {paths}")).small().color(crate::theme::muted()), &paths);
                         });
@@ -1178,7 +1218,7 @@ impl MATCraft {
                 } else {
                     ui.label(format!("{name} tem alterações não salvas. Salvar executa o arquivo. Sem salvar, o texto do editor é enviado e o arquivo em disco permanece como está."));
                 }
-                ui.add_space(8.0);
+                ui.add_space(GAP_8);
                 choice = if escape {
                     Some(SaveChoice::Cancel)
                 } else {
@@ -1212,7 +1252,7 @@ impl MATCraft {
             centered_dialog("Salvar alterações?", 400.0).open(&mut open).show(ctx, |ui| {
                 let escape = dialog_escape(ui);
                 ui.label(format!("{name} tem alterações não salvas."));
-                ui.add_space(8.0);
+                ui.add_space(GAP_8);
                 choice = if escape {
                     Some(SaveChoice::Cancel)
                 } else {
@@ -1302,23 +1342,23 @@ pub(super) fn sized_icon_button(
 ) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(hit_size, if on { Sense::click() } else { Sense::hover() });
     if on && resp.hovered() {
-        ui.painter().rect_filled(r, 3.0, Color32::from_black_alpha(20));
+        ui.painter().rect_filled(r, HOVER_RADIUS, Color32::from_black_alpha(20));
     }
     icons::paint(ui.painter(), egui::Rect::from_center_size(r.center(), vec2(icon_size, icon_size)), icon, if on { c } else { c.gamma_multiply(0.35) });
     resp
 }
 
 pub(super) fn cell(ui: &mut egui::Ui, text: &str, head: bool, w: f32) {
-    let (r, _) = ui.allocate_exact_size(vec2(w, 22.0), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(w, CELL_H), Sense::hover());
     if head {
         ui.painter().rect_filled(r, 0.0, Color32::from_rgb(0xee, 0xf2, 0xf6));
     }
-    ui.painter().rect_stroke(r, 0.0, Stroke::new(0.5_f32, Color32::from_rgb(0xdd, 0xe3, 0xea)), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(r, 0.0, Stroke::new(HAIRLINE, Color32::from_rgb(0xdd, 0xe3, 0xea)), egui::StrokeKind::Inside);
     ui.painter().with_clip_rect(r.shrink(2.0)).text(
         pos2(if head { r.center().x } else { r.right() - 6.0 }, r.center().y),
         if head { Align2::CENTER_CENTER } else { Align2::RIGHT_CENTER },
         text,
-        FontId::proportional(12.0),
+        FontId::proportional(CELL_PT),
         if head { crate::theme::muted() } else { crate::theme::text() },
     );
 }

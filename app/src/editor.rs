@@ -9,6 +9,9 @@ use egui::{Color32, FontId};
 
 pub const BASE_FONT_SIZE: f32 = 13.0;
 
+/// Espessura do sublinhado que marca um cabeçalho de seção (`%%`) no realce.
+const HAIRLINE: f32 = 1.0;
+
 pub const KW: Color32 = Color32::from_rgb(0x0e, 0x00, 0xff);
 pub const STR: Color32 = Color32::from_rgb(0xa7, 0x09, 0xf5);
 pub const COMMENT: Color32 = Color32::from_rgb(0x00, 0x80, 0x13);
@@ -46,7 +49,7 @@ pub fn highlight(text: &str, lang: Lang, size: f32) -> LayoutJob {
         if lang.is_section_break(line) {
             let mut f = fmt(COMMENT);
             f.font_id = FontId::monospace(size);
-            f.underline = egui::Stroke::new(1.0_f32, Color32::from_rgb(0xb0, 0xc4, 0xde));
+            f.underline = egui::Stroke::new(HAIRLINE, Color32::from_rgb(0xb0, 0xc4, 0xde));
             job.append(line, 0.0, TextFormat { color: Color32::from_rgb(0x02, 0x60, 0x07), ..f });
             continue;
         }

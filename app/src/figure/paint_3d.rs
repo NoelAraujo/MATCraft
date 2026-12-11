@@ -5,6 +5,30 @@ use super::model::{Fig, FigData, FigKind};
 use super::paint::{font, grid_range, paint_tick_label};
 use egui::{pos2, vec2, Align2, Color32, Painter, Pos2, Rect, Shape, Stroke};
 
+// ───────────────────────────── dimensões do desenho ─────────────────────────────
+// Medidas da cena 3D desenhada (e não do chrome): o tema não tem token para elas.
+
+/// Traço de 0,6 px das marcas dos eixos e da caixa da cena.
+const HAIRLINE: f32 = 0.6;
+/// Traço de 1 px das hastes do stem3.
+const STEM_STROKE: f32 = 1.0;
+/// Traço de 1,2 px dos anéis dos marcadores do stem3.
+const MARKER_STROKE: f32 = 1.2;
+/// Traço de 0,4 px das arestas das faces das barras e das fitas.
+const CELL_EDGE_STROKE: f32 = 0.4;
+/// Traço de 1,3 px das linhas de nível e das curvas do waterfall.
+const LEVEL_STROKE: f32 = 1.3;
+/// Traço de 1,1 px das linhas de nível desenhadas no piso (surfc).
+const FLOOR_LEVEL_STROKE: f32 = 1.1;
+/// Traço de 0,9 px das arestas do arame do mesh.
+const WIRE_STROKE: f32 = 0.9;
+/// Deslocamento do rótulo das marcas do eixo X.
+const TICK_OFFSET_X: egui::Vec2 = vec2(4.0, 4.0);
+/// Deslocamento do rótulo das marcas do eixo Y.
+const TICK_OFFSET_Y: egui::Vec2 = vec2(-4.0, 4.0);
+/// Deslocamento do rótulo das marcas do eixo Z.
+const TICK_OFFSET_Z: egui::Vec2 = vec2(-4.0, 0.0);
+
 /// Cena 3D compartilhada: projeção ortográfica (azimute/elevação da figura) do cubo [-1,1]² × [-0.7,0.7].
 struct Scene3d {
     az: f64,
@@ -106,10 +130,10 @@ impl Scene3d {
                     1 => self.pt(-1.0, t * 2.0 - 1.0, -0.7),
                     _ => self.pt(-1.0, -1.0, t * 1.4 - 0.7),
                 };
-                let (delta, align) = if i == 2 { (vec2(-4.0, 0.0), Align2::RIGHT_CENTER) }
-                    else if i == 1 { (vec2(-4.0, 4.0), Align2::RIGHT_TOP) }
-                    else { (vec2(4.0, 4.0), Align2::LEFT_TOP) };
-                p.line_segment([q, q + delta], Stroke::new(0.6, ink));
+                let (delta, align) = if i == 2 { (TICK_OFFSET_Z, Align2::RIGHT_CENTER) }
+                    else if i == 1 { (TICK_OFFSET_Y, Align2::RIGHT_TOP) }
+                    else { (TICK_OFFSET_X, Align2::LEFT_TOP) };
+                p.line_segment([q, q + delta], Stroke::new(HAIRLINE, ink));
                 paint_tick_label(p, q + delta, align, v, axis.log, &font, ink);
             }
         }
@@ -159,7 +183,7 @@ fn padded(lo: f64, hi: f64) -> (f64, f64) {
 /// surf, mesh, surfc, contour3, bar3, waterfall, ribbon (matriz) e plot3, scatter3, stem3 (n × 3).
 pub(super) fn paint_3d(fig: &Fig, p: &Painter, axes: Rect) {
     let sc = Scene3d::new(fig, axes);
-    let gray = Stroke::new(0.6_f32, Color32::from_gray(150));
+    let gray = Stroke::new(HAIRLINE, Color32::from_gray(150));
     let floor: Vec<Pos2> = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(x, y)| sc.pt(*x, *y, -0.7)).collect();
     p.add(Shape::closed_line(floor, gray));
     p.line_segment([sc.pt(-1.0, -1.0, -0.7), sc.pt(-1.0, -1.0, 0.7)], gray);
@@ -205,8 +229,8 @@ fn paint_xyz(fig: &Fig, p: &Painter, sc: &Scene3d) {
             for q in order {
                 let top = sc.project(*q);
                 if fig.kind == FigKind::Stem3 {
-                    sc.segment(p, [q[0], q[1], -0.7], *q, Stroke::new(1.0_f32, lp.color));
-                    if sc.contains(*q) { p.circle_stroke(top, 3.0, Stroke::new(1.2_f32, lp.color)); }
+                    sc.segment(p, [q[0], q[1], -0.7], *q, Stroke::new(STEM_STROKE, lp.color));
+                    if sc.contains(*q) { p.circle_stroke(top, 3.0, Stroke::new(MARKER_STROKE, lp.color)); }
                 } else if sc.contains(*q) {
                     p.circle_filled(top, 3.4, lp.color);
                 }
@@ -232,7 +256,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
     let nx = |u: f64| x.fraction(u + 1.0) * 2.0 - 1.0;
     let ny = |v: f64| y.fraction(v + 1.0) * 2.0 - 1.0;
     let at = |r: usize, c: usize| fig.data.at(r, c).filter(|v| z.accepts(*v));
-    let edge = Stroke::new(0.4_f32, Color32::from_rgba_unmultiplied(0, 0, 0, 160));
+    let edge = Stroke::new(CELL_EDGE_STROKE, Color32::from_rgba_unmultiplied(0, 0, 0, 160));
     let poly = |points: [[f64; 3]; 4], col: Color32, stroke: Stroke| {
         let points = sc.clip_points(points.to_vec(), true);
         if points.len() < 3 { return; }
@@ -254,7 +278,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
             for k in 1..10 {
                 let lv = lo + (hi - lo) * k as f64 / 10.0;
                 if !z.accepts(lv) { continue; }
-                let st = Stroke::new(1.3_f32, fig.colormap.at(t(lv)));
+                let st = Stroke::new(LEVEL_STROKE, fig.colormap.at(t(lv)));
                 for (a, b) in contour_segments(&fig.data, lv) {
                     sc.segment(p, [nx(a[0]), ny(a[1]), nz(lv)], [nx(b[0]), ny(b[1]), nz(lv)], st);
                 }
@@ -307,7 +331,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                 let col = fig.colormap.at(t(if n > 0.0 { sum / n } else { lo }));
                 let points: Vec<_> = (0..nc).map(|c| at(r, c).map(|v| [nx(c as f64), ny(r as f64), nz(v)])).collect();
                 for run in points.split(Option::is_none).filter(|run| run.len() > 1) {
-                    sc.path(p, run.iter().flatten().copied(), Stroke::new(1.3_f32, col));
+                    sc.path(p, run.iter().flatten().copied(), Stroke::new(LEVEL_STROKE, col));
                 }
             }
         }
@@ -333,7 +357,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
             if fig.kind == FigKind::Surfc {
                 for k in 1..10 {
                     let lv = lo + (hi - lo) * k as f64 / 10.0;
-                    let st = Stroke::new(1.1_f32, fig.colormap.at(t(lv)));
+                    let st = Stroke::new(FLOOR_LEVEL_STROKE, fig.colormap.at(t(lv)));
                     for (a, b) in contour_segments(&fig.data, lv) {
                         sc.segment(p, [nx(a[0]), ny(a[1]), -0.7], [nx(b[0]), ny(b[1]), -0.7], st);
                     }
@@ -355,7 +379,7 @@ fn paint_grid3d(fig: &Fig, p: &Painter, sc: &Scene3d) {
                     // arame: a face tem a cor do fundo (esconde o que está atrás) e as arestas levam a cor da altura
                     poly(q, fig.axes_fill(), Stroke::NONE);
                     for k in 0..4 {
-                        sc.segment(p, q[k], q[(k + 1) % 4], Stroke::new(0.9_f32, col));
+                        sc.segment(p, q[k], q[(k + 1) % 4], Stroke::new(WIRE_STROKE, col));
                     }
                 } else {
                     poly(q, col, edge);

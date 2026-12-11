@@ -11,6 +11,7 @@
 //!   cargo xtask hygiene --baseline <arquivo> --update
 //!                                  # reescreve a linha de base com os valores de agora
 //!   cargo xtask screens --states docs/port/states/chrome.json
+//!   cargo xtask lint               # o design lint do craft contra design-lint.baseline.toml
 //!   cargo xtask help
 
 use std::collections::BTreeMap;
@@ -44,6 +45,7 @@ fn main() -> ExitCode {
         "check-lockfile" => check_lockfile(&root),
         "hygiene" => hygiene(&root, &args),
         "screens" => screens(&args),
+        "lint" => lint(&root, &args[1..]),
         "help" | "--help" | "-h" => {
             help();
             Ok(())
@@ -68,6 +70,8 @@ fn help() {
          hygiene          conta os resíduos do port; com --baseline <arquivo> falha se algum subir\n\
                           (--update reescreve a linha de base)\n\
          screens          captura os estados de docs/port/states/*.json (exige a tarefa P0.5)\n\
+         lint             roda o design lint do craft contra design-lint.baseline.toml\n\
+                          (os argumentos extras vão para o craft-design-lint, ex.: --summary)\n\
          help             esta mensagem"
     );
 }
@@ -188,7 +192,14 @@ fn hygiene(root: &Path, args: &[String]) -> Result<(), String> {
     for entry in walk(&src)? {
         let Ok(text) = std::fs::read_to_string(&entry) else { continue };
         files += 1;
-        for (slot, (_, needle)) in counts.iter_mut().zip(patterns) {
+        // `src/theme.rs` é o adaptador tokens → `Color32`: o `Palette::DEFAULT` guarda os valores
+        // do tema para o primeiro quadro (o teste do módulo prova a igualdade com os tokens). É a
+        // única exceção ao contador de cor literal; o resto do app pede o papel em `theme::*()`.
+        let palette_file = entry.file_name().is_some_and(|name| name == "theme.rs");
+        for (slot, (label, needle)) in counts.iter_mut().zip(patterns) {
+            if palette_file && *label == "cor literal" {
+                continue;
+            }
             slot.1 += text.matches(needle).count();
         }
     }
@@ -328,4 +339,132 @@ fn screens(args: &[String]) -> Result<(), String> {
     } else {
         Err(format!("screens: o teste de captura falhou ({status})"))
     }
+}
+
+// ───────────────────────────── lint ─────────────────────────────
+
+/// O rev do craft-libs em `app/Cargo.toml` (`craft = { git = ".../craft-libs", rev = … }`).
+/// O design lint é uma ferramenta do framework, não dependência do app, então este é o único
+/// lugar onde a versão aparece: ao repinar o craft, repine este número.
+const DESIGN_LINT_REV: &str = "bd743607618fb75dd502b546b4d5a57db2c40887";
+
+/// `cargo xtask lint [args…]` — o design lint do craft contra `design-lint.baseline.toml`.
+///
+/// O app não tem o `craft-design-lint` como dependência (ele depende de `syn`): o xtask acha o
+/// binário do craft-libs e o conduz. Os argumentos extras vão para o binário (`--summary`, …);
+/// `--config`/`--baseline` são fixos para ninguém rodar o portão errado sem ver.
+fn lint(root: &Path, extra: &[String]) -> Result<(), String> {
+    let app = app_dir(root)?;
+    let config = app.join("design-lint.toml");
+    let baseline = app.join("design-lint.baseline.toml");
+    if !baseline.is_file() {
+        return Err(format!(
+            "lint: {} não existe — regenere com `craft-design-lint check --config {} --write-baseline {}`",
+            baseline.display(),
+            config.display(),
+            baseline.display()
+        ));
+    }
+
+    let binary = design_lint_binary()?;
+    // Equivale, da raiz do repo, a `craft-design-lint check --config app/design-lint.toml
+    // --baseline app/design-lint.baseline.toml`. As duas pontas vão absolutas e o comando roda
+    // de app/, então funciona de qualquer diretório (o root do lint é a pasta do config).
+    println!(
+        "lint: {} check --config {} --baseline {}",
+        binary.display(),
+        config.display(),
+        baseline.display()
+    );
+    let status = std::process::Command::new(&binary)
+        .current_dir(&app)
+        .args(["check", "--config"])
+        .arg(&config)
+        .arg("--baseline")
+        .arg(&baseline)
+        .args(extra)
+        .status()
+        .map_err(|error| format!("lint: não consegui correr {}: {error}", binary.display()))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("lint: o design lint falhou ({status})"))
+    }
+}
+
+/// A pasta do app (a que tem o `design-lint.toml`): o cwd ou um `app/` abaixo dele.
+fn app_dir(root: &Path) -> Result<PathBuf, String> {
+    if root.join("design-lint.toml").is_file() {
+        return Ok(root.to_path_buf());
+    }
+    if root.join("app").join("design-lint.toml").is_file() {
+        return Ok(root.join("app"));
+    }
+    Err(format!(
+        "lint: design-lint.toml não encontrado em {} nem em {}/app — rode de app/ (`cargo run -p xtask -- lint`)",
+        root.display(),
+        root.display()
+    ))
+}
+
+/// O binário do `craft-design-lint`, nesta ordem: `$CRAFT_DESIGN_LINT` e um passeio por
+/// `~/.cargo/git/checkouts/craft-libs-*`.
+fn design_lint_binary() -> Result<PathBuf, String> {
+    if let Some(path) = std::env::var_os("CRAFT_DESIGN_LINT") {
+        let path = PathBuf::from(path);
+        if path.is_file() {
+            return Ok(path);
+        }
+        return Err(format!(
+            "lint: CRAFT_DESIGN_LINT aponta para {} — que não existe; aponte para o binário ou desfaça a variável",
+            path.display()
+        ));
+    }
+
+    if let Some(found) = checkout_binaries().first() {
+        return Ok(found.clone());
+    }
+
+    Err(format!(
+        "lint: não achei o craft-design-lint. Compile-o do craft-libs pinado (rev {DESIGN_LINT_REV}):\n  \
+         cargo build --manifest-path <craft-libs>/Cargo.toml -p craft-design-lint\n  \
+         # ou aponte o binário: CRAFT_DESIGN_LINT=<caminho>/craft-design-lint cargo xtask lint\n  \
+         procurei em $CRAFT_DESIGN_LINT e \
+         ~/.cargo/git/checkouts/craft-libs-*/**/target/*/craft-design-lint"
+    ))
+}
+
+/// Os binários deixados pelos checkouts do cargo: `craft-libs-<hash>/<rev>/target/<perfil>/`.
+/// O mais recente vem primeiro — é o que um build do craft-libs acabou de deixar.
+fn checkout_binaries() -> Vec<PathBuf> {
+    let Some(home) = home_dir() else { return Vec::new() };
+    let checkouts = home.join(".cargo").join("git").join("checkouts");
+    let Ok(entries) = std::fs::read_dir(&checkouts) else { return Vec::new() };
+
+    let mut found = Vec::new();
+    for entry in entries.flatten() {
+        if !entry.file_name().to_string_lossy().starts_with("craft-libs-") {
+            continue;
+        }
+        let Ok(revisions) = std::fs::read_dir(entry.path()) else { continue };
+        for revision in revisions.flatten() {
+            let Ok(profiles) = std::fs::read_dir(revision.path().join("target")) else { continue };
+            for profile in profiles.flatten() {
+                let candidate = profile.path().join("craft-design-lint");
+                if candidate.is_file() {
+                    found.push(candidate);
+                }
+            }
+        }
+    }
+    found.sort_by(|a, b| modified(b).cmp(&modified(a)));
+    found
+}
+
+fn modified(path: &Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(path).and_then(|meta| meta.modified()).ok()
+}
+
+fn home_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
 }

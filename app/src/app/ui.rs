@@ -4,6 +4,70 @@
 use super::menus::*;
 use super::*;
 
+// Dimensões do desenho próprio (§5.4): o que pertence ao desenho de um componente mora numa const
+// nomeada com doc comment, não num literal no ponto de desenho.
+
+/// Altura da faixa de abas do topo.
+const TAB_STRIP_H: f32 = 30.0;
+/// Tamanho do rótulo das abas do topo.
+const TAB_LABEL_PT: f32 = 12.0;
+/// Raio dos cantos de cima da aba ativa; os de baixo ficam retos.
+const TAB_RADIUS: egui::CornerRadius = egui::CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 };
+/// Folga sob um painel dividido da faixa de baixo, até o divisor seguinte.
+const DOCK_SPLIT_MARGIN: egui::Margin = egui::Margin { left: 0, right: 0, top: 0, bottom: 3 };
+/// Recuo interno do ribbon: 6 pt nas laterais, 4 pt acima e 2 pt abaixo.
+const RIBBON_MARGIN: egui::Margin = egui::Margin { left: 6, right: 6, top: 4, bottom: 2 };
+/// Espessura do traço fino que o chrome desenha (linhas e contornos).
+const HAIRLINE: f32 = 1.0;
+/// Espessura do caret que recolhe e expande uma categoria da galeria.
+const CARET_STROKE: f32 = 1.4;
+/// Meia largura do caret que recolhe e expande uma categoria.
+const CARET_HALF_W: f32 = 4.5;
+/// Recuo do caret a partir da borda direita do cabeçalho da categoria.
+const CARET_INSET: f32 = 14.0;
+/// Altura do cabeçalho de uma categoria da galeria de gráficos.
+const GALLERY_HEAD_H: f32 = 22.0;
+/// Recuo interno do popup da galeria de gráficos.
+const GALLERY_POPUP_MARGIN: i8 = 8;
+/// Altura do quadro do seletor de tipos de gráfico no ribbon Plots.
+const PLOT_SELECTOR_H: f32 = 72.0;
+/// Altura de uma miniatura de tipo de gráfico.
+const PLOT_TILE_H: f32 = 66.0;
+/// Raio dos cantos do quadro e das miniaturas de tipo de gráfico.
+const PLOT_TILE_RADIUS: f32 = 3.0;
+/// Raio do realce da seta que abre a galeria de gráficos.
+const PLOT_ARROW_RADIUS: f32 = 2.0;
+/// Tamanho da miniatura desenhada dentro do quadro do tipo de gráfico.
+const PLOT_THUMB: egui::Vec2 = vec2(46.0, 36.0);
+/// Tamanho do rótulo de uma miniatura de tipo de gráfico.
+const PLOT_LABEL_PT: f32 = 11.5;
+/// Recuo interno do aviso "Select variable to plot", em volta do texto.
+const PLOT_HINT_PAD: egui::Vec2 = vec2(22.0, 8.0);
+/// Raio do aviso "Select variable to plot".
+const PLOT_HINT_RADIUS: f32 = 12.0;
+/// Tamanho do aviso "Select variable to plot".
+const PLOT_HINT_PT: f32 = 14.0;
+/// Deslocamento da segunda passada do aviso, que engrossa o texto.
+const PLOT_HINT_EMBOLDEN: f32 = 0.5;
+/// Lado do ícone da variável selecionada no grupo Selection.
+const SELECTION_ICON: f32 = 16.0;
+/// Recuo interno do campo de busca da barra do topo.
+const SEARCH_MARGIN: egui::Vec2 = vec2(6.0, 2.0);
+/// Folga de 1 pt entre a aba de contexto e a seguinte.
+const GAP_1: f32 = 1.0;
+/// Folga de 4 pt entre partes do chrome (ribbon, popup da galeria).
+const GAP_4: f32 = 4.0;
+/// Folga de 6 pt entre partes da barra do topo.
+const GAP_6: f32 = 6.0;
+/// Folga de 8 pt entre partes do chrome.
+const GAP_8: f32 = 8.0;
+/// Folga de 12 pt entre as opções do rodapé da galeria.
+const GAP_12: f32 = 12.0;
+/// Folga de 14 pt acima do grupo Options do ribbon.
+const GAP_14: f32 = 14.0;
+/// Folga de 24 pt acima do resumo da variável no grupo Selection.
+const GAP_24: f32 = 24.0;
+
 fn disabled_ribbon_button(ui: &mut egui::Ui, label: &str, icon: Icon, color: Color32, reason: &str) {
     ui.add_enabled_ui(false, |ui| large_button(ui, label, icon, color, false, false, false))
         .inner
@@ -46,7 +110,7 @@ impl MATCraft {
                     .resizable(true)
                     .default_size(self.dock_size(&key, h / n as f32))
                     .size_range(70.0..=(h - 70.0).max(80.0))
-                    .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin { left: 0, right: 0, top: 0, bottom: 3 }))
+                    .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(DOCK_SPLIT_MARGIN))
                     .show_inside(ui, |ui| {
                         widgets::panel_frame().show(ui, |ui| {
                             ui.set_min_size(ui.available_size());
@@ -100,146 +164,149 @@ impl MATCraft {
         // O tema manda nas cores: resolve a paleta do `Tokens` antes de desenhar qualquer coisa.
         crate::theme::refresh(ctx);
         self.accept_fired(ctx);
-        self.frame += 1;
-        self.sync_window_state(ctx);
-        self.platform.sync_display();
-        #[cfg(target_os = "linux")]
-        crate::interactive::pump();
-        self.figwin.collect_capture_screenshot(ctx);
-        if self.frame == 1 && self.screenshot.is_some() {
-            match crate::app_env::var("MATCRAFT_SCREENSHOT_PANEL").as_deref() {
-                Ok("find") => self.select_tool_sidebar(true),
-                Ok("addons") => self.select_tool_sidebar(false),
-                Ok("files-history") => self.place_panel(Panel::History, Zone::Left),
-                Ok("terminal") => self.show_terminal(),
-                _ => {}
+        // §3.6: os passos de descarte não contam; o desenho da UI segue fora do guard.
+        if !craft::ui::runtime::frame::will_rerun(ctx) {
+            self.frame += 1;
+            self.sync_window_state(ctx);
+            self.platform.sync_display();
+            #[cfg(target_os = "linux")]
+            crate::interactive::pump();
+            self.figwin.collect_capture_screenshot(ctx);
+            if self.frame == 1 && self.screenshot.is_some() {
+                match crate::app_env::var("MATCRAFT_SCREENSHOT_PANEL").as_deref() {
+                    Ok("find") => self.select_tool_sidebar(true),
+                    Ok("addons") => self.select_tool_sidebar(false),
+                    Ok("files-history") => self.place_panel(Panel::History, Zone::Left),
+                    Ok("terminal") => self.show_terminal(),
+                    _ => {}
+                }
             }
-        }
-        if self.frame % 20 == 0
-            && (crate::app_env::var_os("MATCRAFT_DEBUG").is_some() || std::env::var_os("SCI_DEBUG").is_some())
-        {
-            eprintln!("frame {}", self.frame);
-        }
-        if self.frame == 1 {
-            self.demo_setup();
-        }
-        if self.frame == 10 {
-            if let Some(html) = crate::app_env::var_os("MATCRAFT_INTERACTIVE_HTML").and_then(|p| std::fs::read_to_string(p).ok()) {
-                let renderer = if html.contains("matcraft-wgl") {
-                    crate::figure::FigureRenderer::WGLMakie
-                } else {
-                    crate::figure::FigureRenderer::PlotsJl
-                };
-                self.open_interactive(1, renderer, &html);
+            if self.frame % 20 == 0
+                && (crate::app_env::var_os("MATCRAFT_DEBUG").is_some() || std::env::var_os("SCI_DEBUG").is_some())
+            {
+                eprintln!("frame {}", self.frame);
             }
-        }
-        if self.frame == 300 && crate::app_env::var("MATCRAFT_TEST_EDIT").as_deref() == Ok("bar") {
-            self.figwin.editing = Some((crate::figure::Annot::XLabel, "digite aqui".into(), true));
-        }
-        if self.frame == 400 && crate::app_env::var_os("MATCRAFT_TEST_EDIT").is_some() && crate::app_env::var("MATCRAFT_TEST_EDIT").as_deref() != Ok("bar") {
-            // conferência da integração: edita a figura como os botões do ribbon fariam
-            if let Some(f) = self.figwin.fig_mut() {
-                f.title = "Titulo editado ao vivo".into();
-                f.xlabel = "eixo X (coluna)".into();
-                f.ylabel = "eixo Y (linha)".into();
-                f.zlabel = "altura (Z)".into();
-                let on = crate::app_env::var("MATCRAFT_TEST_GRID").as_deref() == Ok("on");
-                (f.xgrid, f.ygrid, f.zgrid) = (on, on, on);
-                f.minor_grid = crate::app_env::var("MATCRAFT_TEST_MINOR").as_deref() == Ok("on");
-                f.colorbar = on;
-                f.colormap = crate::figure::Colormap::Jet;
+            if self.frame == 1 {
+                self.demo_setup();
             }
-        }
-        if crate::app_env::var("MATCRAFT_TEST_EDIT").as_deref() == Ok("kernel") {
-            // edita a primeira figura do matplotlib que aparecer, como os botões do ribbon fariam
-            static EDITED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-            if !EDITED.load(std::sync::atomic::Ordering::SeqCst) {
-                if let Some(f) = self.figwin.figs.iter_mut().find(|f| f.kernel_ref.is_some()) {
-                    f.title = "Título editado".into();
-                    f.xlabel = "tempo (s)".into();
-                    f.ylabel = "amplitude".into();
-                    f.xgrid = true;
-                    f.ygrid = true;
-                    f.legend = true;
-                    if let Some(l) = f.lines.first_mut() {
-                        l.color = egui::Color32::from_rgb(0xd9, 0x53, 0x19);
-                        l.width = 3.0;
+            if self.frame == 10 {
+                if let Some(html) = crate::app_env::var_os("MATCRAFT_INTERACTIVE_HTML").and_then(|p| std::fs::read_to_string(p).ok()) {
+                    let renderer = if html.contains("matcraft-wgl") {
+                        crate::figure::FigureRenderer::WGLMakie
+                    } else {
+                        crate::figure::FigureRenderer::PlotsJl
+                    };
+                    self.open_interactive(1, renderer, &html);
+                }
+            }
+            if self.frame == 300 && crate::app_env::var("MATCRAFT_TEST_EDIT").as_deref() == Ok("bar") {
+                self.figwin.editing = Some((crate::figure::Annot::XLabel, "digite aqui".into(), true));
+            }
+            if self.frame == 400 && crate::app_env::var_os("MATCRAFT_TEST_EDIT").is_some() && crate::app_env::var("MATCRAFT_TEST_EDIT").as_deref() != Ok("bar") {
+                // conferência da integração: edita a figura como os botões do ribbon fariam
+                if let Some(f) = self.figwin.fig_mut() {
+                    f.title = "Titulo editado ao vivo".into();
+                    f.xlabel = "eixo X (coluna)".into();
+                    f.ylabel = "eixo Y (linha)".into();
+                    f.zlabel = "altura (Z)".into();
+                    let on = crate::app_env::var("MATCRAFT_TEST_GRID").as_deref() == Ok("on");
+                    (f.xgrid, f.ygrid, f.zgrid) = (on, on, on);
+                    f.minor_grid = crate::app_env::var("MATCRAFT_TEST_MINOR").as_deref() == Ok("on");
+                    f.colorbar = on;
+                    f.colormap = crate::figure::Colormap::Jet;
+                }
+            }
+            if crate::app_env::var("MATCRAFT_TEST_EDIT").as_deref() == Ok("kernel") {
+                // edita a primeira figura do matplotlib que aparecer, como os botões do ribbon fariam
+                static EDITED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                if !EDITED.load(std::sync::atomic::Ordering::SeqCst) {
+                    if let Some(f) = self.figwin.figs.iter_mut().find(|f| f.kernel_ref.is_some()) {
+                        f.title = "Título editado".into();
+                        f.xlabel = "tempo (s)".into();
+                        f.ylabel = "amplitude".into();
+                        f.xgrid = true;
+                        f.ygrid = true;
+                        f.legend = true;
+                        if let Some(l) = f.lines.first_mut() {
+                            l.color = egui::Color32::from_rgb(0xd9, 0x53, 0x19);
+                            l.width = 3.0;
+                        }
+                        EDITED.store(true, std::sync::atomic::Ordering::SeqCst);
                     }
-                    EDITED.store(true, std::sync::atomic::Ordering::SeqCst);
                 }
             }
-        }
-        if self.frame == 2 {
-            if let Ok(text) = crate::app_env::var("MATCRAFT_TEST_CMD") {
-                self.cmd = text;
-            }
-        }
-        if let Ok(lang) = crate::app_env::var("MATCRAFT_TEST_REPL") {
-            let start_only = lang.ends_with("-start");
-            let keep = lang.ends_with("-keep");
-            let lang = lang.trim_end_matches("-start").trim_end_matches("-keep").to_string();
-            // conferência do REPL: envia blocos de várias linhas pelo caminho do Command Window e sai ao terminar
-            static STAGE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-            use std::sync::atomic::Ordering::SeqCst;
-            let custom = crate::app_env::var("MATCRAFT_TEST_CODE").ok();
-            let (block, call) = if let Some(code) = custom.as_deref() { (code, "1 + 1") } else if lang == "julia" { ("function f(x)\n    x * 2\nend", "f(21)") } else { ("def f(x):\n    if x:\n        return x * 2\n", "f(21)") };
-            let stage = STAGE.load(SeqCst);
-            if stage == 0 && self.frame > 10 {
-                if let Some(kernel) = self.kernels.iter().find(|k| k.available && k.language.eq_ignore_ascii_case(&lang)).map(|k| k.name.clone()) {
-                    self.select_kernel(&kernel);
-                    self.start_kernel(&kernel);
-                    STAGE.store(1, SeqCst);
+            if self.frame == 2 {
+                if let Ok(text) = crate::app_env::var("MATCRAFT_TEST_CMD") {
+                    self.cmd = text;
                 }
-            } else if stage > 0 {
-                let ready = self.active.as_ref().is_some_and(|k| self.status(k) == KStatus::Idle && !self.busy(k));
-                if let Ok(text) = crate::app_env::var("MATCRAFT_TEST_TAB") {
-                    // simula o Tab: com o kernel pronto, pede as sugestões para o texto dado e, ao fim, grava o resultado
-                    if ready && stage == 1 {
-                        self.cmd = text.clone();
-                        self.request_completion(text.chars().count());
+            }
+            if let Ok(lang) = crate::app_env::var("MATCRAFT_TEST_REPL") {
+                let start_only = lang.ends_with("-start");
+                let keep = lang.ends_with("-keep");
+                let lang = lang.trim_end_matches("-start").trim_end_matches("-keep").to_string();
+                // conferência do REPL: envia blocos de várias linhas pelo caminho do Command Window e sai ao terminar
+                static STAGE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+                use std::sync::atomic::Ordering::SeqCst;
+                let custom = crate::app_env::var("MATCRAFT_TEST_CODE").ok();
+                let (block, call) = if let Some(code) = custom.as_deref() { (code, "1 + 1") } else if lang == "julia" { ("function f(x)\n    x * 2\nend", "f(21)") } else { ("def f(x):\n    if x:\n        return x * 2\n", "f(21)") };
+                let stage = STAGE.load(SeqCst);
+                if stage == 0 && self.frame > 10 {
+                    if let Some(kernel) = self.kernels.iter().find(|k| k.available && k.language.eq_ignore_ascii_case(&lang)).map(|k| k.name.clone()) {
+                        self.select_kernel(&kernel);
+                        self.start_kernel(&kernel);
+                        STAGE.store(1, SeqCst);
+                    }
+                } else if stage > 0 {
+                    let ready = self.active.as_ref().is_some_and(|k| self.status(k) == KStatus::Idle && !self.busy(k));
+                    if let Ok(text) = crate::app_env::var("MATCRAFT_TEST_TAB") {
+                        // simula o Tab: com o kernel pronto, pede as sugestões para o texto dado e, ao fim, grava o resultado
+                        if ready && stage == 1 {
+                            self.cmd = text.clone();
+                            self.request_completion(text.chars().count());
+                            STAGE.store(2, SeqCst);
+                        } else if stage == 2 && self.completion_req.is_none() {
+                            let shown = self.completion_list.as_ref().map(|l| format!("lista={:?}", l.matches.iter().take(6).collect::<Vec<_>>())).unwrap_or_else(|| "sem lista".into());
+                            self.console.push(Line { kind: LineKind::Info, text: format!("TAB {text:?} -> {:?} ({shown})", self.cmd), run: None });
+                            self.mirror_log();
+                            if !start_only {
+                                std::process::exit(0);
+                            }
+                            STAGE.store(3, SeqCst);
+                        }
+                    } else if start_only {
+                        // só deixa o kernel pronto (para capturas de tela)
+                    } else if ready && stage == 1 {
+                        self.submit_command(block.to_string());
                         STAGE.store(2, SeqCst);
-                    } else if stage == 2 && self.completion_req.is_none() {
-                        let shown = self.completion_list.as_ref().map(|l| format!("lista={:?}", l.matches.iter().take(6).collect::<Vec<_>>())).unwrap_or_else(|| "sem lista".into());
-                        self.console.push(Line { kind: LineKind::Info, text: format!("TAB {text:?} -> {:?} ({shown})", self.cmd), run: None });
+                    } else if ready && stage == 2 {
+                        self.submit_command(call.to_string());
+                        STAGE.store(3, SeqCst);
+                    } else if ready && stage == 3 {
                         self.mirror_log();
-                        if !start_only {
+                        if !keep {
                             std::process::exit(0);
                         }
-                        STAGE.store(3, SeqCst);
-                    }
-                } else if start_only {
-                    // só deixa o kernel pronto (para capturas de tela)
-                } else if ready && stage == 1 {
-                    self.submit_command(block.to_string());
-                    STAGE.store(2, SeqCst);
-                } else if ready && stage == 2 {
-                    self.submit_command(call.to_string());
-                    STAGE.store(3, SeqCst);
-                } else if ready && stage == 3 {
-                    self.mirror_log();
-                    if !keep {
-                        std::process::exit(0);
                     }
                 }
             }
-        }
-        if crate::app_env::var_os("MATCRAFT_AUTO_INTERACTIVE").is_some() && self.frame >= 10 {
-            // conferência ponta a ponta: figura de demonstração + kernel Julia + pedido do HTML do Plotly
-            if self.figwin.figs.is_empty() {
-                if let Some(kernel) = self.kernels.iter().find(|k| k.available && Lang::from_kernel_language(&k.language) == Lang::Julia).map(|k| k.name.clone()) {
-                    let data = self.demo_data.get("M").cloned().or_else(|| self.demo_data.get("x").cloned());
-                    if let Some(data) = data {
-                        self.figwin.place("M", crate::figure::FigKind::Surf, data, None);
-                        self.figure_render_targets.insert(1, (kernel.clone(), Lang::Julia));
-                        self.active = Some(kernel.clone());
-                        self.start_kernel(&kernel);
+            if crate::app_env::var_os("MATCRAFT_AUTO_INTERACTIVE").is_some() && self.frame >= 10 {
+                // conferência ponta a ponta: figura de demonstração + kernel Julia + pedido do HTML do Plotly
+                if self.figwin.figs.is_empty() {
+                    if let Some(kernel) = self.kernels.iter().find(|k| k.available && Lang::from_kernel_language(&k.language) == Lang::Julia).map(|k| k.name.clone()) {
+                        let data = self.demo_data.get("M").cloned().or_else(|| self.demo_data.get("x").cloned());
+                        if let Some(data) = data {
+                            self.figwin.place("M", crate::figure::FigKind::Surf, data, None);
+                            self.figure_render_targets.insert(1, (kernel.clone(), Lang::Julia));
+                            self.active = Some(kernel.clone());
+                            self.start_kernel(&kernel);
+                        }
                     }
                 }
-            }
-            if self.frame > 10 && self.figwin.interactive.is_empty() && self.plot_job.is_none() {
-                if let Some((kernel, _)) = self.figure_render_targets.get(&1).cloned() {
-                    if self.status(&kernel) == KStatus::Idle && !self.busy(&kernel) && self.frame % 60 == 0 {
-                        self.request_interactive(1);
+                if self.frame > 10 && self.figwin.interactive.is_empty() && self.plot_job.is_none() {
+                    if let Some((kernel, _)) = self.figure_render_targets.get(&1).cloned() {
+                        if self.status(&kernel) == KStatus::Idle && !self.busy(&kernel) && self.frame % 60 == 0 {
+                            self.request_interactive(1);
+                        }
                     }
                 }
             }
@@ -460,10 +527,10 @@ impl MATCraft {
     fn top_tabs(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         let mut acts = vec![];
         let mut open_search = None;
-        egui::Panel::top("tabs").exact_size(30.0).frame(egui::Frame::new().fill(crate::theme::header_blue())).show(ui, |ui| {
+        egui::Panel::top("tabs").exact_size(TAB_STRIP_H).frame(egui::Frame::new().fill(crate::theme::header_blue())).show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                ui.add_space(6.0);
+                ui.add_space(GAP_6);
                 let has_open_file = !self.scripts.is_empty();
                 if !has_open_file && matches!(self.tab, Tab::Editor | Tab::View) {
                     self.tab = Tab::Home;
@@ -473,9 +540,9 @@ impl MATCraft {
                     if context && !has_open_file {
                         continue;
                     }
-                    let font = FontId::proportional(12.0);
-                    let g = ui.painter().layout_no_wrap(label.into(), font.clone(), Color32::WHITE);
-                    let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 34.0, 30.0), Sense::click());
+                    let font = FontId::proportional(TAB_LABEL_PT);
+                    let g = ui.painter().layout_no_wrap(label.into(), font.clone(), crate::theme::on_accent());
+                    let (r, resp) = ui.allocate_exact_size(vec2(g.size().x + 34.0, TAB_STRIP_H), Sense::click());
                     let active = self.tab == t;
                     let fill = if active {
                         crate::theme::panel_head()
@@ -485,19 +552,19 @@ impl MATCraft {
                         crate::theme::header_blue()
                     };
                     let r2 = if active { r.with_min_y(r.top() + 3.0) } else { r };
-                    ui.painter().rect_filled(r2, egui::CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, fill);
-                    let tc = if active { crate::theme::text() } else { Color32::WHITE };
+                    ui.painter().rect_filled(r2, TAB_RADIUS, fill);
+                    let tc = if active { crate::theme::text() } else { crate::theme::on_accent() };
                     ui.painter().text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, label, font, tc);
                     if resp.clicked() {
                         self.tab = t;
                         self.menu = None;
                     }
                     if context {
-                        ui.add_space(1.0);
+                        ui.add_space(GAP_1);
                     }
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.add_space(8.0);
+                    ui.add_space(GAP_8);
                     ui.spacing_mut().item_spacing.x = 4.0;
                     // Primeira palavra traduzida pelo catálogo (P1.5): a fonte é o inglês, como no framework.
                     if icon_button(ui, Icon::Help, BLUE, 20.0).on_hover_text(crate::tr("About / Help")).clicked() {
@@ -506,13 +573,13 @@ impl MATCraft {
                     if icon_button(ui, Icon::Save, crate::theme::select(), 20.0).on_hover_text("Salvar (Ctrl+S)").clicked() {
                         acts.push(Action::Save);
                     }
-                    ui.add_space(6.0);
+                    ui.add_space(GAP_6);
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut self.search)
                             .hint_text("Search commands")
                             .desired_width(220.0)
-                            .margin(vec2(6.0, 2.0))
-                            .background_color(Color32::WHITE)
+                            .margin(SEARCH_MARGIN)
+                            .background_color(crate::theme::sunken())
                             .text_color(crate::theme::text()),
                     );
                     if (r.changed() || r.gained_focus()) && !self.search.is_empty() {
@@ -530,7 +597,7 @@ impl MATCraft {
     fn ribbon(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
         egui::Panel::top("ribbon")
             .exact_size(96.0)
-            .frame(egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(egui::Margin { left: 6, right: 6, top: 4, bottom: 2 }).stroke(Stroke::new(1.0_f32, crate::theme::border())))
+            .frame(egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(RIBBON_MARGIN).stroke(Stroke::new(HAIRLINE, crate::theme::border())))
             .show(ui, |ui| {
                 egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
                     ui.horizontal_top(|ui| {
@@ -674,16 +741,16 @@ impl MATCraft {
         widgets::main_ribbon_group(ui, "Selection", |ui| {
             ui.vertical(|ui| {
                 ui.set_width(190.0);
-                ui.add_space(24.0);
+                ui.add_space(GAP_24);
                 match &sel_var {
                     None => {
                         ui.label(RichText::new("No Variable Selected").color(crate::theme::text()));
                     }
                     Some(v) => {
                         ui.horizontal(|ui| {
-                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                            let (r, _) = ui.allocate_exact_size(vec2(SELECTION_ICON, SELECTION_ICON), Sense::hover());
                             icons::paint(ui.painter(), r, Icon::Table, if plottable.is_some() { AMBER } else { GRAY });
-                            ui.add_space(4.0);
+                            ui.add_space(GAP_4);
                             ui.label(RichText::new(&v.name).color(crate::theme::text()));
                         });
                         ui.label(RichText::new(format!("{} {}", shape_text(v), v.type_name)).small().color(crate::theme::muted()));
@@ -712,36 +779,36 @@ impl MATCraft {
             let available_width = ui.ctx().content_rect().right() - ui.cursor().left() - options_width - figures_width;
             shown = kinds.len().min(8).min(((available_width - 26.0) / 64.0).floor().max(1.0) as usize);
             let item_w = ((available_width - 26.0) / shown.max(1) as f32).clamp(64.0, 88.0);
-            let (frame, _) = ui.allocate_exact_size(vec2(shown as f32 * item_w + 26.0, 72.0), Sense::hover());
+            let (frame, _) = ui.allocate_exact_size(vec2(shown as f32 * item_w + 26.0, PLOT_SELECTOR_H), Sense::hover());
             selector_rect = Some(frame);
             let p = ui.painter().clone();
-            p.rect(frame, 3.0, Color32::from_rgb(0xf7, 0xf7, 0xf7), Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8)), egui::StrokeKind::Inside);
+            p.rect(frame, PLOT_TILE_RADIUS, Color32::from_rgb(0xf7, 0xf7, 0xf7), Stroke::new(HAIRLINE, Color32::from_rgb(0xc8, 0xc8, 0xc8)), egui::StrokeKind::Inside);
             for (i, k) in kinds.iter().take(shown).enumerate() {
-                let r = egui::Rect::from_min_size(pos2(frame.left() + 3.0 + item_w * i as f32, frame.top() + 3.0), vec2(item_w - 2.0, 66.0));
+                let r = egui::Rect::from_min_size(pos2(frame.left() + 3.0 + item_w * i as f32, frame.top() + 3.0), vec2(item_w - 2.0, PLOT_TILE_H));
                 let resp = ui.interact(r, ui.id().with(("plotgal", i)), if on { Sense::click() } else { Sense::hover() });
                 if on && resp.hovered() {
-                    p.rect(r, 3.0, crate::theme::hover(), Stroke::new(1.0_f32, Color32::from_rgb(0xa9, 0xc7, 0xe8)), egui::StrokeKind::Inside);
+                    p.rect(r, PLOT_TILE_RADIUS, crate::theme::hover(), Stroke::new(HAIRLINE, Color32::from_rgb(0xa9, 0xc7, 0xe8)), egui::StrokeKind::Inside);
                 }
-                figure::paint_thumb(&p, egui::Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), vec2(46.0, 36.0)), *k, on);
-                p.with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(11.5), if on { crate::theme::text() } else { crate::theme::disabled() });
+                figure::paint_thumb(&p, egui::Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), PLOT_THUMB), *k, on);
+                p.with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(PLOT_LABEL_PT), if on { crate::theme::text() } else { crate::theme::disabled() });
                 if resp.clicked() {
                     acts.push(Action::PlotKernelFig(*k));
                 }
             }
             if !on {
                 let msg = "Select variable to plot";
-                let g = p.layout_no_wrap(msg.into(), FontId::proportional(14.0), crate::theme::text());
-                let pill = egui::Rect::from_center_size(pos2(frame.left() + (frame.width() - 22.0) / 2.0, frame.center().y), g.size() + vec2(22.0, 8.0));
-                p.rect_filled(pill, 12.0, Color32::from_rgb(0xe6, 0xe6, 0xe6));
-                p.text(pill.center(), Align2::CENTER_CENTER, msg, FontId::proportional(14.0), crate::theme::text());
-                p.text(pill.center() + vec2(0.5, 0.0), Align2::CENTER_CENTER, msg, FontId::proportional(14.0), crate::theme::text());
+                let g = p.layout_no_wrap(msg.into(), FontId::proportional(PLOT_HINT_PT), crate::theme::text());
+                let pill = egui::Rect::from_center_size(pos2(frame.left() + (frame.width() - 22.0) / 2.0, frame.center().y), g.size() + PLOT_HINT_PAD);
+                p.rect_filled(pill, PLOT_HINT_RADIUS, Color32::from_rgb(0xe6, 0xe6, 0xe6));
+                p.text(pill.center(), Align2::CENTER_CENTER, msg, FontId::proportional(PLOT_HINT_PT), crate::theme::text());
+                p.text(pill.center() + vec2(PLOT_HINT_EMBOLDEN, 0.0), Align2::CENTER_CENTER, msg, FontId::proportional(PLOT_HINT_PT), crate::theme::text());
             }
             let ar = egui::Rect::from_min_max(pos2(frame.right() - 22.0, frame.top()), frame.max);
             let resp = ui.interact(ar, ui.id().with("plotgal_more"), Sense::click());
             if resp.hovered() {
-                p.rect_filled(ar.shrink(1.0), 2.0, crate::theme::hover());
+                p.rect_filled(ar.shrink(1.0), PLOT_ARROW_RADIUS, crate::theme::hover());
             }
-            p.line_segment([ar.left_top(), ar.left_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xdd, 0xdd, 0xdd)));
+            p.line_segment([ar.left_top(), ar.left_bottom()], Stroke::new(HAIRLINE, Color32::from_rgb(0xdd, 0xdd, 0xdd)));
             widgets::caret(&p, ar.center(), crate::theme::text());
             if resp.on_hover_text("Todos os tipos de gráfico").clicked() {
                 self.plots_gallery = !self.plots_gallery;
@@ -768,10 +835,10 @@ impl MATCraft {
                 let query = self.plots_search.trim().to_lowercase();
                 let only_selection = !self.plots_all;
                 let area = egui::Area::new(egui::Id::new("plots_gallery_all")).order(egui::Order::Foreground).fixed_pos(pos2(gallery_left, selector.bottom() - 1.0)).show(ui.ctx(), |ui| {
-                    egui::Frame::popup(ui.style()).fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8))).inner_margin(8).show(ui, |ui| {
+                    egui::Frame::popup(ui.style()).fill(crate::theme::panel()).stroke(Stroke::new(HAIRLINE, Color32::from_rgb(0xc8, 0xc8, 0xc8))).inner_margin(GALLERY_POPUP_MARGIN).show(ui, |ui| {
                         ui.set_width(gallery_width - 16.0);
                         ui.add(egui::TextEdit::singleline(&mut self.plots_search).hint_text("Search").desired_width(f32::INFINITY));
-                        ui.add_space(4.0);
+                        ui.add_space(GAP_4);
                         egui::ScrollArea::vertical().max_height(max_height).auto_shrink([false, true]).show(ui, |ui| {
                             let mut any = false;
                             for category in figure::Category::ALL {
@@ -785,13 +852,13 @@ impl MATCraft {
                                 }
                                 any = true;
                                 let collapsed = self.plots_collapsed.contains(&category) && query.is_empty();
-                                let (hr, hresp) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
+                                let (hr, hresp) = ui.allocate_exact_size(vec2(ui.available_width(), GALLERY_HEAD_H), Sense::click());
                                 ui.painter().rect_filled(hr, 0.0, Color32::from_rgb(0xe4, 0xe4, 0xe4));
-                                ui.painter().text(hr.left_center() + vec2(4.0, 0.0), Align2::LEFT_CENTER, category.label(), FontId::proportional(11.5), crate::theme::text());
-                                let ac = hr.right_center() - vec2(14.0, 0.0);
-                                let (dy, st) = (if collapsed { 2.0 } else { -2.0 }, Stroke::new(1.4_f32, crate::theme::muted()));
-                                ui.painter().line_segment([ac + vec2(-4.5, -dy), ac + vec2(0.0, dy)], st);
-                                ui.painter().line_segment([ac + vec2(0.0, dy), ac + vec2(4.5, -dy)], st);
+                                ui.painter().text(hr.left_center() + vec2(GAP_4, 0.0), Align2::LEFT_CENTER, category.label(), FontId::proportional(PLOT_LABEL_PT), crate::theme::text());
+                                let ac = hr.right_center() - vec2(CARET_INSET, 0.0);
+                                let (dy, st) = (if collapsed { 2.0 } else { -2.0 }, Stroke::new(CARET_STROKE, crate::theme::muted()));
+                                ui.painter().line_segment([ac + vec2(-CARET_HALF_W, -dy), ac + vec2(0.0, dy)], st);
+                                ui.painter().line_segment([ac + vec2(0.0, dy), ac + vec2(CARET_HALF_W, -dy)], st);
                                 if hresp.on_hover_text(if collapsed { "Expandir" } else { "Recolher" }).clicked() {
                                     if collapsed {
                                         self.plots_collapsed.remove(&category);
@@ -802,18 +869,18 @@ impl MATCraft {
                                 if collapsed {
                                     continue;
                                 }
-                                ui.add_space(4.0);
+                                ui.add_space(GAP_4);
                                 for row in tiles.chunks(columns) {
                                     ui.horizontal(|ui| {
                                         ui.spacing_mut().item_spacing.x = 0.0;
                                         for k in row {
                                             let ok = avail.as_ref().is_some_and(|a| a.contains(k));
-                                            let (r, resp) = ui.allocate_exact_size(vec2(tile_width, 66.0), if ok { Sense::click() } else { Sense::hover() });
+                                            let (r, resp) = ui.allocate_exact_size(vec2(tile_width, PLOT_TILE_H), if ok { Sense::click() } else { Sense::hover() });
                                             if ok && resp.hovered() {
-                                                ui.painter().rect_filled(r, 3.0, crate::theme::hover());
+                                                ui.painter().rect_filled(r, PLOT_TILE_RADIUS, crate::theme::hover());
                                             }
-                                            figure::paint_thumb(ui.painter(), egui::Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), vec2(46.0, 36.0)), *k, ok);
-                                            ui.painter().with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(11.5), if ok { crate::theme::text() } else { crate::theme::disabled() });
+                                            figure::paint_thumb(ui.painter(), egui::Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), PLOT_THUMB), *k, ok);
+                                            ui.painter().with_clip_rect(r).text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, k.label(), FontId::proportional(PLOT_LABEL_PT), if ok { crate::theme::text() } else { crate::theme::disabled() });
                                             if resp.clicked() {
                                                 acts.push(Action::PlotKernelFig(*k));
                                                 self.plots_gallery = false;
@@ -821,17 +888,17 @@ impl MATCraft {
                                         }
                                     });
                                 }
-                                ui.add_space(4.0);
+                                ui.add_space(GAP_4);
                             }
                             if !any {
-                                ui.add_space(8.0);
+                                ui.add_space(GAP_8);
                                 ui.label(RichText::new("Nenhum gráfico encontrado.").color(crate::theme::muted()));
                             }
                         });
-                        ui.add_space(4.0);
+                        ui.add_space(GAP_4);
                         ui.horizontal(|ui| {
                             ui.radio_value(&mut self.plots_all, false, RichText::new("Plots for Selection").color(crate::theme::text()));
-                            ui.add_space(12.0);
+                            ui.add_space(GAP_12);
                             ui.radio_value(&mut self.plots_all, true, RichText::new("All Plots").color(crate::theme::text()));
                         });
                     });
@@ -844,7 +911,7 @@ impl MATCraft {
         widgets::main_ribbon_group(ui, "Options", |ui| {
             ui.vertical(|ui| {
                 ui.set_width(118.0);
-                ui.add_space(14.0);
+                ui.add_space(GAP_14);
                 ui.spacing_mut().item_spacing.y = 8.0;
                 ui.radio_value(&mut self.figwin.reuse, true, RichText::new("Reuse Figure").color(crate::theme::text()));
                 ui.radio_value(&mut self.figwin.reuse, false, RichText::new("New Figure").color(crate::theme::text()));

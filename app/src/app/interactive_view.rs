@@ -4,6 +4,17 @@
 use super::*;
 use egui::Rect;
 
+/// Altura da barra de ações acima do webview (desenho do componente).
+const ACTION_BAR_H: f32 = 26.0;
+/// Respiro interno da barra de ações: horizontal e vertical.
+const ACTION_BAR_PAD: egui::Vec2 = egui::vec2(6.0, 2.0);
+/// Altura da barra de edição de título/rótulo, logo abaixo da de ações.
+const EDIT_BAR_H: f32 = 28.0;
+/// Respiro interno da barra de edição: horizontal e vertical.
+const EDIT_BAR_PAD: egui::Vec2 = egui::vec2(6.0, 3.0);
+/// Corpo do aviso de que a visualização interativa não está disponível.
+const UNAVAILABLE_PT: f32 = 13.0;
+
 /// Janela do app que hospeda o webview.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum WebHost {
@@ -105,9 +116,9 @@ impl MATCraft {
     /// Canvas de uma figura no modo interativo: uma barra de ações e, abaixo, o retângulo do webview.
     pub(super) fn interactive_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect, number: usize) {
         let wgl = self.figwin.interactive.get(&number).is_some_and(|(renderer, _)| *renderer == crate::figure::FigureRenderer::WGLMakie);
-        let bar = Rect::from_min_size(canvas.min, vec2(canvas.width(), 26.0));
-        ui.painter().rect_filled(canvas, 0.0, Color32::WHITE);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(vec2(6.0, 2.0))).layout(Layout::left_to_right(Align::Center)), |ui| {
+        let bar = Rect::from_min_size(canvas.min, vec2(canvas.width(), ACTION_BAR_H));
+        ui.painter().rect_filled(canvas, 0.0, crate::theme::canvas());
+        ui.scope_builder(egui::UiBuilder::new().max_rect(bar.shrink2(ACTION_BAR_PAD)).layout(Layout::left_to_right(Align::Center)), |ui| {
             ui.label(RichText::new(if wgl { "WGLMakie: arraste para girar, role para ampliar" } else { "Plotly: arraste para girar, role para ampliar" }).small().color(crate::theme::muted()));
             if !wgl && self.figwin.figs.iter().find(|fig| fig.number == number).is_some_and(|fig| fig.colorbar && !fig.kind.plotly_colorscale()) {
                 ui.label(RichText::new("· este tipo não tem escala de cores").small().color(Color32::from_rgb(0xb4, 0x53, 0x09)));
@@ -132,7 +143,7 @@ impl MATCraft {
         let mut top = bar.bottom();
         // título, subtítulo e rótulos: o campo de texto do canvas Rust fica atrás do webview, então a edição vem para esta barra
         if let Some((what, mut text, focus)) = self.figwin.editing.clone() {
-            let edit_bar = Rect::from_min_size(pos2(canvas.left(), top), vec2(canvas.width(), 28.0));
+            let edit_bar = Rect::from_min_size(pos2(canvas.left(), top), vec2(canvas.width(), EDIT_BAR_H));
             top = edit_bar.bottom();
             ui.painter().rect_filled(edit_bar, 0.0, Color32::from_rgb(0xea, 0xf3, 0xfb));
             let name = match what {
@@ -143,7 +154,7 @@ impl MATCraft {
                 _ => "Rótulo do eixo Y",
             };
             let (mut commit, mut cancel) = (false, false);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(edit_bar.shrink2(vec2(6.0, 3.0))).layout(Layout::left_to_right(Align::Center)), |ui| {
+            ui.scope_builder(egui::UiBuilder::new().max_rect(edit_bar.shrink2(EDIT_BAR_PAD)).layout(Layout::left_to_right(Align::Center)), |ui| {
                 ui.label(RichText::new(format!("{name}:")).color(crate::theme::text()));
                 let te = ui.add(egui::TextEdit::singleline(&mut text).desired_width((canvas.width() - 230.0).max(120.0)));
                 if focus {
@@ -173,7 +184,7 @@ impl MATCraft {
         let rect = Rect::from_min_max(pos2(canvas.left(), top), canvas.max);
         match &self.web_unavailable {
             Some(reason) => {
-                ui.painter().text(rect.center(), Align2::CENTER_CENTER, format!("{reason}\nUse \"Abrir no navegador\"."), FontId::proportional(13.0), crate::theme::muted());
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, format!("{reason}\nUse \"Abrir no navegador\"."), FontId::proportional(UNAVAILABLE_PT), crate::theme::muted());
             }
             None => {
                 let host = if self.figwin.embedded { WebHost::Root } else { WebHost::Figures };

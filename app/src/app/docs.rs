@@ -4,6 +4,82 @@
 use super::menus::*;
 use super::*;
 
+// Medidas do desenho desta área (docs/craft-framework.md §5.4): as que são do desenho do
+// próprio componente ficam nomeadas aqui; os valores são os que a tela já usa.
+
+/// Espessura de um traço fino (bordas e separadores pintados à mão).
+const HAIRLINE: f32 = 1.0;
+/// Espessura do traço que marca a aba ativa.
+const STROKE_2: f32 = 2.0;
+/// Raio dos cantos dos retângulos pequenos pintados à mão.
+const RADIUS_2: f32 = 2.0;
+
+/// Altura da barra de abas de documentos.
+const TAB_BAR_H: f32 = 27.0;
+/// Largura de uma aba de documento além do rótulo (ícone, respiro e fechar).
+const TAB_EXTRA_W: f32 = 52.0;
+/// Lado do ícone e do alvo de fechar de uma aba de documento.
+const TAB_ICON: f32 = 14.0;
+/// Corpo do rótulo de uma aba de documento.
+const TAB_LABEL_PT: f32 = 12.5;
+/// Corpo dos glifos "×" e "+" da barra de abas.
+const TAB_GLYPH_PT: f32 = 14.0;
+/// Corpo do "+" de nova aba, no fim da barra de abas.
+const NEW_TAB_PT: f32 = 16.0;
+/// Alvo do "+" de nova aba, no fim da barra de abas.
+const NEW_TAB_SIZE: egui::Vec2 = egui::vec2(20.0, 19.0);
+
+/// Lado de uma célula do seletor de arranjo de tiles.
+const TILE_CELL: f32 = 18.0;
+/// Espaço entre as células do seletor de arranjo de tiles.
+const TILE_GAP: f32 = 4.0;
+/// Lado do quadrado de células do seletor de arranjo de tiles.
+const TILE_GRID: f32 = 5.0 * TILE_CELL + 4.0 * TILE_GAP;
+/// Respiro vertical abaixo do quadrado do seletor de arranjo de tiles.
+const TILE_GRID_PAD: f32 = 8.0;
+/// Altura da barra de abas de um tile do editor.
+const TILE_BAR_H: f32 = 24.0;
+/// Corpo do rótulo da aba de um tile do editor.
+const TILE_LABEL_PT: f32 = 12.0;
+/// Corpo do "×" de fechar da aba de um tile do editor.
+const TILE_CLOSE_PT: f32 = 13.0;
+/// Alvo de fechar da aba de um tile do editor.
+const TILE_CLOSE_SIZE: egui::Vec2 = egui::vec2(16.0, 16.0);
+/// Alvo do "+" de nova aba na barra de um tile do editor.
+const TILE_PLUS_SIZE: egui::Vec2 = egui::vec2(20.0, 20.0);
+
+/// Respiro do rótulo do caminho do arquivo, acima do editor.
+const FILE_PATH_MARGIN: egui::Margin = egui::Margin::symmetric(6, 2);
+/// Corpo do rótulo do caminho do arquivo, acima do editor.
+const FILE_PATH_PT: f32 = 12.0;
+
+/// Espaço de 3 pt nos painéis Figures e Variable.
+const GAP_3: f32 = 3.0;
+/// Espaço de 6 pt nos painéis Figures e Variable.
+const GAP_6: f32 = 6.0;
+/// Espaço de 8 pt nos painéis Figures e Variable.
+const GAP_8: f32 = 8.0;
+/// Espaço de 10 pt nos painéis Figures e Variable.
+const GAP_10: f32 = 10.0;
+/// Espaço de 12 pt nos painéis Figures e Variable.
+const GAP_12: f32 = 12.0;
+
+/// Altura da tira que reserva a coluna do gutter do editor.
+const GUTTER_H: f32 = 10.0;
+/// Alvo de clique da dobra de bloco, no gutter do editor.
+const FOLD_HIT_SIZE: egui::Vec2 = egui::vec2(18.0, 14.0);
+/// Lado do quadrado que marca uma dobra de bloco.
+const FOLD_SQUARE: f32 = 10.0;
+/// Metade do braço do "+" e do "−" da marca de dobra.
+const FOLD_ARM: f32 = 3.0;
+
+/// Corpo do indicador de zoom do editor.
+const ZOOM_BADGE_PT: f32 = 15.0;
+/// Distância do indicador de zoom ao canto do editor.
+const ZOOM_BADGE_INSET: f32 = 5.0;
+/// Respiro interno do indicador de zoom.
+const ZOOM_BADGE_PAD: egui::Vec2 = egui::vec2(22.0, 14.0);
+
 impl MATCraft {
     fn script_tab_menu(&self, ui: &mut egui::Ui, i: usize, acts: &mut Vec<Action>) {
         const WIDTH: f32 = 282.0;
@@ -91,23 +167,20 @@ impl MATCraft {
                 }
             }
             ui.separator();
-            const CELL: f32 = 18.0;
-            const GAP: f32 = 4.0;
-            const GRID: f32 = 5.0 * CELL + 4.0 * GAP;
-            let width = ui.available_width().max(GRID);
-            let (bounds, _) = ui.allocate_exact_size(vec2(width, GRID + 8.0), Sense::hover());
-            let origin = bounds.center() - vec2(GRID, GRID) * 0.5;
+            let width = ui.available_width().max(TILE_GRID);
+            let (bounds, _) = ui.allocate_exact_size(vec2(width, TILE_GRID + TILE_GRID_PAD), Sense::hover());
+            let origin = bounds.center() - vec2(TILE_GRID, TILE_GRID) * 0.5;
             for row in 0..5 {
                 for column in 0..5 {
                     let shape = (row + 1, column + 1);
-                    let offset = vec2(column as f32, row as f32) * (CELL + GAP);
-                    let rect = egui::Rect::from_min_size(origin + offset, vec2(CELL, CELL));
+                    let offset = vec2(column as f32, row as f32) * (TILE_CELL + TILE_GAP);
+                    let rect = egui::Rect::from_min_size(origin + offset, vec2(TILE_CELL, TILE_CELL));
                     let response = ui.interact(rect, ui.id().with(("tile_cell", script.uid, shape)), Sense::click());
                     let selected = self.tile_tabs == shape;
                     if response.hovered() || selected {
-                        ui.painter().rect_filled(rect, 2.0, crate::theme::hover());
+                        ui.painter().rect_filled(rect, RADIUS_2, crate::theme::hover());
                     }
-                    ui.painter().rect_stroke(rect, 2.0, Stroke::new(1.0_f32, if selected { BLUE } else { crate::theme::muted() }), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(rect, RADIUS_2, Stroke::new(HAIRLINE, if selected { BLUE } else { crate::theme::muted() }), egui::StrokeKind::Inside);
                     if response.on_hover_text(format!("{} × {}", shape.0, shape.1)).clicked() {
                         acts.extend([Action::ShowDoc(doc.clone()), Action::TileTabs(shape.0, shape.1)]);
                         ui.close();
@@ -295,15 +368,15 @@ impl MATCraft {
     }
 
     fn document_tabs(&mut self, ui: &mut egui::Ui) {
-        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), TAB_BAR_H), Sense::hover());
         ui.painter().rect_filled(bar, 0.0, crate::theme::panel_head());
-        ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+        ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
         let tabs = self.tab_entries();
         let mut x = bar.left();
         let mut acts = vec![];
         for (k, (d, label, col)) in tabs.into_iter().enumerate() {
-            let g = ui.painter().layout_no_wrap(label.clone(), FontId::proportional(12.5), crate::theme::text());
-            let tr = egui::Rect::from_min_size(pos2(x, bar.top()), vec2(g.size().x + 52.0, 27.0));
+            let g = ui.painter().layout_no_wrap(label.clone(), FontId::proportional(TAB_LABEL_PT), crate::theme::text());
+            let tr = egui::Rect::from_min_size(pos2(x, bar.top()), vec2(g.size().x + TAB_EXTRA_W, TAB_BAR_H));
             if tr.left() > bar.right() {
                 break;
             }
@@ -319,24 +392,24 @@ impl MATCraft {
             }
             let active = self.doc == d;
             if active {
-                ui.painter().rect_filled(tr, 0.0, Color32::WHITE);
-                ui.painter().line_segment([tr.left_top() + vec2(0.0, 1.0), tr.right_top() + vec2(0.0, 1.0)], Stroke::new(2.0_f32, BLUE));
+                ui.painter().rect_filled(tr, 0.0, crate::theme::panel());
+                ui.painter().line_segment([tr.left_top() + vec2(0.0, 1.0), tr.right_top() + vec2(0.0, 1.0)], Stroke::new(STROKE_2, BLUE));
             } else if resp.hovered() {
                 ui.painter().rect_filled(tr, 0.0, crate::theme::hover());
             }
-            ui.painter().line_segment([tr.right_top(), tr.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+            ui.painter().line_segment([tr.right_top(), tr.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
             let ic = match d {
                 Doc::Script(_) => Icon::Script,
                 Doc::Figures => Icon::LineChart,
                 Doc::Variable(_) => Icon::Table,
                 Doc::Panel(p) => p.icon(),
             };
-            icons::paint(ui.painter(), egui::Rect::from_min_size(pos2(tr.left() + 6.0, tr.center().y - 7.0), vec2(14.0, 14.0)), ic, col.unwrap_or(BLUE));
-            ui.painter().text(pos2(tr.left() + 24.0, tr.center().y), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), crate::theme::text());
-            let cx = egui::Rect::from_center_size(pos2(tr.right() - 13.0, tr.center().y), vec2(14.0, 14.0));
+            icons::paint(ui.painter(), egui::Rect::from_min_size(pos2(tr.left() + 6.0, tr.center().y - 7.0), vec2(TAB_ICON, TAB_ICON)), ic, col.unwrap_or(BLUE));
+            ui.painter().text(pos2(tr.left() + 24.0, tr.center().y), Align2::LEFT_CENTER, &label, FontId::proportional(TAB_LABEL_PT), crate::theme::text());
+            let cx = egui::Rect::from_center_size(pos2(tr.right() - 13.0, tr.center().y), vec2(TAB_ICON, TAB_ICON));
             let cresp = ui.interact(cx, ui.id().with(("close", k)), Sense::click());
             if active || resp.hovered() || cresp.hovered() {
-                ui.painter().text(cx.center(), Align2::CENTER_CENTER, "×", FontId::proportional(14.0), if cresp.hovered() { RED } else { crate::theme::muted() });
+                ui.painter().text(cx.center(), Align2::CENTER_CENTER, "×", FontId::proportional(TAB_GLYPH_PT), if cresp.hovered() { RED } else { crate::theme::muted() });
             }
             if cresp.clicked() {
                 acts.push(Action::CloseDoc(d));
@@ -345,9 +418,9 @@ impl MATCraft {
             }
             x = tr.right();
         }
-        let plus = egui::Rect::from_min_size(pos2(x + 4.0, bar.top() + 4.0), vec2(20.0, 19.0));
+        let plus = egui::Rect::from_min_size(pos2(x + 4.0, bar.top() + 4.0), NEW_TAB_SIZE);
         let presp = ui.interact(plus, ui.id().with("newtab"), Sense::click());
-        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(16.0), if presp.hovered() { BLUE } else { crate::theme::muted() });
+        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(NEW_TAB_PT), if presp.hovered() { BLUE } else { crate::theme::muted() });
         if presp.on_hover_text("Novo script (Ctrl+N)").clicked() {
             acts.push(Action::NewScript);
         }
@@ -427,43 +500,43 @@ impl MATCraft {
                 ui.painter().rect_stroke(
                     rect,
                     0.0,
-                    Stroke::new(1.0_f32, if is_active { BLUE } else { crate::theme::border() }),
+                    Stroke::new(HAIRLINE, if is_active { BLUE } else { crate::theme::border() }),
                     egui::StrokeKind::Inside,
                 );
                 let inner = rect.shrink(1.0);
                 ui.scope_builder(egui::UiBuilder::new().id_salt(("tile", cell, i)).max_rect(inner), |ui| {
                     ui.set_clip_rect(ui.clip_rect().intersect(inner));
-                    let (bar_rect, _) = ui.allocate_exact_size(vec2(inner.width(), 24.0), Sense::hover());
+                    let (bar_rect, _) = ui.allocate_exact_size(vec2(inner.width(), TILE_BAR_H), Sense::hover());
                     ui.painter().rect_filled(bar_rect, 0.0, crate::theme::panel_head());
-                    ui.painter().line_segment([bar_rect.left_bottom(), bar_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+                    ui.painter().line_segment([bar_rect.left_bottom(), bar_rect.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
 
                     let galley = ui.painter().layout_no_wrap(
                         self.scripts[i].name.clone(),
-                        FontId::proportional(12.0),
+                        FontId::proportional(TILE_LABEL_PT),
                         if is_active { crate::theme::text() } else { crate::theme::muted() },
                     );
                     let tab_w = (galley.size().x + 34.0).min((bar_rect.width() - 26.0).max(48.0));
                     let tab_rect = egui::Rect::from_min_size(bar_rect.min, vec2(tab_w, bar_rect.height()));
                     ui.painter().rect_filled(tab_rect, 0.0, if is_active { crate::theme::bg() } else { crate::theme::panel_head() });
-                    ui.painter().line_segment([tab_rect.right_top(), tab_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+                    ui.painter().line_segment([tab_rect.right_top(), tab_rect.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
                     if is_active {
-                        ui.painter().line_segment([tab_rect.left_top(), tab_rect.right_top()], Stroke::new(2.0_f32, BLUE));
+                        ui.painter().line_segment([tab_rect.left_top(), tab_rect.right_top()], Stroke::new(STROKE_2, BLUE));
                     } else {
-                        ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+                        ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
                     }
 
                     let close_rect = egui::Rect::from_min_size(
                         pos2(tab_rect.right() - 20.0, tab_rect.top() + 4.0),
-                        vec2(16.0, 16.0),
+                        TILE_CLOSE_SIZE,
                     );
                     let tab_resp = ui.interact(tab_rect, ui.id().with(("tile_tab", cell, i)), Sense::click());
                     let close_resp = ui.interact(close_rect, ui.id().with(("tile_close", cell, i)), Sense::click());
 
                     ui.painter().galley(pos2(tab_rect.left() + 8.0, tab_rect.center().y - galley.size().y * 0.5), galley, crate::theme::text());
                     if close_resp.hovered() {
-                        ui.painter().rect_filled(close_rect, 2.0, crate::theme::hover());
+                        ui.painter().rect_filled(close_rect, RADIUS_2, crate::theme::hover());
                     }
-                    ui.painter().text(close_rect.center(), Align2::CENTER_CENTER, "×", FontId::proportional(13.0), crate::theme::muted());
+                    ui.painter().text(close_rect.center(), Align2::CENTER_CENTER, "×", FontId::proportional(TILE_CLOSE_PT), crate::theme::muted());
 
                     if close_resp.on_hover_text("Close").clicked() {
                         self.actions.push(Action::CloseDoc(Doc::Script(i)));
@@ -474,13 +547,13 @@ impl MATCraft {
                     tab_resp.context_menu(|ui| self.script_tab_menu(ui, i, &mut acts));
                     self.actions.extend(acts);
 
-                    let plus_rect = egui::Rect::from_min_size(pos2(tab_rect.right() + 4.0, bar_rect.top() + 2.0), vec2(20.0, 20.0));
+                    let plus_rect = egui::Rect::from_min_size(pos2(tab_rect.right() + 4.0, bar_rect.top() + 2.0), TILE_PLUS_SIZE);
                     if plus_rect.right() <= bar_rect.right() {
                         let plus_resp = ui.interact(plus_rect, ui.id().with(("tile_plus", cell, i)), Sense::click());
                         if plus_resp.hovered() {
-                            ui.painter().rect_filled(plus_rect, 2.0, crate::theme::hover());
+                            ui.painter().rect_filled(plus_rect, RADIUS_2, crate::theme::hover());
                         }
-                        ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(14.0), crate::theme::muted());
+                        ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(TAB_GLYPH_PT), crate::theme::muted());
                         if plus_resp.on_hover_text("New Script").clicked() {
                             self.actions.push(Action::NewScript);
                         }
@@ -490,19 +563,19 @@ impl MATCraft {
                 });
             } else {
                 ui.painter().rect_filled(rect, 0.0, crate::theme::panel_head());
-                ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0_f32, crate::theme::border()), egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(rect, 0.0, Stroke::new(HAIRLINE, crate::theme::border()), egui::StrokeKind::Inside);
                 let inner = rect.shrink(1.0);
                 ui.scope_builder(egui::UiBuilder::new().id_salt(("tile_empty", cell)).max_rect(inner), |ui| {
                     ui.set_clip_rect(ui.clip_rect().intersect(inner));
-                    let (tab_rect, _) = ui.allocate_exact_size(vec2(inner.width(), 24.0), Sense::hover());
+                    let (tab_rect, _) = ui.allocate_exact_size(vec2(inner.width(), TILE_BAR_H), Sense::hover());
                     ui.painter().rect_filled(tab_rect, 0.0, crate::theme::panel_head());
-                    ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
-                    let plus_rect = egui::Rect::from_min_size(pos2(tab_rect.left() + 6.0, tab_rect.top() + 2.0), vec2(20.0, 20.0));
+                    ui.painter().line_segment([tab_rect.left_bottom(), tab_rect.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
+                    let plus_rect = egui::Rect::from_min_size(pos2(tab_rect.left() + 6.0, tab_rect.top() + 2.0), TILE_PLUS_SIZE);
                     let plus_resp = ui.interact(plus_rect, ui.id().with(("tile_plus", cell)), Sense::click());
                     if plus_resp.hovered() {
-                        ui.painter().rect_filled(plus_rect, 2.0, crate::theme::hover());
+                        ui.painter().rect_filled(plus_rect, RADIUS_2, crate::theme::hover());
                     }
-                    ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(14.0), crate::theme::muted());
+                    ui.painter().text(plus_rect.center(), Align2::CENTER_CENTER, "+", FontId::proportional(TAB_GLYPH_PT), crate::theme::muted());
                     if plus_resp.on_hover_text("New Script").clicked() {
                         self.actions.push(Action::NewScript);
                     }
@@ -575,9 +648,9 @@ impl MATCraft {
         }
         if let Some(path) = self.scripts[i].path.as_ref().filter(|_| self.editor_file_paths) {
             let path = path.to_string_lossy();
-            egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(egui::Margin::symmetric(6, 2)).show(ui, |ui| {
+            egui::Frame::new().fill(crate::theme::panel_head()).inner_margin(FILE_PATH_MARGIN).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.add(egui::Label::new(RichText::new(path.as_ref()).size(12.0).color(crate::theme::text())).truncate())
+                ui.add(egui::Label::new(RichText::new(path.as_ref()).size(FILE_PATH_PT).color(crate::theme::text())).truncate())
                     .on_hover_text(path.as_ref());
             });
         }
@@ -606,11 +679,11 @@ impl MATCraft {
     /// Painel/aba "Figures": lista as figuras da janela Figures (as do Workspace e as imagens do código) e abre a janela.
     pub(super) fn figures_view(&mut self, ui: &mut egui::Ui) {
         let mut acts = vec![];
-        ui.add_space(3.0);
+        ui.add_space(GAP_3);
         ui.horizontal(|ui| {
-            ui.add_space(6.0);
+            ui.add_space(GAP_6);
             ui.label(RichText::new(if self.figwin.figs.is_empty() { "Nenhuma figura".to_string() } else { format!("{} figura(s)", self.figwin.figs.len()) }).color(crate::theme::text()));
-            ui.add_space(12.0);
+            ui.add_space(GAP_12);
             if ui.button("Abrir a janela Figures").clicked() {
                 self.figwin.open = true;
             }
@@ -631,21 +704,21 @@ impl MATCraft {
     fn variable_view(&mut self, ui: &mut egui::Ui, name: &str) {
         match self.variable_views.get(name) {
             None | Some(None) => {
-                ui.add_space(12.0);
+                ui.add_space(GAP_12);
                 ui.horizontal(|ui| {
-                    ui.add_space(10.0);
+                    ui.add_space(GAP_10);
                     ui.spinner();
                     ui.label("Lendo a variável do kernel...");
                 });
             }
             Some(Some(Err(e))) => {
-                ui.add_space(12.0);
+                ui.add_space(GAP_12);
                 ui.label(RichText::new(format!("  {e}")).color(RED));
             }
             Some(Some(Ok(sl))) => {
-                ui.add_space(3.0);
+                ui.add_space(GAP_3);
                 ui.horizontal(|ui| {
-                    ui.add_space(8.0);
+                    ui.add_space(GAP_8);
                     ui.label(RichText::new(&sl.name).strong().color(crate::theme::text()));
                     ui.label(RichText::new(format!("{} × {}  ({:?})", sl.shape[0], sl.shape[1], sl.kind).to_lowercase()).color(crate::theme::muted()));
                     if sl.shape[0] > sl.rows.len() as u64 {
@@ -831,7 +904,7 @@ fn script_editor(
             let gutter = lang != Lang::Other || matlab;
             let fold_width = if gutter { 20.0 } else { 0.0 };
             let gw = fold_width + if ln { 18.0 + fs * 0.62 * (n.to_string().len().max(2) as f32) } else { 6.0 };
-            let (gr, _) = ui.allocate_exact_size(vec2(gw, 10.0), Sense::hover());
+            let (gr, _) = ui.allocate_exact_size(vec2(gw, GUTTER_H), Sense::hover());
             let cursor = (had_focus && s.sel.0 == s.sel.1)
                 .then(|| projection.as_ref().map_or(s.sel.1, |view| view.to_view(s.sel.1)));
             let mut layouter = |ui: &egui::Ui, buf: &dyn egui::TextBuffer, _w: f32| {
@@ -950,8 +1023,8 @@ fn script_editor(
                     );
                     if clip.intersects(rect) {
                         let painter = ui.painter();
-                        painter.rect_filled(rect, 2.0, crate::theme::bg());
-                        painter.rect_stroke(rect, 2.0, Stroke::new(1.0_f32, crate::theme::muted()), egui::StrokeKind::Inside);
+                        painter.rect_filled(rect, RADIUS_2, crate::theme::bg());
+                        painter.rect_stroke(rect, RADIUS_2, Stroke::new(HAIRLINE, crate::theme::muted()), egui::StrokeKind::Inside);
                         let color = if (s.sel.0.min(s.sel.1)..s.sel.0.max(s.sel.1)).contains(&view.to_source(marker)) {
                             BLUE
                         } else {
@@ -966,7 +1039,7 @@ fn script_editor(
             if ln || gutter {
                 let full = egui::Rect::from_min_max(pos2(gr.left(), clip.top()), pos2(gr.right(), clip.bottom()));
                 ui.painter().rect_filled(full, 0.0, crate::theme::panel_head());
-                ui.painter().line_segment([full.right_top(), full.right_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+                ui.painter().line_segment([full.right_top(), full.right_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
             }
             let cur = editor::line_of(&s.text, s.sel.1);
             let mut guides = Vec::new();
@@ -1004,22 +1077,22 @@ fn script_editor(
                 }
             }
             for (start, bottom) in guides {
-                let stroke = Stroke::new(1.0_f32, crate::theme::border());
+                let stroke = Stroke::new(HAIRLINE, crate::theme::border());
                 ui.painter().line_segment([start, pos2(start.x, bottom)], stroke);
                 ui.painter().line_segment([pos2(start.x, bottom), pos2(start.x + 4.0, bottom)], stroke);
             }
             for (line, center, collapsed) in buttons {
-                let hit = egui::Rect::from_center_size(center, vec2(18.0, 14.0));
+                let hit = egui::Rect::from_center_size(center, FOLD_HIT_SIZE);
                 let response = ui.interact(hit.intersect(clip), id.with(("fold", line)), Sense::click())
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(if collapsed { "Expand block" } else { "Collapse block" });
-                let square = egui::Rect::from_center_size(center, vec2(10.0, 10.0));
+                let square = egui::Rect::from_center_size(center, vec2(FOLD_SQUARE, FOLD_SQUARE));
                 ui.painter().rect_filled(square, 0.0, if response.hovered() { crate::theme::hover() } else { crate::theme::bg() });
-                let stroke = Stroke::new(1.0_f32, crate::theme::muted());
+                let stroke = Stroke::new(HAIRLINE, crate::theme::muted());
                 ui.painter().rect_stroke(square, 0.0, stroke, egui::StrokeKind::Inside);
-                ui.painter().line_segment([center - vec2(3.0, 0.0), center + vec2(3.0, 0.0)], stroke);
+                ui.painter().line_segment([center - vec2(FOLD_ARM, 0.0), center + vec2(FOLD_ARM, 0.0)], stroke);
                 if collapsed {
-                    ui.painter().line_segment([center - vec2(0.0, 3.0), center + vec2(0.0, 3.0)], stroke);
+                    ui.painter().line_segment([center - vec2(0.0, FOLD_ARM), center + vec2(0.0, FOLD_ARM)], stroke);
                 }
                 if response.clicked() {
                     if !folds.collapsed.remove(&line) {
@@ -1040,7 +1113,7 @@ fn script_editor(
                     let y = out.galley_pos.y + row.pos.y - 1.0;
                     if clip.y_range().contains(y) {
                         ui.painter().line_segment([pos2(gr.right(), y), pos2(clip.right(), y)],
-                            Stroke::new(1.0_f32, Color32::from_rgb(0xc4, 0xd3, 0xe6)));
+                            Stroke::new(HAIRLINE, Color32::from_rgb(0xc4, 0xd3, 0xe6)));
                     }
                 }
             }
@@ -1061,11 +1134,11 @@ fn script_editor(
             ui.ctx().request_repaint_after(remaining);
             let painter = ui.painter().with_clip_rect(scroll.inner_rect.intersect(ui.clip_rect()));
             let label = format!("{:.0}%", fs * 100.0 / editor::BASE_FONT_SIZE);
-            let galley = painter.layout_no_wrap(label, FontId::monospace(15.0), Color32::WHITE);
-            let corner = scroll.inner_rect.right_bottom() - vec2(5.0, 5.0);
-            let badge = egui::Rect::from_min_max(corner - galley.size() - vec2(22.0, 14.0), corner);
-            painter.rect_filled(badge, 2.0, crate::theme::muted());
-            painter.galley(badge.center() - galley.size() / 2.0, galley, Color32::WHITE);
+            let galley = painter.layout_no_wrap(label, FontId::monospace(ZOOM_BADGE_PT), crate::theme::on_accent());
+            let corner = scroll.inner_rect.right_bottom() - vec2(ZOOM_BADGE_INSET, ZOOM_BADGE_INSET);
+            let badge = egui::Rect::from_min_max(corner - galley.size() - ZOOM_BADGE_PAD, corner);
+            painter.rect_filled(badge, RADIUS_2, crate::theme::muted());
+            painter.galley(badge.center() - galley.size() / 2.0, galley, crate::theme::on_accent());
         } else {
             ui.data_mut(|data| data.remove::<Instant>(zoom_id));
         }

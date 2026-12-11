@@ -8,6 +8,10 @@ use super::workspace::{octave_name_args, octave_var_name};
 
 const MAT_BEGIN: &str = "@@sci-ide:mat@@";
 const MAT_END: &str = "@@sci-ide:mat-end@@";
+/// Respiro entre os blocos de um diálogo `.mat` (desenho dos diálogos do arquivo).
+const DIALOG_GAP: f32 = 8.0;
+/// Respiro entre um rótulo e a lista que ele encabeça, dentro do diálogo.
+const DIALOG_LIST_GAP: f32 = 6.0;
 
 /// Uma variável de um `.mat`: nome, rótulo de tipo e se entra na importação.
 pub(super) struct OctaveMatEntry {
@@ -289,7 +293,7 @@ impl MATCraft {
                         ui.set_width(440.0);
                         ui.label(format!("{} já existe. Substituir o arquivo?", path.display()));
                         ui.label(format!("Variáveis: {}.", names.join(", ")));
-                        ui.add_space(8.0);
+                        ui.add_space(DIALOG_GAP);
                         ui.horizontal(|ui| {
                             cancel = ui.button("Cancelar").clicked();
                             replace = ui.button("Substituir").clicked();
@@ -307,7 +311,7 @@ impl MATCraft {
                     let response = egui::Modal::new(egui::Id::new("octave_mat_choose")).show(ctx, |ui| {
                         ui.set_width(440.0);
                         ui.label(format!("Importar variáveis de {}", choice.path.display()));
-                        ui.add_space(6.0);
+                        ui.add_space(DIALOG_LIST_GAP);
                         egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
                             for entry in &mut choice.entries {
                                 ui.checkbox(&mut entry.selected, format!("{} ({})", entry.name, entry.label));
@@ -325,7 +329,7 @@ impl MATCraft {
                                 }
                             }
                         });
-                        ui.add_space(8.0);
+                        ui.add_space(DIALOG_GAP);
                         ui.horizontal(|ui| {
                             cancel = ui.button("Cancelar").clicked();
                             let any = choice.entries.iter().any(|entry| entry.selected);
@@ -351,7 +355,7 @@ impl MATCraft {
                     let response = egui::Modal::new(egui::Id::new("octave_mat_replace")).show(ctx, |ui| {
                         ui.set_width(440.0);
                         ui.label(format!("Estas variáveis já estão no Workspace e serão substituídas: {}.", clashes.join(", ")));
-                        ui.add_space(8.0);
+                        ui.add_space(DIALOG_GAP);
                         ui.horizontal(|ui| {
                             cancel = ui.button("Cancelar").clicked();
                             replace = ui.button("Substituir").clicked();

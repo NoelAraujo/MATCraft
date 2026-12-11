@@ -15,6 +15,9 @@ use craft::ui::patterns::dock::DockArea;
 use crate::app::{MATCraft, Preset, Zone};
 use crate::dock::Panel;
 
+/// Tamanho com que um painel solto nasce na janela flutuante do dock (desenho do componente).
+const FLOATING_PANEL_SIZE: egui::Vec2 = egui::Vec2::new(430.0, 570.0);
+
 /// Os painéis que o `DockPanels` desenha: o app inteiro, emprestado.
 struct Bodies<'a> {
     app: &'a mut MATCraft,
@@ -134,7 +137,7 @@ impl MATCraft {
 
     /// Solta o painel numa janela flutuante do dock (D32).
     pub(super) fn float_panel(&mut self, panel: Panel) {
-        let rect = egui::Rect::from_min_size(egui::pos2(120.0, 120.0), egui::vec2(430.0, 570.0));
+        let rect = egui::Rect::from_min_size(egui::pos2(120.0, 120.0), FLOATING_PANEL_SIZE);
         let action = craft::behavior::dock::Action::float(panel, rect);
         let workspace = std::sync::Arc::make_mut(&mut self.workspace);
         let _ = workspace.apply(action, false, |_| craft::behavior::dock::Permissions::ALL);

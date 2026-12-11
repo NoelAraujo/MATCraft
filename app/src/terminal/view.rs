@@ -15,7 +15,12 @@ use wire::{
 const BACKGROUND: Color32 = Color32::WHITE;
 const FOREGROUND: Color32 = Color32::from_rgb(0x21, 0x21, 0x21);
 const SELECTION: Color32 = Color32::from_rgb(0xb4, 0xde, 0xff);
+/// Respiro interno da grade do terminal (desenho do componente), em pontos.
 const PAD: f32 = 6.0;
+/// Espessura dos traços de 1 px: cursor sem foco, sublinhado e riscado.
+const HAIRLINE: f32 = 1.0;
+/// Corpo do aviso de rolagem (`↑ N linhas`) no canto da grade.
+const SCROLL_LABEL_PT: f32 = 11.0;
 const ANSI: [(u8, u8, u8); 16] = [
     // R2026b, `--mw-ansiColor-*` do tema do desktop.
     (0x00, 0x00, 0x00), (0xb7, 0x31, 0x2c), (0x3b, 0xaa, 0x32), (0xa0, 0x52, 0x2d),
@@ -232,13 +237,13 @@ impl TerminalView {
                     painter.rect_filled(area, 0.0, bg);
                 }
                 if at_cursor && !frame.focused {
-                    painter.rect_stroke(area, 0.0, Stroke::new(1.0_f32, FOREGROUND), egui::StrokeKind::Inside);
+                    painter.rect_stroke(area, 0.0, Stroke::new(HAIRLINE, FOREGROUND), egui::StrokeKind::Inside);
                 }
                 if cell.attributes.contains(TerminalAttributes::UNDERLINE) {
-                    painter.hline(area.x_range(), area.bottom() - 1.0, Stroke::new(1.0_f32, fg));
+                    painter.hline(area.x_range(), area.bottom() - 1.0, Stroke::new(HAIRLINE, fg));
                 }
                 if cell.attributes.contains(TerminalAttributes::STRIKEOUT) {
-                    painter.hline(area.x_range(), area.center().y, Stroke::new(1.0_f32, fg));
+                    painter.hline(area.x_range(), area.center().y, Stroke::new(HAIRLINE, fg));
                 }
                 if cell.c == ' ' || cell.c == '\t' || cell.attributes.contains(TerminalAttributes::HIDDEN) {
                     flush(&mut run);
@@ -269,7 +274,7 @@ impl TerminalView {
                 pos2(frame.rect.right() - 8.0, frame.rect.top() + 4.0),
                 Align2::RIGHT_TOP,
                 format!("↑ {} linhas", grid.display_offset),
-                FontId::proportional(11.0),
+                FontId::proportional(SCROLL_LABEL_PT),
                 Color32::from_rgb(0x64, 0x74, 0x8b),
             );
         }

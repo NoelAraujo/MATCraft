@@ -6,7 +6,7 @@
 use super::plot_browser::{self, Action as BrowserAction, BrowserItem as BrowserKey, Objects};
 use super::*;
 use crate::figure::{self, Annot, Colormap, Dash, Fig, FigData, FigKind, FigLayout, FigureRenderer, FitKind, Marker, Pick, TextAlign};
-use egui::{Painter, Pos2, Rect, StrokeKind};
+use egui::{Painter, Pos2, Rect, StrokeKind, Vec2};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum FigTab {
@@ -299,7 +299,7 @@ impl FigWin {
         }
         let rendered = fig.last_render.as_ref()?;
         let size = rendered.svg.as_ref().map_or(rendered.size, |svg| {
-            let bounds = area.map_or(vec2(1600.0, 1600.0), |rect| rect.size() * ctx.pixels_per_point());
+            let bounds = area.map_or(RENDER_BOX, |rect| rect.size() * ctx.pixels_per_point());
             let limit = ctx.input(|input| input.max_texture_side).min(4096) as f32;
             svg.fit_size([bounds.x.clamp(1.0, limit), bounds.y.clamp(1.0, limit)])
         });
@@ -529,10 +529,223 @@ impl FigWin {
 
 const FIG_HEADER: Color32 = Color32::from_rgb(0x00, 0x3e, 0x74);
 const FIG_TABS: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
-const FIG_RIBBON: Color32 = Color32::WHITE;
-/// Faixa cinza atras dos nomes dos grupos do ribbon (como o MATLAB).
-const FIG_STRIP: Color32 = Color32::WHITE;
 const SEL_BLUE: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
+
+// ─── Dimensões do desenho da própria janela Figures (§5.4) ───────────────────
+// Cada número abaixo é um tamanho do desenho deste componente: fica nomeado e
+// documentado aqui, e o código pede o papel em vez do literal.
+
+/// Altura da faixa do ribbon (FIGURE/FORMAT/TOOLS/LAYOUT/CAMERA).
+const RIBBON_H: f32 = 94.0;
+/// Altura da barra de abas dos ribbons.
+const TABS_BAR_H: f32 = 28.0;
+/// Altura da barra de abas das figuras ("Figure 1", …).
+const DOC_TABS_H: f32 = 23.0;
+/// Altura da barra de ferramentas do canvas interativo.
+const CANVAS_TOOLBAR_H: f32 = 26.0;
+/// Altura do botão grande, de duas linhas, do ribbon.
+const FIG_BUTTON_H: f32 = 74.0;
+/// Altura dos botões pequenos de duas colunas ("Copy Figure", "Print", …).
+const SMALL_BUTTON_H: f32 = 22.0;
+/// Folga à direita do rótulo nos botões pequenos (ícone + respiro).
+const SMALL_BUTTON_EXTRA_W: f32 = 28.0;
+/// Tamanho mínimo da janela Figures quando é uma janela do egui.
+const FIGURE_MIN_SIZE: Vec2 = vec2(700.0, 560.0);
+/// Caixa quadrada do render quando o SVG não recebe uma área.
+const RENDER_BOX: Vec2 = vec2(1600.0, 1600.0);
+/// Caixa do pictograma grande desenhado nos botões do ribbon.
+const ICON_SLOT: Vec2 = vec2(24.0, 24.0);
+/// Caixa do pictograma pequeno desenhado ao lado do rótulo.
+const ICON_SMALL: Vec2 = vec2(16.0, 16.0);
+/// Caixa de uma amostra de cor da paleta padrão.
+const COLOUR_SWATCH: Vec2 = vec2(24.0, 24.0);
+/// Caixa do botão de alinhamento do título (esquerda/centro/direita).
+const ALIGN_BUTTON: Vec2 = vec2(22.0, 20.0);
+/// Caixa de um ícone de acção do canto direito do ribbon.
+const RIBBON_ICON: Vec2 = vec2(20.0, 20.0);
+/// Caixa do botão de recolher o ribbon, no canto inferior direito.
+const RIBBON_COLLAPSE: Vec2 = vec2(14.0, 12.0);
+/// Recuo do conteúdo do ribbon dentro da sua faixa.
+const RIBBON_INSET: Vec2 = vec2(4.0, 2.0);
+/// Altura da marca azul que assinala a aba activa.
+const TAB_MARK_H: f32 = 3.0;
+/// Caixa dos três pontos que abrem o menu das figuras.
+const DOC_MENU_DOTS: Vec2 = vec2(16.0, 18.0);
+/// Caixa do botão de cor de preenchimento/borda.
+const COLOUR_CHIP: Vec2 = vec2(108.0, 24.0);
+/// Barra da amostra de cor dentro do botão Fill/Edge Color.
+const COLOUR_CHIP_BAR: Vec2 = vec2(14.0, 4.0);
+/// Papel desenhado dentro do botão Fill/Edge Color.
+const COLOUR_CHIP_PAPER: Vec2 = vec2(12.0, 9.0);
+/// Caixa da pré-visualização de cor do popup de cores.
+const COLOUR_PREVIEW: Vec2 = vec2(206.0, 30.0);
+/// Caixa de uma linha do Colormap Editor.
+const COLORMAP_ROW: Vec2 = vec2(180.0, 18.0);
+/// Caixa do campo de edição inline de título e rótulos.
+const LABEL_EDIT: Vec2 = vec2(210.0, 22.0);
+/// Caixa por omissão do mesmo campo quando o rótulo não tem geometria.
+const LABEL_EDIT_DEFAULT: Vec2 = vec2(200.0, 22.0);
+/// Caixa dos três pontos que abrem a barra de ferramentas dos eixos.
+const AXES_DOTS: Vec2 = vec2(22.0, 14.0);
+/// Caixa do ponto de dados desenhado sobre o render externo.
+const LINE_POINT: Vec2 = vec2(5.0, 5.0);
+/// Caixa da alça de redimensionar os eixos.
+const RESIZE_HANDLE: Vec2 = vec2(7.0, 7.0);
+/// Largura máxima do gráfico de resíduos do Basic Fitting.
+const RESIDUAL_PLOT_MAX_W: f32 = 400.0;
+/// Altura do gráfico de resíduos do Basic Fitting.
+const RESIDUAL_PLOT_H: f32 = 60.0;
+/// Deslocamento do rótulo dentro de uma figura em mosaico.
+const TILE_LABEL: Vec2 = vec2(6.0, 4.0);
+/// Deslocamento vertical dos menus que abrem abaixo do seu botão.
+const MENU_DROP: Vec2 = vec2(0.0, 2.0);
+/// Deslocamento do menu de figuras para a esquerda do botão.
+const MENU_DROP_LEFT: Vec2 = vec2(-150.0, 2.0);
+/// Deslocamento horizontal do texto da dica de dados.
+const DATATIP_DX: f32 = 8.0;
+/// Deslocamento vertical do texto da dica de dados.
+const DATATIP_DY: f32 = 12.0;
+/// Respiro à volta do texto da dica de dados.
+const DATATIP_PAD: Vec2 = vec2(10.0, 6.0);
+/// Deslocamento do texto dentro da caixa da dica de dados.
+const DATATIP_TEXT: Vec2 = vec2(5.0, 3.0);
+
+// Geometria dos pictogramas desenhados à mão no ribbon.
+
+/// Deslocamento da folha de trás no ícone "Copy Figure".
+const COPY_BACK: Vec2 = vec2(1.0, 1.0);
+/// Deslocamento da folha da frente no ícone "Copy Figure".
+const COPY_FRONT: Vec2 = vec2(5.0, 5.0);
+/// Tamanho de cada folha no ícone "Copy Figure".
+const COPY_SHEET: Vec2 = vec2(9.0, 10.0);
+/// Deslocamento do tampo no ícone "Print".
+const PRINT_TOP: Vec2 = vec2(4.0, 1.0);
+/// Tamanho do tampo e do papel no ícone "Print".
+const PRINT_SHEET: Vec2 = vec2(8.0, 5.0);
+/// Deslocamento do corpo no ícone "Print".
+const PRINT_BODY: Vec2 = vec2(1.0, 6.0);
+/// Tamanho do corpo no ícone "Print".
+const PRINT_BODY_SIZE: Vec2 = vec2(14.0, 6.0);
+/// Deslocamento do papel de saída no ícone "Print".
+const PRINT_OUT: Vec2 = vec2(4.0, 10.0);
+/// Caixa da marca de verificação do "Show Code".
+const CHECK_BOX: Vec2 = vec2(12.0, 12.0);
+/// Caixa do "×" que fecha uma aba de figura.
+const DOC_CLOSE_BOX: Vec2 = vec2(12.0, 12.0);
+/// Vértices do "v" da marca de verificação do "Show Code".
+const CHECK_TICK: [Vec2; 3] = [vec2(2.5, 0.0), vec2(-1.0, -3.0), vec2(-2.0, 3.0)];
+/// Origem da seta no ícone "Select & plot edit".
+const CURSOR_ORIGIN: Vec2 = vec2(7.0, 6.0);
+/// Vértices da cauda da seta no ícone "Select & plot edit".
+const CURSOR_TAIL: [Vec2; 3] = [vec2(0.0, 13.0), vec2(3.5, 10.0), vec2(9.0, 9.5)];
+/// Deslocamento do disco no ícone "Theme".
+const SUN_DISC: Vec2 = vec2(-2.0, -2.0);
+/// Deslocamento do reflexo no ícone "Theme".
+const SUN_GLINT: Vec2 = vec2(6.0, 6.0);
+/// Deslocamento do reflexo no ícone "Camera Tools".
+const CAMERA_GLINT: Vec2 = vec2(-2.0, -2.0);
+/// Extremos da recta de ajuste no ícone "Basic Fitting".
+const FIT_LINE: [Vec2; 2] = [vec2(4.0, -5.0), vec2(-4.0, 5.0)];
+/// Caixa do relatório no ícone "Data Statistics".
+const STATS_SHEET: Vec2 = vec2(11.0, 14.0);
+/// Centros dos dois anéis no ícone "Data Linking".
+const LINK_RINGS: [Vec2; 2] = [vec2(-7.0, -6.0), vec2(-3.0, -2.0)];
+/// Cantos da cabeça da seta no ícone "Generate Function".
+const ARROW_HEAD: [Vec2; 2] = [vec2(-8.0, -6.0), vec2(-8.0, 6.0)];
+/// Traços do "v" que recolhe o ribbon.
+const CHEVRON_STROKE: [Vec2; 2] = [vec2(2.0, 1.0), vec2(-2.0, 1.0)];
+/// Ponta do "v" que recolhe o ribbon.
+const CHEVRON_TIP: [Vec2; 2] = [vec2(-4.0, 4.0), vec2(4.0, 4.0)];
+/// Polilinha da seta "redo" do ribbon.
+const REDO_PATH: [Vec2; 4] = [vec2(2.0, -3.0), vec2(3.0, 0.0), vec2(1.0, -3.0), vec2(-2.0, -3.0)];
+/// Ponta da seta "redo" do ribbon.
+const REDO_HEAD: [Vec2; 3] = [vec2(0.0, -3.0), vec2(-6.0, -7.0), vec2(-5.0, 1.0)];
+/// Polilinha da seta "undo" do ribbon.
+const UNDO_PATH: [Vec2; 4] = [vec2(-2.0, -3.0), vec2(-3.0, 0.0), vec2(-1.0, -3.0), vec2(2.0, -3.0)];
+/// Ponta da seta "undo" do ribbon.
+const UNDO_HEAD: [Vec2; 3] = [vec2(0.0, -3.0), vec2(5.0, 1.0), vec2(6.0, -7.0)];
+/// Deslocamento dos traços do "×" que fecha uma aba de figura.
+const DOC_CLOSE_INSET: Vec2 = vec2(3.0, 3.0);
+/// Deslocamento espelhado do mesmo "×" (canto superior direito).
+const DOC_CLOSE_MIRROR_A: Vec2 = vec2(-3.0, 3.0);
+/// Deslocamento espelhado do mesmo "×" (canto inferior esquerdo).
+const DOC_CLOSE_MIRROR_B: Vec2 = vec2(3.0, -3.0);
+
+// Traços, raios e corpos de letra do desenho.
+
+/// Traço fino (1 px) dos ícones, bordas e separadores da janela Figures.
+const HAIRLINE: f32 = 1.0;
+/// Traço de detalhe (1,2 px) dos traços e raios dentro dos ícones.
+const HAIRLINE_DETAIL: f32 = 1.2;
+/// Traço (1,3 px) da recta de ajuste no ícone do Basic Fitting.
+const HAIRLINE_FIT: f32 = 1.3;
+/// Traço (1,4 px) do elo no ícone de Data Linking.
+const HAIRLINE_LINK: f32 = 1.4;
+/// Traço de ênfase (1,5 px) dos contornos, do ponto da dica e dos resíduos.
+const HAIRLINE_EMPHASIS: f32 = 1.5;
+/// Traço (1,6 px) da marca de verificação e das setas de desfazer/refazer.
+const HAIRLINE_TICK: f32 = 1.6;
+/// Traço (2 px) da curva no ícone de seta.
+const HAIRLINE_CURVE: f32 = 2.0;
+/// Traço (0,6 px) da linha do zero no gráfico de resíduos.
+const HAIRLINE_ZERO: f32 = 0.6;
+/// Raio dos cantos dos botões e dos ícones do ribbon.
+const BUTTON_RADIUS: f32 = 3.0;
+/// Raio dos cantos dos botões pequenos e das amostras de cor.
+const CHIP_RADIUS: f32 = 2.0;
+/// Raio dos cantos do desenho dos ícones.
+const ICON_RADIUS: f32 = 1.0;
+/// Corpo pequeno (11,5 px) dos rótulos do ribbon, das abas e do painel de código.
+const RIBBON_LABEL_PT: f32 = 11.5;
+/// Corpo dos rótulos secundários (glifo de ajuda, nome do mosaico).
+const SMALL_LABEL_PT: f32 = 11.0;
+/// Corpo do texto corrido (abas de figura, dica de dados, código).
+const BODY_PT: f32 = 12.0;
+/// Corpo dos avisos desenhados no canvas.
+const CANVAS_PT: f32 = 13.0;
+/// Corpo do campo de edição inline de título e rótulos.
+const EDITOR_PT: f32 = 14.0;
+/// Corpo do glifo "≡" do editor de espessura de linha.
+const GLYPH_PT: f32 = 16.0;
+
+// Respiros e espaçamentos do desenho.
+
+/// Folga de 8 px (barra do renderizador).
+const GAP_8: f32 = 8.0;
+/// Folga de 6 px entre blocos de conteúdo (ribbon e janelas de ferramentas).
+const GAP_6: f32 = 6.0;
+/// Folga de 4 px entre o cabeçalho e o conteúdo de um painel.
+const GAP_4: f32 = 4.0;
+/// Espaçamento entre as linhas de um grupo do ribbon.
+const RIBBON_ROW_SPACING: Vec2 = vec2(4.0, 4.0);
+/// Espaçamento do grupo "Text" do ribbon (linhas mais altas).
+const RIBBON_TEXT_SPACING: Vec2 = vec2(4.0, 6.0);
+/// Espaçamento entre os botões dentro do ribbon.
+const RIBBON_ITEM_SPACING: Vec2 = vec2(2.0, 2.0);
+/// Espaçamento da grelha de amostras do popup de cores.
+const COLOUR_POPUP_SPACING: Vec2 = vec2(6.0, 6.0);
+/// Espaçamento entre os campos da janela Basic Fitting.
+const TOOL_SPACING: Vec2 = vec2(6.0, 6.0);
+/// Espaçamento da grelha de tipos de ajuste.
+const FIT_TYPES_SPACING: Vec2 = vec2(30.0, 4.0);
+/// Espaçamento da grelha de resultados do ajuste.
+const FIT_RESULTS_SPACING: Vec2 = vec2(16.0, 6.0);
+/// Espaçamento da grelha de estatísticas.
+const STATS_GRID_SPACING: Vec2 = vec2(18.0, 5.0);
+/// Respiro do painel lateral das janelas auxiliares.
+const SIDE_PANEL_PAD: i8 = 10;
+/// Respiro do popup de cores.
+const COLOUR_POPUP_PAD: i8 = 10;
+/// Respiro do menu "Save As".
+const MENU_PAD: i8 = 2;
+/// Respiro das molduras do Basic Fitting.
+const FIT_FRAME_PAD: i8 = 6;
+/// Respiro da moldura da tabela do Data Statistics.
+const STATS_FRAME_PAD: i8 = 8;
+/// Respiro horizontal do Object Browser no inspector.
+const BROWSER_PAD_X: i8 = 8;
+/// Respiro vertical do Object Browser no inspector.
+const BROWSER_PAD_Y: i8 = 6;
 
 fn image_rect(rect: Rect, size: [usize; 2]) -> Rect {
     if size[0] == 0 || size[1] == 0 {
@@ -571,18 +784,18 @@ fn rgb01(c: Color32) -> String {
 
 /// Botão grande da janela de figura com um pictograma desenhado na hora.
 fn fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, active: bool, draw: impl FnOnce(&Painter, Rect, bool)) -> egui::Response {
-    let font = FontId::proportional(11.5);
+    let font = FontId::proportional(RIBBON_LABEL_PT);
     let lines: Vec<&str> = label.split('\n').collect();
     let tw = lines.iter().map(|l| ui.painter().layout_no_wrap(l.to_string(), font.clone(), crate::theme::text()).size().x).fold(0.0f32, f32::max);
     let w = (tw + 12.0).max(46.0);
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 74.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, FIG_BUTTON_H), if enabled { Sense::click() } else { Sense::hover() });
     let p = ui.painter();
     if active {
-        p.rect(rect, 3.0, Color32::from_rgb(0xd6, 0xd6, 0xd6), Stroke::new(1.0_f32, Color32::from_rgb(0xa8, 0xa8, 0xa8)), StrokeKind::Inside);
+        p.rect(rect, BUTTON_RADIUS, Color32::from_rgb(0xd6, 0xd6, 0xd6), Stroke::new(HAIRLINE, Color32::from_rgb(0xa8, 0xa8, 0xa8)), StrokeKind::Inside);
     } else if enabled && resp.hovered() {
-        p.rect(rect, 3.0, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(1.0_f32, Color32::from_rgb(0xc4, 0xc4, 0xc4)), StrokeKind::Inside);
+        p.rect(rect, BUTTON_RADIUS, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(HAIRLINE, Color32::from_rgb(0xc4, 0xc4, 0xc4)), StrokeKind::Inside);
     }
-    draw(p, Rect::from_center_size(pos2(rect.center().x, rect.top() + 18.0), vec2(24.0, 24.0)), enabled);
+    draw(p, Rect::from_center_size(pos2(rect.center().x, rect.top() + 18.0), ICON_SLOT), enabled);
     let tc = if enabled { crate::theme::text() } else { Color32::from_rgb(0xa8, 0xa8, 0xa8) };
     let mut y = rect.top() + 36.0;
     for l in &lines {
@@ -598,24 +811,24 @@ fn unavailable_button(ui: &mut egui::Ui, label: &str, reason: &str) {
 }
 
 fn small_fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, draw: impl FnOnce(&Painter, Rect, bool)) -> egui::Response {
-    let font = FontId::proportional(11.5);
+    let font = FontId::proportional(RIBBON_LABEL_PT);
     let g = ui.painter().layout_no_wrap(label.to_string(), font.clone(), crate::theme::text());
-    let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 28.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + SMALL_BUTTON_EXTRA_W, SMALL_BUTTON_H), if enabled { Sense::click() } else { Sense::hover() });
     let p = ui.painter();
     if enabled && resp.hovered() {
-        p.rect(rect, 3.0, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(1.0_f32, Color32::from_rgb(0xc4, 0xc4, 0xc4)), StrokeKind::Inside);
+        p.rect(rect, BUTTON_RADIUS, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(HAIRLINE, Color32::from_rgb(0xc4, 0xc4, 0xc4)), StrokeKind::Inside);
     }
-    draw(p, Rect::from_min_size(pos2(rect.left() + 4.0, rect.center().y - 8.0), vec2(16.0, 16.0)), enabled);
+    draw(p, Rect::from_min_size(pos2(rect.left() + 4.0, rect.center().y - 8.0), ICON_SMALL), enabled);
     p.text(pos2(rect.left() + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { crate::theme::text() } else { Color32::from_rgb(0xa8, 0xa8, 0xa8) });
     if enabled { resp } else { resp.on_hover_text("Nenhuma figura compatível para esta ação.") }
 }
 
 /// Botão de alinhamento: quatro traços alinhados à esquerda, ao centro ou à direita.
 fn align_button(ui: &mut egui::Ui, al: TextAlign, active: bool) -> egui::Response {
-    let (r, resp) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::click());
+    let (r, resp) = ui.allocate_exact_size(ALIGN_BUTTON, Sense::click());
     let on = ui.is_enabled();
     if active || resp.hovered() {
-        ui.painter().rect(r, 2.0, if active { Color32::from_rgb(0xd6, 0xe6, 0xf7) } else { Color32::from_rgb(0xe6, 0xe6, 0xe6) }, Stroke::new(1.0_f32, Color32::from_rgb(0xb8, 0xb8, 0xb8)), StrokeKind::Inside);
+        ui.painter().rect(r, CHIP_RADIUS, if active { Color32::from_rgb(0xd6, 0xe6, 0xf7) } else { Color32::from_rgb(0xe6, 0xe6, 0xe6) }, Stroke::new(HAIRLINE, Color32::from_rgb(0xb8, 0xb8, 0xb8)), StrokeKind::Inside);
     }
     let c = ink(on);
     for (k, w) in [12.0f32, 8.0, 12.0, 8.0].iter().enumerate() {
@@ -625,7 +838,7 @@ fn align_button(ui: &mut egui::Ui, al: TextAlign, active: bool) -> egui::Respons
             TextAlign::Center => (r.center().x - w / 2.0, r.center().x + w / 2.0),
             TextAlign::Right => (r.right() - 5.0 - w, r.right() - 5.0),
         };
-        ui.painter().line_segment([pos2(x0, y), pos2(x1, y)], Stroke::new(1.2_f32, c));
+        ui.painter().line_segment([pos2(x0, y), pos2(x1, y)], Stroke::new(HAIRLINE_DETAIL, c));
     }
     resp
 }
@@ -635,47 +848,47 @@ fn ink(on: bool) -> Color32 {
 }
 
 fn ic_copy(p: &Painter, r: Rect, on: bool) {
-    let st = Stroke::new(1.0_f32, ink(on));
-    p.rect(Rect::from_min_size(r.min + vec2(1.0, 1.0), vec2(9.0, 10.0)), 1.0, Color32::WHITE, st, StrokeKind::Inside);
-    p.rect(Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(9.0, 10.0)), 1.0, Color32::WHITE, st, StrokeKind::Inside);
+    let st = Stroke::new(HAIRLINE, ink(on));
+    p.rect(Rect::from_min_size(r.min + COPY_BACK, COPY_SHEET), ICON_RADIUS, crate::theme::on_accent(), st, StrokeKind::Inside);
+    p.rect(Rect::from_min_size(r.min + COPY_FRONT, COPY_SHEET), ICON_RADIUS, crate::theme::on_accent(), st, StrokeKind::Inside);
 }
 
 fn ic_print(p: &Painter, r: Rect, on: bool) {
-    let st = Stroke::new(1.0_f32, ink(on));
-    p.rect(Rect::from_min_size(r.min + vec2(4.0, 1.0), vec2(8.0, 5.0)), 0.0, Color32::WHITE, st, StrokeKind::Inside);
-    p.rect(Rect::from_min_size(r.min + vec2(1.0, 6.0), vec2(14.0, 6.0)), 1.0, Color32::from_rgb(0xdd, 0xdd, 0xdd), st, StrokeKind::Inside);
-    p.rect(Rect::from_min_size(r.min + vec2(4.0, 10.0), vec2(8.0, 5.0)), 0.0, Color32::WHITE, st, StrokeKind::Inside);
+    let st = Stroke::new(HAIRLINE, ink(on));
+    p.rect(Rect::from_min_size(r.min + PRINT_TOP, PRINT_SHEET), 0.0, crate::theme::on_accent(), st, StrokeKind::Inside);
+    p.rect(Rect::from_min_size(r.min + PRINT_BODY, PRINT_BODY_SIZE), ICON_RADIUS, Color32::from_rgb(0xdd, 0xdd, 0xdd), st, StrokeKind::Inside);
+    p.rect(Rect::from_min_size(r.min + PRINT_OUT, PRINT_SHEET), 0.0, crate::theme::on_accent(), st, StrokeKind::Inside);
 }
 
 fn ic_check(p: &Painter, r: Rect, on: bool, checked: bool) {
-    let b = Rect::from_center_size(r.center(), vec2(12.0, 12.0));
-    p.rect(b, 1.0, Color32::WHITE, Stroke::new(1.0_f32, ink(on)), StrokeKind::Inside);
+    let b = Rect::from_center_size(r.center(), CHECK_BOX);
+    p.rect(b, ICON_RADIUS, crate::theme::on_accent(), Stroke::new(HAIRLINE, ink(on)), StrokeKind::Inside);
     if checked {
-        p.line(vec![b.left_center() + vec2(2.5, 0.0), b.center_bottom() + vec2(-1.0, -3.0), b.right_top() + vec2(-2.0, 3.0)], Stroke::new(1.6_f32, SEL_BLUE));
+        p.line(vec![b.left_center() + CHECK_TICK[0], b.center_bottom() + CHECK_TICK[1], b.right_top() + CHECK_TICK[2]], Stroke::new(HAIRLINE_TICK, SEL_BLUE));
     }
 }
 
 fn ic_cursor(p: &Painter, r: Rect, on: bool) {
     let c = if on { SEL_BLUE } else { ink(false) };
-    p.extend(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], Stroke::new(1.0_f32, c), 3.0, 2.0));
-    let o = r.min + vec2(7.0, 6.0);
-    p.add(egui::Shape::convex_polygon(vec![o, o + vec2(0.0, 13.0), o + vec2(3.5, 10.0), o + vec2(9.0, 9.5)], Color32::WHITE, Stroke::new(1.0_f32, ink(on))));
+    p.extend(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], Stroke::new(HAIRLINE, c), 3.0, 2.0));
+    let o = r.min + CURSOR_ORIGIN;
+    p.add(egui::Shape::convex_polygon(vec![o, o + CURSOR_TAIL[0], o + CURSOR_TAIL[1], o + CURSOR_TAIL[2]], crate::theme::on_accent(), Stroke::new(HAIRLINE, ink(on))));
 }
 
 fn ic_sun(p: &Painter, r: Rect, on: bool) {
-    let c = r.center() + vec2(-2.0, -2.0);
+    let c = r.center() + SUN_DISC;
     let y = if on { Color32::from_rgb(0xf2, 0xb5, 0x1b) } else { ink(false) };
     p.circle_filled(c, 4.5, y);
     for k in 0..8 {
         let a = k as f32 * std::f32::consts::TAU / 8.0;
-        p.line_segment([c + vec2(a.cos(), a.sin()) * 6.5, c + vec2(a.cos(), a.sin()) * 9.0], Stroke::new(1.2_f32, y));
+        p.line_segment([c + vec2(a.cos(), a.sin()) * 6.5, c + vec2(a.cos(), a.sin()) * 9.0], Stroke::new(HAIRLINE_DETAIL, y));
     }
-    p.circle(r.center() + vec2(6.0, 6.0), 4.0, if on { Color32::from_rgb(0x4d, 0x9b, 0xe6) } else { ink(false) }, Stroke::new(1.0_f32, ink(on)));
+    p.circle(r.center() + SUN_GLINT, 4.0, if on { Color32::from_rgb(0x4d, 0x9b, 0xe6) } else { ink(false) }, Stroke::new(HAIRLINE, ink(on)));
 }
 
 fn ic_window(p: &Painter, r: Rect, on: bool, wave: bool) {
-    let st = Stroke::new(1.0_f32, if on { Color32::from_rgb(0x4d, 0x7b, 0xb5) } else { ink(false) });
-    p.rect(r.shrink(1.0), 1.0, Color32::WHITE, st, StrokeKind::Inside);
+    let st = Stroke::new(HAIRLINE, if on { Color32::from_rgb(0x4d, 0x7b, 0xb5) } else { ink(false) });
+    p.rect(r.shrink(1.0), ICON_RADIUS, crate::theme::on_accent(), st, StrokeKind::Inside);
     p.line_segment([pos2(r.left() + 1.0, r.top() + 5.0), pos2(r.right() - 1.0, r.top() + 5.0)], st);
     if wave {
         let pts: Vec<Pos2> = (0..=12).map(|i| pos2(r.left() + 4.0 + i as f32, r.top() + 13.0 - 4.0 * (i as f32 * 0.6).sin())).collect();
@@ -687,8 +900,8 @@ fn ic_window(p: &Painter, r: Rect, on: bool, wave: bool) {
 }
 
 fn ic_tiles(p: &Painter, r: Rect, on: bool, grid: bool) {
-    let st = Stroke::new(1.0_f32, ink(on));
-    p.rect(r.shrink(1.0), 1.0, Color32::from_rgb(0xee, 0xf3, 0xf9), st, StrokeKind::Inside);
+    let st = Stroke::new(HAIRLINE, ink(on));
+    p.rect(r.shrink(1.0), ICON_RADIUS, Color32::from_rgb(0xee, 0xf3, 0xf9), st, StrokeKind::Inside);
     p.line_segment([pos2(r.left() + 1.0, r.top() + 6.0), pos2(r.right() - 1.0, r.top() + 6.0)], st);
     if grid {
         p.line_segment([pos2(r.center().x, r.top() + 6.0), pos2(r.center().x, r.bottom() - 1.0)], st);
@@ -697,23 +910,23 @@ fn ic_tiles(p: &Painter, r: Rect, on: bool, grid: bool) {
 }
 
 fn ic_fitting(p: &Painter, r: Rect, on: bool) {
-    let st = Stroke::new(1.0_f32, ink(on));
-    p.rect(r.shrink(1.0), 2.0, Color32::WHITE, st, StrokeKind::Inside);
+    let st = Stroke::new(HAIRLINE, ink(on));
+    p.rect(r.shrink(1.0), CHIP_RADIUS, crate::theme::on_accent(), st, StrokeKind::Inside);
     let c = if on { SEL_BLUE } else { ink(false) };
-    p.line_segment([r.left_bottom() + vec2(4.0, -5.0), r.right_top() + vec2(-4.0, 5.0)], Stroke::new(1.3_f32, c));
+    p.line_segment([r.left_bottom() + FIT_LINE[0], r.right_top() + FIT_LINE[1]], Stroke::new(HAIRLINE_FIT, c));
     for (x, y) in [(6.0, 15.0), (10.0, 13.0), (14.0, 9.0), (18.0, 8.0)] {
-        p.circle_stroke(r.min + vec2(x, y), 1.6, Stroke::new(1.0_f32, c));
+        p.circle_stroke(r.min + vec2(x, y), 1.6, Stroke::new(HAIRLINE, c));
     }
 }
 
 fn ic_stats(p: &Painter, r: Rect, on: bool) {
-    let st = Stroke::new(1.0_f32, ink(on));
+    let st = Stroke::new(HAIRLINE, ink(on));
     for (i, h) in [8.0f32, 14.0, 10.0].iter().enumerate() {
         let x = r.left() + 2.0 + i as f32 * 5.0;
         p.rect_filled(Rect::from_min_max(pos2(x, r.bottom() - 4.0 - h), pos2(x + 4.0, r.bottom() - 4.0)), 0.0, if on { [SEL_BLUE, Color32::from_rgb(0xd9, 0x53, 0x19), SEL_BLUE][i] } else { ink(false) });
     }
-    let t = Rect::from_min_size(pos2(r.center().x + 1.0, r.top() + 8.0), vec2(11.0, 14.0));
-    p.rect(t, 1.0, Color32::WHITE, st, StrokeKind::Inside);
+    let t = Rect::from_min_size(pos2(r.center().x + 1.0, r.top() + 8.0), STATS_SHEET);
+    p.rect(t, ICON_RADIUS, crate::theme::on_accent(), st, StrokeKind::Inside);
     for k in 0..3 {
         p.line_segment([pos2(t.left() + 2.0, t.top() + 4.0 + k as f32 * 3.5), pos2(t.right() - 2.0, t.top() + 4.0 + k as f32 * 3.5)], st);
     }
@@ -721,14 +934,14 @@ fn ic_stats(p: &Painter, r: Rect, on: bool) {
 
 fn ic_link(p: &Painter, r: Rect, on: bool) {
     ic_window(p, r, on, true);
-    let st = Stroke::new(1.4_f32, ink(on));
-    p.circle_stroke(r.right_bottom() + vec2(-7.0, -6.0), 3.0, st);
-    p.circle_stroke(r.right_bottom() + vec2(-3.0, -2.0), 3.0, st);
+    let st = Stroke::new(HAIRLINE_LINK, ink(on));
+    p.circle_stroke(r.right_bottom() + LINK_RINGS[0], 3.0, st);
+    p.circle_stroke(r.right_bottom() + LINK_RINGS[1], 3.0, st);
 }
 
 fn ic_camera(p: &Painter, r: Rect, on: bool) {
-    p.circle(r.center(), 9.0, Color32::from_gray(if on { 0x9a } else { 0xd0 }), Stroke::new(1.0_f32, ink(on)));
-    p.circle_filled(r.center() + vec2(-2.0, -2.0), 3.0, Color32::from_gray(if on { 0xe0 } else { 0xee }));
+    p.circle(r.center(), 9.0, Color32::from_gray(if on { 0x9a } else { 0xd0 }), Stroke::new(HAIRLINE, ink(on)));
+    p.circle_filled(r.center() + CAMERA_GLINT, 3.0, Color32::from_gray(if on { 0xe0 } else { 0xee }));
 }
 
 fn ic_colormap(p: &Painter, r: Rect, on: bool) {
@@ -739,15 +952,15 @@ fn ic_colormap(p: &Painter, r: Rect, on: bool) {
         let c = if on { Colormap::Jet.at(t) } else { Color32::from_gray(190 + (i * 6) as u8) };
         p.rect_filled(rr, 0.0, c);
     }
-    p.rect_stroke(b, 1.0, Stroke::new(1.0_f32, ink(on)), StrokeKind::Outside);
+    p.rect_stroke(b, ICON_RADIUS, Stroke::new(HAIRLINE, ink(on)), StrokeKind::Outside);
 }
 
 fn ic_arrow(p: &Painter, r: Rect, on: bool) {
     let c = if on { Color32::from_rgb(0x2e, 0x9e, 0x44) } else { ink(false) };
     let pts: Vec<Pos2> = (0..=10).map(|i| { let t = i as f32 / 10.0; pos2(r.left() + 3.0 + t * 12.0, r.bottom() - 3.0 - 10.0 * (t * 1.57).sin()) }).collect();
-    p.line(pts, Stroke::new(2.0_f32, c));
+    p.line(pts, Stroke::new(HAIRLINE_CURVE, c));
     let tip = pos2(r.right() - 2.0, r.top() + 8.0);
-    p.add(egui::Shape::convex_polygon(vec![tip, tip + vec2(-8.0, -6.0), tip + vec2(-8.0, 6.0)], c, Stroke::NONE));
+    p.add(egui::Shape::convex_polygon(vec![tip, tip + ARROW_HEAD[0], tip + ARROW_HEAD[1]], c, Stroke::NONE));
 }
 
 fn ic_save(p: &Painter, r: Rect, on: bool) {
@@ -771,7 +984,7 @@ impl MATCraft {
                 .resizable(true)
                 .frame(egui::Frame::window(&ctx.global_style()).inner_margin(0))
                 .show(ctx, |ui| {
-                    ui.set_min_size(vec2(700.0, 560.0));
+                    ui.set_min_size(FIGURE_MIN_SIZE);
                     self.figure_ui(ui);
                 });
             if !open {
@@ -797,14 +1010,14 @@ impl MATCraft {
             if class == egui::ViewportClass::EmbeddedWindow {
                 let mut open = true;
                 egui::Window::new("Figures").open(&mut open).default_size([760.0, 620.0]).frame(egui::Frame::window(&ctx.global_style()).inner_margin(0)).show(ctx, |ui| {
-                    ui.set_min_size(vec2(700.0, 560.0));
+                    ui.set_min_size(FIGURE_MIN_SIZE);
                     self.figure_ui(ui);
                 });
                 if !open {
                     self.figwin.open = false;
                 }
             } else {
-                egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON)).show(ctx, |ui| self.figure_ui(ui));
+                egui::CentralPanel::default().frame(egui::Frame::new().fill(crate::theme::panel())).show(ctx, |ui| self.figure_ui(ui));
             }
             self.figure_dialogs(ctx);
         });
@@ -840,7 +1053,7 @@ impl MATCraft {
         if class == egui::ViewportClass::EmbeddedWindow {
             egui::Window::new(title).default_size([440.0, 520.0]).show(ui.ctx(), |ui| body(self, ui));
         } else {
-            egui::CentralPanel::default().frame(egui::Frame::new().fill(FIG_RIBBON).inner_margin(10)).show(ui, |ui| {
+            egui::CentralPanel::default().frame(egui::Frame::new().fill(crate::theme::panel()).inner_margin(SIDE_PANEL_PAD)).show(ui, |ui| {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| body(self, ui));
             });
         }
@@ -899,15 +1112,15 @@ impl MATCraft {
         }
         self.figure_tabs_bar(ui, camera_available);
         if self.figwin.show_ribbon {
-            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 94.0), Sense::hover());
-            ui.painter().rect_filled(rect, 0.0, FIG_RIBBON);
+            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), RIBBON_H), Sense::hover());
+            ui.painter().rect_filled(rect, 0.0, crate::theme::panel());
             // Faixa dos nomes dos grupos: separa o ribbon do resto e da o ar do MATLAB.
             let strip = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 18.0), rect.right_bottom());
-            ui.painter().rect_filled(strip, 0.0, FIG_STRIP);
-            ui.painter().line_segment([strip.left_top(), strip.right_top()], Stroke::new(1.0_f32, Color32::from_rgb(0xc0, 0xc0, 0xc0)));
-            ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xb4, 0xb4, 0xb4)));
-            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(4.0, 2.0))).layout(Layout::left_to_right(Align::Min)));
-            child.spacing_mut().item_spacing = vec2(2.0, 2.0);
+            ui.painter().rect_filled(strip, 0.0, crate::theme::panel());
+            ui.painter().line_segment([strip.left_top(), strip.right_top()], Stroke::new(HAIRLINE, Color32::from_rgb(0xc0, 0xc0, 0xc0)));
+            ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(HAIRLINE, Color32::from_rgb(0xb4, 0xb4, 0xb4)));
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(RIBBON_INSET)).layout(Layout::left_to_right(Align::Min)));
+            child.spacing_mut().item_spacing = RIBBON_ITEM_SPACING;
             match self.figwin.tab {
                 FigTab::Figure => self.fig_ribbon_figure(&mut child),
                 FigTab::Format => self.fig_ribbon_format(&mut child),
@@ -916,11 +1129,11 @@ impl MATCraft {
                 FigTab::Camera => self.fig_ribbon_camera(&mut child),
             }
             // botão para recolher o ribbon (canto inferior direito)
-            let tr = Rect::from_center_size(pos2(rect.right() - 14.0, rect.bottom() - 12.0), vec2(14.0, 12.0));
+            let tr = Rect::from_center_size(pos2(rect.right() - 14.0, rect.bottom() - 12.0), RIBBON_COLLAPSE);
             let r = ui.interact(tr, ui.id().with("fig_ribbon_collapse"), Sense::click());
             let c = Color32::from_gray(0x55);
-            ui.painter().line_segment([tr.left_top() + vec2(2.0, 1.0), tr.right_top() + vec2(-2.0, 1.0)], Stroke::new(1.2_f32, c));
-            ui.painter().add(egui::Shape::convex_polygon(vec![tr.center() + vec2(-4.0, 4.0), tr.center() + vec2(4.0, 4.0), tr.center() + vec2(0.0, -1.0)], c, Stroke::NONE));
+            ui.painter().line_segment([tr.left_top() + CHEVRON_STROKE[0], tr.right_top() + CHEVRON_STROKE[1]], Stroke::new(HAIRLINE_DETAIL, c));
+            ui.painter().add(egui::Shape::convex_polygon(vec![tr.center() + CHEVRON_TIP[0], tr.center() + CHEVRON_TIP[1], tr.center() + vec2(0.0, -1.0)], c, Stroke::NONE));
             if r.on_hover_text("Collapse Toolstrip").clicked() {
                 self.figwin.show_ribbon = false;
             }
@@ -942,7 +1155,7 @@ impl MATCraft {
                 format!("Kernel ({})", renderer.label())
             };
             ui.horizontal(|ui| {
-                ui.add_space(8.0);
+                ui.add_space(GAP_8);
                 ui.label(RichText::new("Renderizador:").small().color(crate::theme::muted()));
                 egui::ComboBox::from_id_salt(("figure_renderer", number))
                     .width(210.0)
@@ -1043,7 +1256,7 @@ impl MATCraft {
                     });
                 ui.painter().line_segment(
                     [rect.left_top(), rect.left_bottom()],
-                    Stroke::new(1.0, crate::theme::border()),
+                    Stroke::new(HAIRLINE, crate::theme::border()),
                 );
             });
         }
@@ -1054,7 +1267,7 @@ impl MATCraft {
     }
 
     fn figure_tabs_bar(&mut self, ui: &mut egui::Ui, camera_available: bool) {
-        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), TABS_BAR_H), Sense::hover());
         let p = ui.painter().clone();
         p.rect_filled(bar, 0.0, FIG_HEADER);
         let tabs = [(FigTab::Figure, "FIGURE"), (FigTab::Format, "FORMAT"), (FigTab::Tools, "TOOLS"), (FigTab::Layout, "LAYOUT"), (FigTab::Camera, "CAMERA")];
@@ -1076,21 +1289,21 @@ impl MATCraft {
             let r = resp.rect;
             let active = self.figwin.tab == t && self.figwin.show_ribbon;
             if active {
-                p.rect_filled(r.shrink2(vec2(1.0, 0.0)), 0.0, FIG_RIBBON);
+                p.rect_filled(r.shrink2(vec2(1.0, 0.0)), 0.0, crate::theme::panel());
                 p.line_segment([r.left_bottom(), r.right_bottom()], ui.visuals().selection.stroke);
             } else if resp.hovered() {
                 p.rect_filled(r, 0.0, Color32::from_rgb(0x2b, 0x80, 0xd4));
             }
-            p.text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, label, FontId::proportional(11.5), if active { crate::theme::text() } else { Color32::WHITE });
+            p.text(r.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, label, FontId::proportional(RIBBON_LABEL_PT), if active { crate::theme::text() } else { crate::theme::on_accent() });
         }
         // ícones à direita: salvar, desfazer, refazer, ajuda, recolher
         let mut x = bar.right() - 12.0;
         let mut icon = |key: &str, tip: &str, enabled: bool, draw: &dyn Fn(&Painter, Rect, Color32)| -> bool {
-            let r = Rect::from_center_size(pos2(x - 9.0, bar.center().y), vec2(20.0, 20.0));
+            let r = Rect::from_center_size(pos2(x - 9.0, bar.center().y), RIBBON_ICON);
             x -= 26.0;
             let resp = ui.interact(r, ui.id().with(("figicon", key)), if enabled { Sense::click() } else { Sense::hover() });
             if resp.hovered() && enabled {
-                p.rect_filled(r, 3.0, Color32::from_rgb(0x1d, 0x5c, 0x95));
+                p.rect_filled(r, BUTTON_RADIUS, Color32::from_rgb(0x1d, 0x5c, 0x95));
             }
             let c = if enabled { Color32::from_rgb(0xd8, 0xe4, 0xf0) } else { Color32::from_rgb(0x5d, 0x7a, 0x99) };
             draw(&p, r.shrink(3.0), c);
@@ -1101,27 +1314,27 @@ impl MATCraft {
             widgets::caret(p, r.center(), c);
         });
         let help = icon("help", "Ajuda", true, &|p, r, c| {
-            p.circle_filled(r.center(), 7.0, Color32::WHITE);
-            p.text(r.center(), Align2::CENTER_CENTER, "?", FontId::proportional(11.0), FIG_HEADER);
+            p.circle_filled(r.center(), 7.0, crate::theme::on_accent());
+            p.text(r.center(), Align2::CENTER_CENTER, "?", FontId::proportional(SMALL_LABEL_PT), FIG_HEADER);
             let _ = c;
         });
         let can_redo = !self.figwin.redo.is_empty();
         let can_undo = !self.figwin.undo.is_empty();
         let redo = icon("redo", "Refazer", can_redo, &|p, r, c| {
             let g = if c == Color32::from_rgb(0x5d, 0x7a, 0x99) { c } else { Color32::from_rgb(0x8e, 0xd0, 0x8e) };
-            p.line(vec![r.left_bottom() + vec2(2.0, -3.0), r.left_center() + vec2(3.0, 0.0), r.center() + vec2(1.0, -3.0), r.right_center() + vec2(-2.0, -3.0)], Stroke::new(1.6_f32, g));
-            p.add(egui::Shape::convex_polygon(vec![r.right_center() + vec2(0.0, -3.0), r.right_center() + vec2(-6.0, -7.0), r.right_center() + vec2(-5.0, 1.0)], g, Stroke::NONE));
+            p.line(vec![r.left_bottom() + REDO_PATH[0], r.left_center() + REDO_PATH[1], r.center() + REDO_PATH[2], r.right_center() + REDO_PATH[3]], Stroke::new(HAIRLINE_TICK, g));
+            p.add(egui::Shape::convex_polygon(vec![r.right_center() + REDO_HEAD[0], r.right_center() + REDO_HEAD[1], r.right_center() + REDO_HEAD[2]], g, Stroke::NONE));
         });
         let undo = icon("undo", "Desfazer", can_undo, &|p, r, c| {
             let g = if c == Color32::from_rgb(0x5d, 0x7a, 0x99) { c } else { Color32::from_rgb(0xf0, 0xe0, 0x8a) };
-            p.line(vec![r.right_bottom() + vec2(-2.0, -3.0), r.right_center() + vec2(-3.0, 0.0), r.center() + vec2(-1.0, -3.0), r.left_center() + vec2(2.0, -3.0)], Stroke::new(1.6_f32, g));
-            p.add(egui::Shape::convex_polygon(vec![r.left_center() + vec2(0.0, -3.0), r.left_center() + vec2(5.0, 1.0), r.left_center() + vec2(6.0, -7.0)], g, Stroke::NONE));
+            p.line(vec![r.right_bottom() + UNDO_PATH[0], r.right_center() + UNDO_PATH[1], r.center() + UNDO_PATH[2], r.left_center() + UNDO_PATH[3]], Stroke::new(HAIRLINE_TICK, g));
+            p.add(egui::Shape::convex_polygon(vec![r.left_center() + UNDO_HEAD[0], r.left_center() + UNDO_HEAD[1], r.left_center() + UNDO_HEAD[2]], g, Stroke::NONE));
         });
         let has = !self.figwin.figs.is_empty();
         let save = icon("save", "Save As FIG", has, &|p, r, c| icons::paint(p, r, Icon::Save, c));
         if icon("inspector", "Object Browser / Property Inspector", has, &|p, r, c| {
-            let stroke = Stroke::new(1.5, c);
-            p.rect_stroke(r.shrink(1.0), 1.0, stroke, StrokeKind::Inside);
+            let stroke = Stroke::new(HAIRLINE_EMPHASIS, c);
+            p.rect_stroke(r.shrink(1.0), ICON_RADIUS, stroke, StrokeKind::Inside);
             p.line_segment([pos2(r.center().x, r.top() + 2.0), pos2(r.center().x, r.bottom() - 2.0)], stroke);
         }) {
             self.figwin.props_open = !self.figwin.props_open;
@@ -1207,7 +1420,7 @@ impl MATCraft {
             if let Some(r) = save_resp {
                 let mut close = false;
                 let area = egui::Area::new(ui.id().with("fig_save_menu")).order(egui::Order::Foreground).fixed_pos(r.rect.left_bottom()).show(ui.ctx(), |ui| {
-                    egui::Frame::popup(ui.style()).inner_margin(2).show(ui, |ui| {
+                    egui::Frame::popup(ui.style()).inner_margin(MENU_PAD).show(ui, |ui| {
                         ui.set_width(150.0);
                         let editable = self.figwin.fig().is_some_and(|fig| !fig.external);
                         if widgets::menu_item(ui, "Save As FIG", "", false, editable, None).clicked() {
@@ -1397,8 +1610,8 @@ impl MATCraft {
         let text_on = has && matches!(pick, Some(Pick::Axes | Pick::Title));
         widgets::ribbon_group(ui, "Text", |ui| {
             ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing = vec2(4.0, 6.0);
-                ui.add_space(6.0);
+                ui.spacing_mut().item_spacing = RIBBON_TEXT_SPACING;
+                ui.add_space(GAP_6);
                 ui.add_enabled_ui(text_on, |ui| {
                     ui.horizontal(|ui| {
                         let mut name = self.figwin.fig().map(|f| f.font_name.clone()).unwrap_or_else(|| "Helvetica".into());
@@ -1457,8 +1670,8 @@ impl MATCraft {
         let color_on = has && pick.is_some();
         widgets::ribbon_group(ui, "Color", |ui| {
             ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-                ui.add_space(6.0);
+                ui.spacing_mut().item_spacing = RIBBON_ROW_SPACING;
+                ui.add_space(GAP_6);
                 let (fill, edge) = match (self.figwin.fig(), pick) {
                     (Some(f), Some(Pick::Line(i))) => (f.axes_color, f.lines.get(i).map(|l| l.color).unwrap_or(f.edge_color)),
                     (Some(f), _) => (f.axes_color, f.edge_color),
@@ -1467,16 +1680,16 @@ impl MATCraft {
                 for (target, label, col) in [(ColorTarget::Fill, "Fill Color", fill), (ColorTarget::Edge, "Edge Color", edge)] {
                     let enabled = color_on && !(target == ColorTarget::Fill && matches!(pick, Some(Pick::Line(_) | Pick::Title)));
                     let open = self.figwin.color_popup == Some(target);
-                    let (r, resp) = ui.allocate_exact_size(vec2(108.0, 24.0), if enabled { Sense::click() } else { Sense::hover() });
+                    let (r, resp) = ui.allocate_exact_size(COLOUR_CHIP, if enabled { Sense::click() } else { Sense::hover() });
                     let p = ui.painter();
                     if open || (enabled && resp.hovered()) {
-                        p.rect(r, 2.0, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(1.0_f32, Color32::from_rgb(0xb8, 0xb8, 0xb8)), StrokeKind::Inside);
+                        p.rect(r, CHIP_RADIUS, Color32::from_rgb(0xe6, 0xe6, 0xe6), Stroke::new(HAIRLINE, Color32::from_rgb(0xb8, 0xb8, 0xb8)), StrokeKind::Inside);
                     }
-                    let sw = Rect::from_min_size(pos2(r.left() + 4.0, r.bottom() - 7.0), vec2(14.0, 4.0));
+                    let sw = Rect::from_min_size(pos2(r.left() + 4.0, r.bottom() - 7.0), COLOUR_CHIP_BAR);
                     p.rect_filled(sw, 0.0, if enabled { col } else { Color32::from_rgb(0xf0, 0xa0, 0xa0) });
-                    let pr = Rect::from_min_size(pos2(r.left() + 5.0, r.top() + 4.0), vec2(12.0, 9.0));
-                    p.rect_stroke(pr, 1.0, Stroke::new(1.0_f32, ink(enabled)), StrokeKind::Inside);
-                    p.text(pos2(r.left() + 24.0, r.center().y), Align2::LEFT_CENTER, label, FontId::proportional(11.5), if enabled { crate::theme::text() } else { crate::theme::disabled() });
+                    let pr = Rect::from_min_size(pos2(r.left() + 5.0, r.top() + 4.0), COLOUR_CHIP_PAPER);
+                    p.rect_stroke(pr, ICON_RADIUS, Stroke::new(HAIRLINE, ink(enabled)), StrokeKind::Inside);
+                    p.text(pos2(r.left() + 24.0, r.center().y), Align2::LEFT_CENTER, label, FontId::proportional(RIBBON_LABEL_PT), if enabled { crate::theme::text() } else { crate::theme::disabled() });
                     widgets::caret(p, pos2(r.right() - 9.0, r.center().y), if enabled { crate::theme::text() } else { crate::theme::disabled() });
                     if !enabled {
                         resp.clone().on_hover_text("Selecione um objeto compatível no gráfico.");
@@ -1493,8 +1706,8 @@ impl MATCraft {
         let line_on = has && pick.is_some() && pick != Some(Pick::Title);
         widgets::ribbon_group(ui, "Line", |ui| {
             ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-                ui.add_space(4.0);
+                ui.spacing_mut().item_spacing = RIBBON_ROW_SPACING;
+                ui.add_space(GAP_4);
                 ui.add_enabled_ui(line_on, |ui| {
                     let (mut width, mut dash, mut mark, is_line) = match (self.figwin.fig(), pick) {
                         (Some(f), Some(Pick::Line(i))) => f.lines.get(i).map(|l| (l.width, l.dash, l.marker, true)).unwrap_or((0.5, Dash::Solid, Marker::None, true)),
@@ -1503,7 +1716,7 @@ impl MATCraft {
                     };
                     let (w0, d0, m0) = (width, dash, mark);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("≡").size(16.0).color(crate::theme::muted()));
+                        ui.label(RichText::new("≡").size(GLYPH_PT).color(crate::theme::muted()));
                         ui.add(egui::DragValue::new(&mut width).range(0.1..=10.0).speed(0.05).max_decimals(1)).on_hover_text("Line width");
                     });
                     ui.add_enabled_ui(is_line, |ui| {
@@ -1587,15 +1800,15 @@ impl MATCraft {
 
     fn color_popup(&mut self, ui: &mut egui::Ui, anchor: Rect, target: ColorTarget) {
         let mut chosen = None;
-        let area = egui::Area::new(ui.id().with(("fig_color_popup", target as u8))).order(egui::Order::Foreground).fixed_pos(anchor.left_bottom() + vec2(0.0, 2.0)).show(ui.ctx(), |ui| {
-            egui::Frame::popup(ui.style()).fill(Color32::WHITE).inner_margin(10).show(ui, |ui| {
-                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+        let area = egui::Area::new(ui.id().with(("fig_color_popup", target as u8))).order(egui::Order::Foreground).fixed_pos(anchor.left_bottom() + MENU_DROP).show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style()).fill(crate::theme::panel()).inner_margin(COLOUR_POPUP_PAD).show(ui, |ui| {
+                ui.spacing_mut().item_spacing = COLOUR_POPUP_SPACING;
                 ui.label(RichText::new("Standard Colors").strong().color(crate::theme::text()));
                 for row in STANDARD_COLORS.chunks(7) {
                     ui.horizontal(|ui| {
                         for c in row {
                             let col = Color32::from_rgb(c[0], c[1], c[2]);
-                            let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                            let (r, resp) = ui.allocate_exact_size(COLOUR_SWATCH, Sense::click());
                             ui.painter().rect_filled(r, 0.0, col);
                             ui.painter().rect_stroke(r, 0.0, Stroke::new(if resp.hovered() { 2.0_f32 } else { 1.0 }, if resp.hovered() { Color32::from_rgb(0x40, 0x40, 0x40) } else { Color32::from_gray(0xb0) }), StrokeKind::Inside);
                             if resp.on_hover_text(rgb01(col)).clicked() {
@@ -1608,9 +1821,9 @@ impl MATCraft {
                     ui.label(RichText::new("Recent Colors").strong().color(crate::theme::text()));
                     ui.horizontal(|ui| {
                         for col in self.figwin.recent.clone() {
-                            let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                            let (r, resp) = ui.allocate_exact_size(COLOUR_SWATCH, Sense::click());
                             ui.painter().rect_filled(r, 0.0, col);
-                            ui.painter().rect_stroke(r, 0.0, Stroke::new(1.0_f32, Color32::from_gray(0xb0)), StrokeKind::Inside);
+                            ui.painter().rect_stroke(r, 0.0, Stroke::new(HAIRLINE, Color32::from_gray(0xb0)), StrokeKind::Inside);
                             if resp.on_hover_text(rgb01(col)).clicked() {
                                 chosen = Some(col);
                             }
@@ -1628,9 +1841,9 @@ impl MATCraft {
                     chosen = Some(cur);
                 }
                 ui.label(RichText::new("Preview").strong().color(crate::theme::text()));
-                let (r, _) = ui.allocate_exact_size(vec2(206.0, 30.0), Sense::hover());
+                let (r, _) = ui.allocate_exact_size(COLOUR_PREVIEW, Sense::hover());
                 ui.painter().rect_filled(r, 0.0, cur);
-                ui.painter().rect_stroke(r, 0.0, Stroke::new(1.0_f32, Color32::from_gray(0x90)), StrokeKind::Inside);
+                ui.painter().rect_stroke(r, 0.0, Stroke::new(HAIRLINE, Color32::from_gray(0x90)), StrokeKind::Inside);
             });
         });
         if let Some(col) = chosen {
@@ -1731,10 +1944,10 @@ impl MATCraft {
     }
 
     fn figure_doc_tabs(&mut self, ui: &mut egui::Ui) {
-        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 23.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), DOC_TABS_H), Sense::hover());
         let p = ui.painter().clone();
-        p.rect_filled(bar, 0.0, Color32::WHITE);
-        p.line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8)));
+        p.rect_filled(bar, 0.0, crate::theme::panel());
+        p.line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(HAIRLINE, Color32::from_rgb(0xc8, 0xc8, 0xc8)));
         // pega (seis pontos)
         for k in 0..3 {
             p.circle_filled(pos2(bar.left() + 6.0, bar.top() + 7.0 + k as f32 * 4.0), 0.8, crate::theme::muted());
@@ -1744,23 +1957,23 @@ impl MATCraft {
         let mut select = None;
         for (i, f) in self.figwin.figs.iter().enumerate() {
             let name = f.name();
-            let w = p.layout_no_wrap(name.clone(), FontId::proportional(12.0), crate::theme::text()).size().x + 30.0;
+            let w = p.layout_no_wrap(name.clone(), FontId::proportional(BODY_PT), crate::theme::text()).size().x + 30.0;
             let r = Rect::from_min_size(pos2(x, bar.top() + 1.0), vec2(w, bar.height() - 1.0));
             let resp = ui.interact(r, ui.id().with(("figdoc", f.number)), Sense::click());
             let active = i == self.figwin.cur && !self.figwin.tiled;
             if active {
-                p.rect_filled(r, 0.0, Color32::WHITE);
-                p.rect_filled(Rect::from_min_size(r.min, vec2(r.width(), 3.0)), 0.0, SEL_BLUE);
+                p.rect_filled(r, 0.0, crate::theme::panel());
+                p.rect_filled(Rect::from_min_size(r.min, vec2(r.width(), TAB_MARK_H)), 0.0, SEL_BLUE);
             } else if resp.hovered() {
                 p.rect_filled(r, 0.0, crate::theme::hover());
             }
-            p.line_segment([r.right_top(), r.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xd8, 0xd8, 0xd8)));
-            p.text(pos2(r.left() + 8.0, r.center().y + 1.0), Align2::LEFT_CENTER, &name, FontId::proportional(12.0), crate::theme::text());
-            let cr = Rect::from_center_size(pos2(r.right() - 11.0, r.center().y + 1.0), vec2(12.0, 12.0));
+            p.line_segment([r.right_top(), r.right_bottom()], Stroke::new(HAIRLINE, Color32::from_rgb(0xd8, 0xd8, 0xd8)));
+            p.text(pos2(r.left() + 8.0, r.center().y + 1.0), Align2::LEFT_CENTER, &name, FontId::proportional(BODY_PT), crate::theme::text());
+            let cr = Rect::from_center_size(pos2(r.right() - 11.0, r.center().y + 1.0), DOC_CLOSE_BOX);
             let cresp = ui.interact(cr, ui.id().with(("figdoc_close", f.number)), Sense::click());
             let cc = if cresp.hovered() { RED } else { Color32::from_gray(0x55) };
-            p.line_segment([cr.left_top() + vec2(3.0, 3.0), cr.right_bottom() - vec2(3.0, 3.0)], Stroke::new(1.0_f32, cc));
-            p.line_segment([cr.right_top() + vec2(-3.0, 3.0), cr.left_bottom() + vec2(3.0, -3.0)], Stroke::new(1.0_f32, cc));
+            p.line_segment([cr.left_top() + DOC_CLOSE_INSET, cr.right_bottom() - DOC_CLOSE_INSET], Stroke::new(HAIRLINE, cc));
+            p.line_segment([cr.right_top() + DOC_CLOSE_MIRROR_A, cr.left_bottom() + DOC_CLOSE_MIRROR_B], Stroke::new(HAIRLINE, cc));
             if cresp.clicked() {
                 close = Some(i);
             } else if resp.clicked() {
@@ -1769,7 +1982,7 @@ impl MATCraft {
             x += w;
         }
         // menu "⋮"
-        let mr = Rect::from_center_size(pos2(bar.right() - 14.0, bar.center().y), vec2(16.0, 18.0));
+        let mr = Rect::from_center_size(pos2(bar.right() - 14.0, bar.center().y), DOC_MENU_DOTS);
         for k in 0..3 {
             p.circle_filled(pos2(mr.center().x, mr.top() + 4.0 + k as f32 * 5.0), 1.2, crate::theme::text());
         }
@@ -1779,7 +1992,7 @@ impl MATCraft {
             self.figwin.dots_menu = !self.figwin.dots_menu;
         }
         if self.figwin.dots_menu {
-            let area = egui::Area::new(ui.id().with("figdoc_menu_area")).order(egui::Order::Foreground).fixed_pos(mr.left_bottom() + vec2(-150.0, 2.0)).show(ui.ctx(), |ui| {
+            let area = egui::Area::new(ui.id().with("figdoc_menu_area")).order(egui::Order::Foreground).fixed_pos(mr.left_bottom() + MENU_DROP_LEFT).show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.set_width(170.0);
                     self.fig_doc_menu(ui);
@@ -1839,7 +2052,7 @@ impl MATCraft {
                 paint_rendered_image(ui.painter(), &texture, size, r);
             }
             ui.painter().rect_stroke(r, 0.0, Stroke::new(if i == self.figwin.cur { 2.0_f32 } else { 1.0 }, if i == self.figwin.cur { SEL_BLUE } else { crate::theme::border() }), StrokeKind::Inside);
-            ui.painter().text(r.left_top() + vec2(6.0, 4.0), Align2::LEFT_TOP, self.figwin.figs[i].name(), FontId::proportional(11.0), crate::theme::muted());
+            ui.painter().text(r.left_top() + TILE_LABEL, Align2::LEFT_TOP, self.figwin.figs[i].name(), FontId::proportional(SMALL_LABEL_PT), crate::theme::muted());
             let response = ui.interact(r, ui.id().with(("tile", i)), Sense::click());
             let inspect = Self::inspector_menu(&response);
             if response.clicked() || inspect {
@@ -1852,7 +2065,7 @@ impl MATCraft {
 
     /// Canvas de uma figura que é só uma imagem do código do usuário: mostra a imagem ajustada à área.
     fn external_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect, fig: &Fig) {
-        ui.painter().rect_filled(canvas, 0.0, Color32::WHITE);
+        ui.painter().rect_filled(canvas, 0.0, crate::theme::canvas());
         let image_area = Rect::from_min_max(canvas.min, pos2(canvas.right(), canvas.bottom() - 22.0));
         if let Some((texture, size)) = self.figwin.render_texture_in(ui.ctx(), fig, Some(image_area)) {
             paint_rendered_image(ui.painter(), &texture, size, image_area);
@@ -1860,7 +2073,7 @@ impl MATCraft {
                 pos2(canvas.center().x, canvas.bottom() - 11.0),
                 Align2::CENTER_CENTER,
                 format!("Imagem gerada pelo código · {}×{} px · edite o script e rode de novo para mudá-la", size[0], size[1]),
-                FontId::proportional(11.5),
+                FontId::proportional(RIBBON_LABEL_PT),
                 crate::theme::muted(),
             );
         }
@@ -1880,11 +2093,11 @@ impl MATCraft {
     fn figure_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect) {
         let Some(mut fig) = self.figwin.fig().cloned() else {
             ui.painter().rect_filled(canvas, 0.0, Color32::from_rgb(0xf5, 0xf5, 0xf5));
-            ui.painter().text(canvas.center(), Align2::CENTER_CENTER, "Sem figuras. Escolha uma variável no Workspace e um tipo de gráfico no PLOTS.", FontId::proportional(13.0), crate::theme::muted());
+            ui.painter().text(canvas.center(), Align2::CENTER_CENTER, "Sem figuras. Escolha uma variável no Workspace e um tipo de gráfico no PLOTS.", FontId::proportional(CANVAS_PT), crate::theme::muted());
             return;
         };
         if self.figwin.interactive.contains_key(&fig.number) {
-            let toolbar = Rect::from_min_size(canvas.min, vec2(canvas.width(), 26.0));
+            let toolbar = Rect::from_min_size(canvas.min, vec2(canvas.width(), CANVAS_TOOLBAR_H));
             let response = ui.interact(toolbar, ui.id().with(("interactive_inspector", fig.number)), Sense::click());
             self.figwin.props_open |= Self::inspector_menu(&response);
             self.interactive_canvas(ui, canvas, fig.number);
@@ -1924,7 +2137,7 @@ impl MATCraft {
                 paint_rendered_image(ui.painter(), &texture, size, canvas);
                 if let Some(area) = fig.last_render.as_ref().and_then(|render| render.plot_area) {
                     lay.align_axes(plot_area_rect(image, area));
-                    lay.dots = Rect::from_center_size(pos2(lay.axes.right() - 8.0, lay.axes.top() - 12.0), vec2(22.0, 14.0));
+                    lay.dots = Rect::from_center_size(pos2(lay.axes.right() - 8.0, lay.axes.top() - 12.0), AXES_DOTS);
                 }
             } else {
                 let message = match &fig.render_state {
@@ -1933,21 +2146,21 @@ impl MATCraft {
                     _ => format!("Aguardando renderização com {}…", fig.renderer.label()),
                 };
                 let color = if fig.dark { Color32::LIGHT_GRAY } else { crate::theme::muted() };
-                ui.painter().text(canvas.center(), Align2::CENTER_CENTER, message, FontId::proportional(13.0), color);
+                ui.painter().text(canvas.center(), Align2::CENTER_CENTER, message, FontId::proportional(CANVAS_PT), color);
             }
         }
         if external_image {
             match pick {
                 Some(Pick::Axes) => {
-                    ui.painter().rect_stroke(lay.axes, 0.0, Stroke::new(1.5_f32, SEL_BLUE), StrokeKind::Outside);
+                    ui.painter().rect_stroke(lay.axes, 0.0, Stroke::new(HAIRLINE_EMPHASIS, SEL_BLUE), StrokeKind::Outside);
                 }
                 Some(Pick::Title) => {
-                    ui.painter().rect_stroke(lay.title, 0.0, Stroke::new(1.5_f32, SEL_BLUE), StrokeKind::Outside);
+                    ui.painter().rect_stroke(lay.title, 0.0, Stroke::new(HAIRLINE_EMPHASIS, SEL_BLUE), StrokeKind::Outside);
                 }
                 Some(Pick::Line(index)) => {
                     if let Some(points) = lay.lines.get(index) {
                         for point in points.iter().step_by((points.len() / 12).max(1)) {
-                            ui.painter().rect_filled(Rect::from_center_size(*point, vec2(5.0, 5.0)), 0.0, SEL_BLUE);
+                            ui.painter().rect_filled(Rect::from_center_size(*point, LINE_POINT), 0.0, SEL_BLUE);
                         }
                     }
                 }
@@ -1963,9 +2176,9 @@ impl MATCraft {
                 if near {
                     let p = ui.painter();
                     for q in [lay.axes.left_top(), lay.axes.center_top(), lay.axes.right_top(), lay.axes.left_center(), lay.axes.right_center(), lay.axes.left_bottom(), lay.axes.center_bottom(), lay.axes.right_bottom()] {
-                        let r = Rect::from_center_size(q, vec2(7.0, 7.0));
-                        p.rect_filled(r, 0.0, Color32::WHITE);
-                        p.rect_stroke(r, 0.0, Stroke::new(1.0_f32, SEL_BLUE), StrokeKind::Inside);
+                        let r = Rect::from_center_size(q, RESIZE_HANDLE);
+                        p.rect_filled(r, 0.0, crate::theme::canvas());
+                        p.rect_stroke(r, 0.0, Stroke::new(HAIRLINE, SEL_BLUE), StrokeKind::Inside);
                     }
                 }
             }
@@ -1996,7 +2209,7 @@ impl MATCraft {
             self.figwin.axes_menu = !self.figwin.axes_menu;
         }
         if !capturing && self.figwin.axes_menu {
-            let area = egui::Area::new(ui.id().with("fig_axes_toolbar")).order(egui::Order::Foreground).fixed_pos(lay.dots.left_bottom() + vec2(-150.0, 2.0)).show(ui.ctx(), |ui| {
+            let area = egui::Area::new(ui.id().with("fig_axes_toolbar")).order(egui::Order::Foreground).fixed_pos(lay.dots.left_bottom() + MENU_DROP_LEFT).show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.set_width(170.0);
                     self.axes_toolbar_menu(ui);
@@ -2013,19 +2226,19 @@ impl MATCraft {
                 Annot::Title => lay.title,
                 Annot::Subtitle => lay.subtitle,
                 Annot::XLabel => lay.xlabel,
-                _ => Rect::from_center_size(pos2(lay.axes.left() - 40.0, lay.axes.center().y), vec2(200.0, 22.0)),
+                _ => Rect::from_center_size(pos2(lay.axes.left() - 40.0, lay.axes.center().y), LABEL_EDIT_DEFAULT),
             };
-            let r = Rect::from_center_size(r.center(), vec2(r.width().max(210.0), 22.0));
+            let r = Rect::from_center_size(r.center(), vec2(r.width().max(LABEL_EDIT.x), LABEL_EDIT.y));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
             let te = child.add(
                 egui::TextEdit::singleline(&mut text)
                     .desired_width(r.width())
                     .horizontal_align(Align::Center)
-                    .font(FontId::proportional(14.0))
+                    .font(FontId::proportional(EDITOR_PT))
                     .text_color(crate::theme::text())
-                    .background_color(Color32::WHITE),
+                    .background_color(crate::theme::sunken()),
             );
-            child.painter().rect_stroke(r, 0.0, Stroke::new(1.0_f32, SEL_BLUE), StrokeKind::Outside);
+            child.painter().rect_stroke(r, 0.0, Stroke::new(HAIRLINE, SEL_BLUE), StrokeKind::Outside);
             if focus {
                 te.request_focus();
             }
@@ -2139,12 +2352,12 @@ impl MATCraft {
                         xs.get(k).zip(ys.get(k)).map(|(x, y)| (*x, *y))
                     };
                     if let Some((x, y)) = values {
-                        ui.painter().circle(point, 4.0, Color32::from_rgba_unmultiplied(255, 255, 255, 200), Stroke::new(1.5_f32, Color32::BLACK));
+                        ui.painter().circle(point, 4.0, Color32::from_rgba_unmultiplied(255, 255, 255, 200), Stroke::new(HAIRLINE_EMPHASIS, Color32::BLACK));
                         let text = format!("X {}\nY {}", figure::fmt_g(x, 5), figure::fmt_g(y, 5));
-                        let g = ui.painter().layout_no_wrap(text, FontId::proportional(12.0), Color32::BLACK);
-                        let tr = Rect::from_min_size(point + vec2(8.0, -g.size().y - 12.0), g.size() + vec2(10.0, 6.0));
-                        ui.painter().rect(tr, 0.0, Color32::from_rgb(0xff, 0xff, 0xe8), Stroke::new(1.0_f32, Color32::from_gray(0x60)), StrokeKind::Inside);
-                        ui.painter().galley(tr.min + vec2(5.0, 3.0), g, Color32::BLACK);
+                        let g = ui.painter().layout_no_wrap(text, FontId::proportional(BODY_PT), Color32::BLACK);
+                        let tr = Rect::from_min_size(point + vec2(DATATIP_DX, -g.size().y - DATATIP_DY), g.size() + DATATIP_PAD);
+                        ui.painter().rect(tr, 0.0, Color32::from_rgb(0xff, 0xff, 0xe8), Stroke::new(HAIRLINE, Color32::from_gray(0x60)), StrokeKind::Inside);
+                        ui.painter().galley(tr.min + DATATIP_TEXT, g, Color32::BLACK);
                     }
                 }
             }
@@ -2210,8 +2423,8 @@ impl MATCraft {
         let Some(f) = self.figwin.fig() else { return };
         let lang = f.renderer.code_lang().unwrap_or_else(|| self.active_lang().plot_lang());
         let code = figure::code(f, lang, false);
-        ui.painter().rect_filled(r, 0.0, Color32::WHITE);
-        ui.painter().line_segment([r.left_top(), r.left_bottom()], Stroke::new(1.0_f32, crate::theme::border()));
+        ui.painter().rect_filled(r, 0.0, crate::theme::panel());
+        ui.painter().line_segment([r.left_top(), r.left_bottom()], Stroke::new(HAIRLINE, crate::theme::border()));
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(8.0)));
         child.horizontal(|ui| {
             ui.label(RichText::new("Código da figura").strong().color(crate::theme::text()));
@@ -2222,9 +2435,9 @@ impl MATCraft {
                 self.actions.push(Action::NewScriptWith(code.clone()));
             }
         });
-        child.add_space(4.0);
+        child.add_space(GAP_4);
         egui::ScrollArea::both().id_salt("fig_code").auto_shrink([false, false]).show(&mut child, |ui| {
-            ui.add(egui::Label::new(RichText::new(&code).monospace().size(11.5).color(crate::theme::text())).wrap_mode(egui::TextWrapMode::Extend));
+            ui.add(egui::Label::new(RichText::new(&code).monospace().size(RIBBON_LABEL_PT).color(crate::theme::text())).wrap_mode(egui::TextWrapMode::Extend));
         });
     }
 
@@ -2237,7 +2450,7 @@ impl MATCraft {
                 let cur = self.figwin.fig().map(|f| f.colormap).unwrap_or(Colormap::Parula);
                 for cm in Colormap::ALL {
                     ui.horizontal(|ui| {
-                        let (r, resp) = ui.allocate_exact_size(vec2(180.0, 18.0), Sense::click());
+                        let (r, resp) = ui.allocate_exact_size(COLORMAP_ROW, Sense::click());
                         for i in 0..60 {
                             let rr = Rect::from_min_max(pos2(r.left() + r.width() * i as f32 / 60.0, r.top()), pos2(r.left() + r.width() * (i + 1) as f32 / 60.0 + 0.5, r.bottom()));
                             ui.painter().rect_filled(rr, 0.0, cm.at(i as f64 / 59.0));
@@ -2267,7 +2480,7 @@ impl MATCraft {
                     }
                 });
                 egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.add(egui::Label::new(RichText::new(&code).monospace().size(12.0)).wrap_mode(egui::TextWrapMode::Extend));
+                    ui.add(egui::Label::new(RichText::new(&code).monospace().size(BODY_PT)).wrap_mode(egui::TextWrapMode::Extend));
                 });
             });
             if !open {
@@ -2310,8 +2523,8 @@ impl MATCraft {
         };
         let interactive = self.figwin.interactive.get(&fig.number).map(|(renderer, _)| *renderer);
         let browser_action = egui::Frame::new()
-            .fill(Color32::WHITE)
-            .inner_margin(egui::Margin::symmetric(8, 6))
+            .fill(crate::theme::panel())
+            .inner_margin(egui::Margin::symmetric(BROWSER_PAD_X, BROWSER_PAD_Y))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.spacing_mut().item_spacing = ui.ctx().global_style().spacing.item_spacing;
@@ -2367,7 +2580,7 @@ impl MATCraft {
             return;
         }
         let mut f = fig.clone();
-        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+        ui.spacing_mut().item_spacing = TOOL_SPACING;
         ui.horizontal(|ui| {
             ui.label("Data:");
             let n = f.data.series().len();
@@ -2379,8 +2592,8 @@ impl MATCraft {
             ui.checkbox(&mut f.fit_center, "Center and scale x-axis data");
         });
         egui::CollapsingHeader::new(RichText::new("TYPES OF FIT").strong()).default_open(true).show(ui, |ui| {
-            egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(6).show(ui, |ui| {
-                egui::Grid::new("bf_types").num_columns(2).spacing(vec2(30.0, 4.0)).show(ui, |ui| {
+            egui::Frame::new().fill(crate::theme::panel()).stroke(Stroke::new(HAIRLINE, crate::theme::border())).inner_margin(FIT_FRAME_PAD).show(ui, |ui| {
+                egui::Grid::new("bf_types").num_columns(2).spacing(FIT_TYPES_SPACING).show(ui, |ui| {
                     for (k, kind) in FitKind::ALL.iter().enumerate() {
                         let mut on = f.fits.contains(kind);
                         if ui.checkbox(&mut on, kind.label()).changed() {
@@ -2408,7 +2621,7 @@ impl MATCraft {
                     }
                 });
             });
-            egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(6).show(ui, |ui| {
+            egui::Frame::new().fill(crate::theme::panel()).stroke(Stroke::new(HAIRLINE, crate::theme::border())).inner_margin(FIT_FRAME_PAD).show(ui, |ui| {
                 ui.set_min_height(110.0);
                 if fits.is_empty() {
                     ui.label(RichText::new("Marque um tipo de ajuste acima.").color(crate::theme::muted()));
@@ -2424,7 +2637,7 @@ impl MATCraft {
                 });
                 ui.separator();
                 let ft = &fits[tab];
-                egui::Grid::new("bf_res").num_columns(2).spacing(vec2(16.0, 6.0)).show(ui, |ui| {
+                egui::Grid::new("bf_res").num_columns(2).spacing(FIT_RESULTS_SPACING).show(ui, |ui| {
                     ui.checkbox(&mut f.show_eq, "Equation");
                     ui.label(RichText::new(ft.equation(f.fit_digits)).italics());
                     ui.end_row();
@@ -2461,14 +2674,14 @@ impl MATCraft {
                 let res: Vec<f64> = x.iter().zip(&y).map(|(a, b)| b - ft.eval(*a)).collect();
                 let max = res.iter().fold(0.0f64, |m, v| m.max(v.abs()));
                 ui.label(format!("{} — maior resíduo {}, norma {}", ft.kind.label(), figure::fmt_g(max, f.fit_digits), figure::fmt_g(ft.norm_resid, f.fit_digits)));
-                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(400.0), 60.0), Sense::hover());
-                ui.painter().rect(r, 0.0, Color32::WHITE, Stroke::new(1.0_f32, crate::theme::border()), StrokeKind::Inside);
-                ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(0.6_f32, crate::theme::muted()));
+                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(RESIDUAL_PLOT_MAX_W), RESIDUAL_PLOT_H), Sense::hover());
+                ui.painter().rect(r, 0.0, crate::theme::canvas(), Stroke::new(HAIRLINE, crate::theme::border()), StrokeKind::Inside);
+                ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(HAIRLINE_ZERO, crate::theme::muted()));
                 let n = res.len().max(1);
                 for (i, v) in res.iter().enumerate() {
                     let xx = r.left() + 4.0 + (r.width() - 8.0) * (i as f32 + 0.5) / n as f32;
                     let h = if max > 0.0 { (*v / max) as f32 * (r.height() / 2.0 - 4.0) } else { 0.0 };
-                    ui.painter().line_segment([pos2(xx, r.center().y), pos2(xx, r.center().y - h)], Stroke::new(1.5_f32, figure::ORDER[0]));
+                    ui.painter().line_segment([pos2(xx, r.center().y), pos2(xx, r.center().y - h)], Stroke::new(HAIRLINE_EMPHASIS, figure::ORDER[0]));
                 }
             }
         });
@@ -2521,13 +2734,13 @@ impl MATCraft {
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(GAP_6);
         let (x, y) = if fig.kind.xy() || fig.kind.is_bar_like() { f.xy(f.fit_series) } else { (vec![], fig.data.values()) };
         let sx = figure::stats(&x);
         let sy = figure::stats(&y);
         let mut lines = f.stat_lines.clone();
-        egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(8).show(ui, |ui| {
-            egui::Grid::new("ds_grid").num_columns(4).striped(true).spacing(vec2(18.0, 5.0)).show(ui, |ui| {
+        egui::Frame::new().fill(crate::theme::panel()).stroke(Stroke::new(HAIRLINE, crate::theme::border())).inner_margin(STATS_FRAME_PAD).show(ui, |ui| {
+            egui::Grid::new("ds_grid").num_columns(4).striped(true).spacing(STATS_GRID_SPACING).show(ui, |ui| {
                 ui.label("");
                 ui.label(RichText::new("X").strong());
                 ui.label(RichText::new("Y").strong());
@@ -2553,7 +2766,7 @@ impl MATCraft {
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(GAP_6);
         if ui.button("Copiar tabela").clicked() {
             let mut s = String::from("stat\tX\tY\n");
             for (i, name) in figure::STAT_NAMES.iter().enumerate() {

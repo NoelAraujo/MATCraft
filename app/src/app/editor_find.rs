@@ -4,6 +4,29 @@ use super::*;
 use regex::{Regex, RegexBuilder};
 use std::ops::Range;
 
+/// Caixa de um botão de opção da busca (desenho do componente).
+const OPTION_BUTTON: egui::Vec2 = egui::vec2(28.0, 22.0);
+/// Recuo da linha de substituição, alinhado ao botão que a abre.
+const REPLACE_INDENT: egui::Vec2 = egui::vec2(24.0, 22.0);
+/// Raio do realce do botão de opção ligado.
+const OPTION_RADIUS: f32 = 3.0;
+/// Espessura de um traço de 1 px: contorno do realce e traços do ícone.
+const HAIRLINE: f32 = 1.0;
+/// Corpo do rótulo desenhado dentro do botão de opção (Aa, Ab, .*?).
+const OPTION_LABEL_PT: f32 = 14.0;
+/// Corpo do aviso de resultado da busca (quantos foram substituídos).
+const FEEDBACK_PT: f32 = 11.0;
+/// Margem interna do popup da busca.
+const POPUP_MARGIN: i8 = 8;
+/// Espaço entre os itens do popup da busca, mais compacto que o padrão.
+const POPUP_ITEM_SPACING: egui::Vec2 = egui::vec2(4.0, 4.0);
+/// Distância do popup ao topo da área do editor.
+const POPUP_TOP_OFFSET: f32 = 5.0;
+/// Seta do botão de expandir com a linha de substituição aberta: aponta para baixo.
+const TRIANGLE_OPEN: [egui::Vec2; 3] = [egui::vec2(-4.0, -2.0), egui::vec2(4.0, -2.0), egui::vec2(0.0, 3.0)];
+/// Idem com a linha fechada: aponta para a direita.
+const TRIANGLE_CLOSED: [egui::Vec2; 3] = [egui::vec2(-2.0, -4.0), egui::vec2(-2.0, 4.0), egui::vec2(3.0, 0.0)];
+
 #[derive(Default)]
 pub(super) struct EditorFind {
     open: bool,
@@ -39,7 +62,7 @@ enum FindOption {
 impl FindOption {
     fn toggle(self, ui: &mut egui::Ui, selected: &mut bool, enabled: bool) -> bool {
         let sense = if enabled { Sense::click() } else { Sense::hover() };
-        let (rect, response) = ui.allocate_exact_size(vec2(28.0, 22.0), sense);
+        let (rect, response) = ui.allocate_exact_size(OPTION_BUTTON, sense);
         let changed = response.clicked();
         if changed {
             *selected = !*selected;
@@ -47,10 +70,10 @@ impl FindOption {
         let painter = ui.painter();
         if enabled && (*selected || response.hovered()) {
             let fill = if *selected { crate::theme::select() } else { crate::theme::hover() };
-            painter.rect(rect, 3.0, fill, Stroke::new(1.0_f32, crate::theme::border()), egui::StrokeKind::Inside);
+            painter.rect(rect, OPTION_RADIUS, fill, Stroke::new(HAIRLINE, crate::theme::border()), egui::StrokeKind::Inside);
         }
         let color = if enabled { crate::theme::muted() } else { crate::theme::disabled() };
-        let stroke = Stroke::new(1.0_f32, color);
+        let stroke = Stroke::new(HAIRLINE, color);
         let center = rect.center();
         let point = |x, y| center + vec2(x, y);
         let label = match self {
@@ -72,7 +95,7 @@ impl FindOption {
             }
         };
         if let Some((text, anchor, tooltip)) = label {
-            painter.text(anchor, Align2::CENTER_CENTER, text, FontId::proportional(14.0), color);
+            painter.text(anchor, Align2::CENTER_CENTER, text, FontId::proportional(OPTION_LABEL_PT), color);
             response.on_hover_text(tooltip);
         } else {
             response.on_hover_text("Search within the original selection");
@@ -231,16 +254,16 @@ impl EditorFind {
         egui::Area::new(egui::Id::new(("editor_find", script.uid)))
             .order(egui::Order::Foreground)
             .constrain_to(bounds)
-            .fixed_pos(bounds.right_top() + vec2(-width - 6.0, 5.0))
+            .fixed_pos(bounds.right_top() + vec2(-width - 6.0, POPUP_TOP_OFFSET))
             .default_width(width)
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style())
                     .fill(Color32::from_gray(249))
-                    .stroke(Stroke::new(1.0_f32, crate::theme::border()))
-                    .inner_margin(8)
+                    .stroke(Stroke::new(HAIRLINE, crate::theme::border()))
+                    .inner_margin(POPUP_MARGIN)
                     .show(ui, |ui| {
                         ui.set_width((width - 18.0).max(0.0));
-                        ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+                        ui.spacing_mut().item_spacing = POPUP_ITEM_SPACING;
                         ui.horizontal_wrapped(|ui| {
                             let expand = ui.add_sized([24.0, 22.0], egui::Button::new(""))
                                 .on_hover_text("Show or hide Replace");
@@ -248,11 +271,7 @@ impl EditorFind {
                                 self.expanded = !self.expanded;
                             }
                             let center = expand.rect.center();
-                            let triangle = if self.expanded {
-                                [vec2(-4.0, -2.0), vec2(4.0, -2.0), vec2(0.0, 3.0)]
-                            } else {
-                                [vec2(-2.0, -4.0), vec2(-2.0, 4.0), vec2(3.0, 0.0)]
-                            };
+                            let triangle = if self.expanded { TRIANGLE_OPEN } else { TRIANGLE_CLOSED };
                             ui.painter().add(egui::Shape::convex_polygon(
                                 triangle.map(|offset| center + offset).to_vec(), crate::theme::muted(), Stroke::NONE,
                             ));
@@ -287,7 +306,7 @@ impl EditorFind {
                         });
                         if self.expanded {
                             ui.horizontal_wrapped(|ui| {
-                                ui.allocate_space(vec2(24.0, 22.0));
+                                ui.allocate_space(REPLACE_INDENT);
                                 ui.add_sized([55.0, 22.0], egui::Label::new("Replace"));
                                 let input = ui.add(egui::TextEdit::singleline(&mut self.replacement)
                                     .id(replacement_id).desired_width(field_width));
@@ -304,7 +323,7 @@ impl EditorFind {
                             });
                         }
                         if !self.feedback.is_empty() {
-                            ui.label(RichText::new(&self.feedback).size(11.0).color(crate::theme::muted()));
+                            ui.label(RichText::new(&self.feedback).size(FEEDBACK_PT).color(crate::theme::muted()));
                         }
                     });
             });

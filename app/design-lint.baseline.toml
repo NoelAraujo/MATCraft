@@ -1,0 +1,39 @@
+# craft-design-lint baseline: finding counts per file and rule.
+# `check --baseline` fails when a count rises; regenerate with `check --write-baseline`.
+
+["src/app/docs.rs"]
+style-mutation = 2
+
+["src/app/editor_find.rs"]
+style-mutation = 1
+
+["src/app/figures_window.rs"]
+"raw-colour/const" = 10
+style-mutation = 9
+
+["src/app/panels.rs"]
+style-mutation = 6
+
+["src/app/profiling_view.rs"]
+style-mutation = 6
+
+["src/app/ui.rs"]
+style-mutation = 7
+
+["src/figure/codegen.rs"]
+"raw-colour/const" = 1
+
+["src/figure/matplotlib.rs"]
+"raw-colour/const" = 1
+
+["src/figure/model.rs"]
+"raw-colour/const" = 3
+
+["src/figure/paint.rs"]
+"raw-colour/const" = 2
+
+["src/lang.rs"]
+"raw-colour/const" = 1
+
+["src/terminal/view.rs"]
+"raw-colour/const" = 1

@@ -24,6 +24,9 @@ enum ProfilerEvent {
 
 const PROFILE_SCRIPT_FILE: &str = "<script>";
 
+/// Respiro de 8 pt entre o cabeçalho e o gráfico do benchmark (desenho da janela).
+const BENCHMARK_GAP: f32 = 8.0;
+
 #[derive(Clone)]
 pub(super) struct ProfileRequest {
     token: String,
@@ -782,7 +785,7 @@ impl MATCraft {
                         .show(ctx, contents);
                 } else {
                     egui::CentralPanel::default()
-                        .frame(egui::Frame::central_panel(&ctx.global_style()).fill(Color32::WHITE))
+                        .frame(egui::Frame::central_panel(&ctx.global_style()).fill(view::report_surface(ctx)))
                         .show(ctx, &mut contents);
                 }
             }
@@ -819,7 +822,7 @@ impl MATCraft {
         };
         if let Some(benchmark) = &report.benchmark {
             view::report_band(ui, "Benchmark Selection", report, &report.script_name);
-            ui.add_space(8.0);
+            ui.add_space(BENCHMARK_GAP);
             ui.label(RichText::new(format!("BenchmarkTools · {} amostras · {} alocações · {} bytes por execução",
                 benchmark.samples, benchmark.allocations, benchmark.bytes)).color(crate::theme::muted()));
             view::benchmark_chart(ui, benchmark);

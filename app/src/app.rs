@@ -1151,6 +1151,21 @@ impl MATCraft {
     }
 }
 
+/// Espaço entre widgets no estilo global (o valor que o app usa desde o egui 0.33).
+const STYLE_ITEM_SPACING: egui::Vec2 = vec2(6.0, 4.0);
+/// Respiro interno dos botões no estilo global.
+const STYLE_BUTTON_PADDING: egui::Vec2 = vec2(6.0, 2.0);
+/// Tamanho de interação mínimo dos widgets no estilo global.
+const STYLE_INTERACT_SIZE: egui::Vec2 = vec2(40.0, 18.0);
+/// Raio dos cantos dos widgets no estilo global.
+const STYLE_WIDGET_RADIUS: u8 = 2;
+/// Raio dos cantos do widget ativo, um degrau acima dos demais.
+const STYLE_ACTIVE_RADIUS: u8 = 3;
+/// Raio dos cantos das janelas no estilo global.
+const STYLE_WINDOW_RADIUS: u8 = 4;
+/// Espessura dos contornos de 1 px do estilo global (seleção e texto dos widgets).
+const STYLE_HAIRLINE: f32 = 1.0;
+
 fn setup_style(ctx: &egui::Context) {
     // As fontes não são instaladas aqui: o `UiFonts` do runtime do Craft registra a
     // Liberation Sans como face do app (`craft_runtime::Runtime::install`).
@@ -1159,31 +1174,32 @@ fn setup_style(ctx: &egui::Context) {
     // cima da guarda de "não salvo". O app nunca tratou ⌘Q, então limpar mantém o
     // comportamento de antes da migração. (DECISIONS: migração sem mudança de comportamento.)
     ctx.options_mut(|options| options.quit_shortcuts.clear());
+    // design: allow(o app instala aqui o estilo base do egui no arranque; o tema do Craft chega por quadro e tirar isto abriria o app com as `Visuals` escuras)
     ctx.set_visuals(egui::Visuals::light());
     ctx.global_style_mut(|s| {
-        s.spacing.item_spacing = vec2(6.0, 4.0);
-        s.spacing.button_padding = vec2(6.0, 2.0);
+        s.spacing.item_spacing = STYLE_ITEM_SPACING;
+        s.spacing.button_padding = STYLE_BUTTON_PADDING;
         // O 0.37 subiu `interact_size` de 18 para 20 pt e os cantos dos widgets de 2/3
         // para 4/6. As barras do app têm altura fixa (abas 30, ribbon 96, status 28), então
         // os valores de 0.33 voltam aqui para a migração não mexer no layout.
-        s.spacing.interact_size = vec2(40.0, 18.0);
+        s.spacing.interact_size = STYLE_INTERACT_SIZE;
         for w in [
             &mut s.visuals.widgets.noninteractive,
             &mut s.visuals.widgets.inactive,
             &mut s.visuals.widgets.hovered,
             &mut s.visuals.widgets.open,
         ] {
-            w.corner_radius = egui::CornerRadius::same(2);
+            w.corner_radius = egui::CornerRadius::same(STYLE_WIDGET_RADIUS);
         }
-        s.visuals.widgets.active.corner_radius = egui::CornerRadius::same(3);
+        s.visuals.widgets.active.corner_radius = egui::CornerRadius::same(STYLE_ACTIVE_RADIUS);
         s.visuals.panel_fill = crate::theme::bg();
         s.visuals.window_fill = crate::theme::panel_head();
-        s.visuals.extreme_bg_color = Color32::WHITE;
+        s.visuals.extreme_bg_color = crate::theme::sunken();
         s.visuals.selection.bg_fill = crate::theme::select();
-        s.visuals.selection.stroke = Stroke::new(1.0_f32, crate::theme::context_blue());
-        s.visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, crate::theme::text());
-        s.visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, crate::theme::text());
-        s.visuals.window_corner_radius = egui::CornerRadius::same(4);
+        s.visuals.selection.stroke = Stroke::new(STYLE_HAIRLINE, crate::theme::context_blue());
+        s.visuals.widgets.noninteractive.fg_stroke = Stroke::new(STYLE_HAIRLINE, crate::theme::text());
+        s.visuals.widgets.inactive.fg_stroke = Stroke::new(STYLE_HAIRLINE, crate::theme::text());
+        s.visuals.window_corner_radius = egui::CornerRadius::same(STYLE_WINDOW_RADIUS);
         s.visuals.menu_corner_radius = egui::CornerRadius::ZERO;
         s.visuals.popup_shadow = egui::Shadow::NONE;
         s.visuals.widgets.inactive.weak_bg_fill = crate::theme::panel_head();

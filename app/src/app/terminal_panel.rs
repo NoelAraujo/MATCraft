@@ -12,6 +12,9 @@ use wire::ConsoleEvent;
 // o console (pasta privada, travas, arquivos de conexão e processo) é comum ao desktop e ao servidor
 pub(super) use crate::console::Console as Session;
 
+/// Respiro entre as abas de shell do painel Terminal (desenho do componente).
+const TAB_GAP: f32 = 6.0;
+
 #[derive(Default)]
 pub(super) struct Sessions {
     pub(super) list: Vec<Session>,
@@ -244,7 +247,7 @@ impl Sessions {
                 if ui.small_button("×").on_hover_text("Fechar este terminal").clicked() {
                     close = Some(i);
                 }
-                ui.add_space(6.0);
+                ui.add_space(TAB_GAP);
             }
             shell = ui.small_button("+ Shell").on_hover_text("Shell na pasta do projeto").clicked();
         });
@@ -654,7 +657,7 @@ impl MATCraft {
                     if ui.small_button("×").on_hover_text("Fechar este terminal").clicked() {
                         close = Some(i);
                     }
-                    ui.add_space(6.0);
+                    ui.add_space(TAB_GAP);
                 }
                 shell = ui.small_button("+ Shell").on_hover_text("Shell na pasta atual").clicked();
             });

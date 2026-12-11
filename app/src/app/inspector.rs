@@ -33,6 +33,73 @@ const BUTTON_BG: Color32 = Color32::from_rgb(0xf2, 0xf2, 0xf2);
 const BUTTON_ACTIVE_BG: Color32 = Color32::from_rgb(0xd6, 0xd6, 0xd6);
 const LINK_BLUE: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
 
+// Dimensões do desenho do Inspector: bandas, campos, ícones e espaçamentos. Descrevem só o
+// desenho deste componente, por isso ficam aqui como const documentada em vez de virarem
+// token de papel (docs/craft-framework.md §5.4).
+
+/// Altura das barras fixas do Inspector (título e cabeçalho de seção).
+const BAR_H: f32 = 24.0;
+/// Altura da barra de breadcrumb.
+const CRUMB_H: f32 = 26.0;
+/// Altura de um controle do Inspector (campo, lista de marcas e prévia de peso).
+const CONTROL_H: f32 = 22.0;
+/// Espessura de 1 px das bordas e divisórias desenhadas.
+const HAIRLINE: f32 = 1.0;
+/// Tamanho do texto das barras (título, breadcrumb e prévia de peso).
+const BAR_FONT_PT: f32 = 12.0;
+/// Tamanho das letras miúdas do botão de ordenação A-Z.
+const TINY_FONT_PT: f32 = 8.5;
+/// Tamanho do texto dos campos e dos cabeçalhos de seção.
+const FIELD_FONT_PT: f32 = 11.5;
+/// Raio das caixas de campo e das listas de marcas.
+const FIELD_RADIUS: u8 = 1;
+/// Raio dos botões de alternância desenhados.
+const BUTTON_RADIUS: u8 = 3;
+/// Raio da pílula "Mais" do rodapé de seção.
+const PILL_RADIUS: u8 = 5;
+/// Raio dos controles cujo estilo `apply_control_style` instala.
+const CONTROL_RADIUS: u8 = 2;
+/// Espessura do anel da lupa do campo de busca.
+const MAGNIFIER_RING: f32 = 1.3;
+/// Espessura do cabo da lupa do campo de busca.
+const MAGNIFIER_HANDLE: f32 = 1.5;
+/// Espessura das linhas dos ícones desenhados (barras do ícone de agrupar e setas da pílula).
+const ICON_LINE: f32 = 1.2;
+/// Espessura das três linhas da seta do botão de ordenação A-Z.
+const AZ_ARROW: f32 = 1.1;
+/// Altura da faixa de amostras do ColorOrder.
+const SWATCH_H: f32 = 18.0;
+/// Altura da pílula "Mais" do rodapé de seção.
+const MORE_PILL_H: f32 = 14.0;
+/// Canto de trás de cima do triângulo do caret, em relação ao centro.
+const CARET_BACK_TOP: egui::Vec2 = egui::vec2(-2.0, -3.5);
+/// Canto de trás de baixo do triângulo do caret, em relação ao centro.
+const CARET_BACK_BOTTOM: egui::Vec2 = egui::vec2(-2.0, 3.5);
+/// Ponta do triângulo do caret, em relação ao centro.
+const CARET_TIP: egui::Vec2 = egui::vec2(2.5, 0.0);
+/// Início do cabo da lupa, em relação ao centro do anel.
+const MAGNIFIER_FROM: egui::Vec2 = egui::vec2(2.7, 2.7);
+/// Fim do cabo da lupa, em relação ao centro do anel.
+const MAGNIFIER_TO: egui::Vec2 = egui::vec2(6.0, 6.0);
+/// Marca quadrada do ícone "agrupar por categoria".
+const GROUP_DOT: egui::Vec2 = egui::vec2(2.5, 2.0);
+/// Recuo do valor dentro das caixas de campo.
+const FIELD_TEXT_INSET: egui::Vec2 = egui::vec2(5.0, 2.0);
+/// Espaçamento entre a caixa de busca e os botões de alternância.
+const TOOLBAR_ITEM_SPACING: egui::Vec2 = egui::vec2(5.0, 0.0);
+/// Margem interna da barra de busca.
+const TOOLBAR_MARGIN: Margin = Margin::symmetric(8, 6);
+/// Margem interna do aviso de figura gerada pelo código.
+const NOTICE_MARGIN: Margin = Margin::symmetric(10, 4);
+/// Margem interna do corpo de uma seção.
+const SECTION_MARGIN: Margin = Margin::symmetric(10, 6);
+/// Espaçamento entre os controles de uma seção.
+const CONTROL_ITEM_SPACING: egui::Vec2 = egui::vec2(6.0, 4.0);
+/// Padding dos botões de uma seção.
+const CONTROL_BUTTON_PADDING: egui::Vec2 = egui::vec2(6.0, 2.0);
+/// Tamanho nominal do retângulo que só calcula os limites do desenho; não é desenhado.
+const NOMINAL_DRAW_SIZE: egui::Vec2 = egui::vec2(640.0, 480.0);
+
 pub(super) fn show(
     ui: &mut Ui,
     fig: &mut Fig,
@@ -40,10 +107,10 @@ pub(super) fn show(
     interactive: Option<FigureRenderer>,
     kernel_available: bool,
 ) -> Option<bool> {
-    ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
+    ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0); // design: allow[style-mutation](as bandas do Inspector do MATLAB não têm espaço entre si)
 
     // 1. Dark-blue Property Inspector title bar (edge-to-edge)
-    let (title_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 24.0), Sense::hover());
+    let (title_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), BAR_H), Sense::hover());
     {
         let p = ui.painter();
         p.rect_filled(title_rect, 0.0, crate::theme::header_blue());
@@ -51,8 +118,8 @@ pub(super) fn show(
             egui::pos2(title_rect.left() + 8.0, title_rect.center().y),
             egui::Align2::LEFT_CENTER,
             "Property Inspector",
-            FontId::proportional(12.0),
-            Color32::WHITE,
+            FontId::proportional(BAR_FONT_PT),
+            crate::theme::on_accent(),
         );
     }
 
@@ -67,26 +134,26 @@ pub(super) fn show(
         BrowserItem::Legend => vec![&fig_label, "Axes", "Legend"],
         BrowserItem::Colorbar => vec![&fig_label, "Axes", "Colorbar"],
     };
-    let (crumb_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 26.0), Sense::hover());
+    let (crumb_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), CRUMB_H), Sense::hover());
     {
         let p = ui.painter();
         p.rect_filled(crumb_rect, 0.0, SECTION_BG);
         p.line_segment(
             [crumb_rect.left_bottom(), crumb_rect.right_bottom()],
-            Stroke::new(1.0, BORDER_LIGHT),
+            Stroke::new(HAIRLINE, BORDER_LIGHT),
         );
         let mut x = crumb_rect.left() + 12.0;
         let cy = crumb_rect.center().y;
-        let font = FontId::proportional(12.0);
+        let font = FontId::proportional(BAR_FONT_PT);
         let arrow_color = Color32::from_rgb(0x66, 0x66, 0x66);
         for part in crumbs {
             // Small right-pointing triangle before each breadcrumb segment
             let c = egui::pos2(x, cy);
             p.add(egui::Shape::convex_polygon(
                 vec![
-                    c + egui::vec2(-2.0, -3.5),
-                    c + egui::vec2(-2.0, 3.5),
-                    c + egui::vec2(2.5, 0.0),
+                    c + CARET_BACK_TOP,
+                    c + CARET_BACK_BOTTOM,
+                    c + CARET_TIP,
                 ],
                 arrow_color,
                 Stroke::NONE,
@@ -110,10 +177,10 @@ pub(super) fn show(
         .unwrap_or(false);
     egui::Frame::new()
         .fill(BODY_BG)
-        .inner_margin(Margin::symmetric(8, 6))
+        .inner_margin(TOOLBAR_MARGIN)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing = egui::vec2(5.0, 0.0);
+            ui.spacing_mut().item_spacing = TOOLBAR_ITEM_SPACING; // design: allow[style-mutation](o vão de 5 px entre a busca e os botões é o do desenho do MATLAB)
             ui.horizontal(|ui| {
                 let btn_w = 24.0;
                 let btn_h = 22.0;
@@ -122,9 +189,9 @@ pub(super) fn show(
                 let (srect, _) = ui.allocate_exact_size(egui::vec2(search_w, btn_h), Sense::hover());
                 ui.painter().rect(
                     srect,
-                    CornerRadius::same(1),
-                    Color32::WHITE,
-                    Stroke::new(1.0, INPUT_BORDER),
+                    CornerRadius::same(FIELD_RADIUS),
+                    crate::theme::sunken(),
+                    Stroke::new(HAIRLINE, INPUT_BORDER),
                     StrokeKind::Inside,
                 );
                 let inner = Rect::from_min_max(
@@ -145,10 +212,10 @@ pub(super) fn show(
                 // Magnifying glass icon
                 let gc = egui::pos2(srect.right() - 11.0, srect.center().y - 1.0);
                 let icon_col = Color32::from_rgb(0x66, 0x66, 0x66);
-                ui.painter().circle_stroke(gc, 3.8, Stroke::new(1.3, icon_col));
+                ui.painter().circle_stroke(gc, 3.8, Stroke::new(MAGNIFIER_RING, icon_col));
                 ui.painter().line_segment(
-                    [gc + egui::vec2(2.7, 2.7), gc + egui::vec2(6.0, 6.0)],
-                    Stroke::new(1.5, icon_col),
+                    [gc + MAGNIFIER_FROM, gc + MAGNIFIER_TO],
+                    Stroke::new(MAGNIFIER_HANDLE, icon_col),
                 );
 
                 // Grouped view toggle button
@@ -166,22 +233,22 @@ pub(super) fn show(
                 };
                 ui.painter().rect(
                     grect,
-                    CornerRadius::same(3),
+                    CornerRadius::same(BUTTON_RADIUS),
                     gbg,
-                    Stroke::new(1.0, INPUT_BORDER),
+                    Stroke::new(HAIRLINE, INPUT_BORDER),
                     StrokeKind::Inside,
                 );
                 // Draw grouped-list icon (3 small horizontal bars with left dots)
                 for row in 0..3 {
                     let y = grect.top() + 6.0 + row as f32 * 5.0;
                     ui.painter().rect_filled(
-                        Rect::from_min_size(egui::pos2(grect.left() + 5.0, y - 1.0), egui::vec2(2.5, 2.0)),
+                        Rect::from_min_size(egui::pos2(grect.left() + 5.0, y - 1.0), GROUP_DOT),
                         0.0,
                         crate::theme::text(),
                     );
                     ui.painter().line_segment(
                         [egui::pos2(grect.left() + 10.0, y), egui::pos2(grect.right() - 5.0, y)],
-                        Stroke::new(1.2, crate::theme::text()),
+                        Stroke::new(ICON_LINE, crate::theme::text()),
                     );
                 }
 
@@ -200,37 +267,37 @@ pub(super) fn show(
                 };
                 ui.painter().rect(
                     arect,
-                    CornerRadius::same(3),
+                    CornerRadius::same(BUTTON_RADIUS),
                     abg,
-                    Stroke::new(1.0, INPUT_BORDER),
+                    Stroke::new(HAIRLINE, INPUT_BORDER),
                     StrokeKind::Inside,
                 );
                 ui.painter().text(
                     egui::pos2(arect.left() + 7.5, arect.top() + 6.5),
                     egui::Align2::CENTER_CENTER,
                     "A",
-                    FontId::proportional(8.5),
+                    FontId::proportional(TINY_FONT_PT),
                     crate::theme::text(),
                 );
                 ui.painter().text(
                     egui::pos2(arect.left() + 7.5, arect.bottom() - 6.0),
                     egui::Align2::CENTER_CENTER,
                     "Z",
-                    FontId::proportional(8.5),
+                    FontId::proportional(TINY_FONT_PT),
                     crate::theme::text(),
                 );
                 let ax = arect.right() - 7.0;
                 ui.painter().line_segment(
                     [egui::pos2(ax, arect.top() + 5.0), egui::pos2(ax, arect.bottom() - 5.5)],
-                    Stroke::new(1.1, crate::theme::text()),
+                    Stroke::new(AZ_ARROW, crate::theme::text()),
                 );
                 ui.painter().line_segment(
                     [egui::pos2(ax - 2.2, arect.bottom() - 7.8), egui::pos2(ax, arect.bottom() - 5.2)],
-                    Stroke::new(1.1, crate::theme::text()),
+                    Stroke::new(AZ_ARROW, crate::theme::text()),
                 );
                 ui.painter().line_segment(
                     [egui::pos2(ax + 2.2, arect.bottom() - 7.8), egui::pos2(ax, arect.bottom() - 5.2)],
-                    Stroke::new(1.1, crate::theme::text()),
+                    Stroke::new(AZ_ARROW, crate::theme::text()),
                 );
             });
         });
@@ -243,7 +310,7 @@ pub(super) fn show(
     if read_only {
         egui::Frame::new()
             .fill(BODY_BG)
-            .inner_margin(Margin::symmetric(10, 4))
+            .inner_margin(NOTICE_MARGIN)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label("Figura gerada pelo código. Edite o script para alterar o gráfico.");
@@ -255,7 +322,6 @@ pub(super) fn show(
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
                 ui.add_enabled_ui(!read_only, |ui| match selected {
                     BrowserItem::Figure => {
                         catalog(ui, FIGURE, |ui, name| figure_field(ui, name, fig));
@@ -496,7 +562,7 @@ impl AxesView {
             }
         } else if cartesian {
             // O mesmo cálculo do desenho; o tamanho do retângulo não muda os limites.
-            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 480.0));
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, NOMINAL_DRAW_SIZE);
             let map = if renderer == FigureRenderer::Rust {
                 figure::interaction_layout(fig, ui.painter(), rect).map
             } else {
@@ -604,20 +670,20 @@ fn axes_field(ui: &mut Ui, name: &str, fig: &mut Fig, renderer: FigureRenderer, 
                 });
         }),
         "FontWeight" => field(ui, name, Some(FIXED), |ui| {
-            let (rect, _) = ui.allocate_exact_size(egui::vec2(22.0, 22.0), Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(CONTROL_H, CONTROL_H), Sense::hover());
             let p = ui.painter();
             p.rect(
                 rect,
-                CornerRadius::same(3),
+                CornerRadius::same(BUTTON_RADIUS),
                 BUTTON_BG,
-                Stroke::new(1.0, INPUT_BORDER),
+                Stroke::new(HAIRLINE, INPUT_BORDER),
                 StrokeKind::Inside,
             );
             p.text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 "B",
-                FontId::proportional(12.0),
+                FontId::proportional(BAR_FONT_PT),
                 crate::theme::text(),
             );
         }),
@@ -797,7 +863,7 @@ fn axes_field(ui: &mut Ui, name: &str, fig: &mut Fig, renderer: FigureRenderer, 
         // MULTIPLE PLOTS
         "ColorOrder" => field(ui, name, Some(NO_MODEL), |ui| {
             let w = ui.available_width();
-            let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 18.0), Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(w, SWATCH_H), Sense::hover());
             let sw = rect.width() / ORDER.len().max(1) as f32;
             let p = ui.painter();
             for (i, &color) in ORDER.iter().enumerate() {
@@ -807,7 +873,7 @@ fn axes_field(ui: &mut Ui, name: &str, fig: &mut Fig, renderer: FigureRenderer, 
                 );
                 p.rect_filled(r, 0.0, color);
             }
-            p.rect_stroke(rect, 0.0, Stroke::new(1.0, INPUT_BORDER), StrokeKind::Inside);
+            p.rect_stroke(rect, 0.0, Stroke::new(HAIRLINE, INPUT_BORDER), StrokeKind::Inside);
         }),
         "LineStyleOrder" => off_text(ui, name, FIXED, "-"),
         "LineStyleCyclingMethod" => off_choice(ui, name, NO_MODEL, "—"),
@@ -977,22 +1043,22 @@ fn figure_field(ui: &mut Ui, name: &str, fig: &mut Fig) {
 
 fn off_text(ui: &mut Ui, name: &str, reason: &str, value: &str) {
     field(ui, name, Some(reason), |ui| {
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 22.0), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), CONTROL_H), Sense::hover());
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(1),
+            CornerRadius::same(FIELD_RADIUS),
             INPUT_DISABLED_BG,
-            Stroke::new(1.0, INPUT_DISABLED_BORDER),
+            Stroke::new(HAIRLINE, INPUT_DISABLED_BORDER),
             StrokeKind::Inside,
         );
         if !value.is_empty() {
-            let clip = rect.shrink2(egui::vec2(5.0, 2.0));
+            let clip = rect.shrink2(FIELD_TEXT_INSET);
             p.with_clip_rect(clip).text(
                 egui::pos2(clip.left(), rect.center().y),
                 egui::Align2::LEFT_CENTER,
                 value,
-                FontId::proportional(11.5),
+                FontId::proportional(FIELD_FONT_PT),
                 Color32::from_rgb(0x88, 0x88, 0x88),
             );
         }
@@ -1041,13 +1107,13 @@ fn tick_field(
         let summary = shown
             .as_ref()
             .map_or_else(|| "—".to_owned(), |t| format!("1×{} double", t.len()));
-        let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 22.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), CONTROL_H), Sense::click());
         let bg = if open {
             crate::theme::select()
         } else if resp.hovered() {
             Color32::from_rgb(0xfa, 0xfa, 0xfa)
         } else {
-            Color32::WHITE
+            crate::theme::sunken()
         };
         let stroke_col = if open || resp.hovered() {
             crate::theme::context_blue()
@@ -1057,17 +1123,17 @@ fn tick_field(
         let p = ui.painter();
         p.rect(
             rect,
-            CornerRadius::same(1),
+            CornerRadius::same(FIELD_RADIUS),
             bg,
-            Stroke::new(1.0, stroke_col),
+            Stroke::new(HAIRLINE, stroke_col),
             StrokeKind::Inside,
         );
-        let clip = rect.shrink2(egui::vec2(5.0, 2.0));
+        let clip = rect.shrink2(FIELD_TEXT_INSET);
         p.with_clip_rect(clip).text(
             egui::pos2(clip.left(), rect.center().y),
             egui::Align2::LEFT_CENTER,
             &summary,
-            FontId::proportional(11.5),
+            FontId::proportional(FIELD_FONT_PT),
             crate::theme::text(),
         );
         if resp.clicked() {
@@ -1338,44 +1404,39 @@ fn matches_query(name: &str, query: &str) -> bool {
 }
 
 fn apply_control_style(ui: &mut Ui) {
-    let style = ui.style_mut();
-    style.spacing.item_spacing = egui::vec2(6.0, 4.0);
-    style.spacing.interact_size.y = 22.0;
-    style.spacing.button_padding = egui::vec2(6.0, 2.0);
+    let style = ui.style_mut(); // design: allow[style-mutation](o estilo dos controles do Inspector é o desenho do MATLAB; migrar para tokens é a onda A2)
+    style.spacing.item_spacing = CONTROL_ITEM_SPACING;
+    style.spacing.interact_size.y = CONTROL_H;
+    style.spacing.button_padding = CONTROL_BUTTON_PADDING;
     style.spacing.combo_width = 120.0;
     let v = &mut style.visuals;
-    v.extreme_bg_color = Color32::WHITE;
-    v.widgets.inactive.bg_fill = Color32::WHITE;
-    v.widgets.inactive.weak_bg_fill = Color32::WHITE;
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0, INPUT_BORDER);
-    v.widgets.inactive.corner_radius = CornerRadius::same(2);
+    v.extreme_bg_color = crate::theme::sunken();
+    v.widgets.inactive.bg_fill = crate::theme::sunken();
+    v.widgets.inactive.weak_bg_fill = crate::theme::sunken();
+    v.widgets.inactive.bg_stroke = Stroke::new(HAIRLINE, INPUT_BORDER);
+    v.widgets.inactive.corner_radius = CornerRadius::same(CONTROL_RADIUS);
     v.widgets.hovered.bg_fill = Color32::from_rgb(0xfa, 0xfa, 0xfa);
     v.widgets.hovered.weak_bg_fill = Color32::from_rgb(0xfa, 0xfa, 0xfa);
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0, crate::theme::context_blue());
-    v.widgets.hovered.corner_radius = CornerRadius::same(2);
-    v.widgets.active.bg_fill = Color32::WHITE;
-    v.widgets.active.weak_bg_fill = Color32::WHITE;
-    v.widgets.active.bg_stroke = Stroke::new(1.0, crate::theme::context_blue());
-    v.widgets.active.corner_radius = CornerRadius::same(2);
-    v.widgets.open.bg_fill = Color32::WHITE;
-    v.widgets.open.weak_bg_fill = Color32::WHITE;
-    v.widgets.open.bg_stroke = Stroke::new(1.0, crate::theme::context_blue());
-    v.widgets.open.corner_radius = CornerRadius::same(2);
+    v.widgets.hovered.bg_stroke = Stroke::new(HAIRLINE, crate::theme::context_blue());
+    v.widgets.hovered.corner_radius = CornerRadius::same(CONTROL_RADIUS);
+    v.widgets.active.bg_fill = crate::theme::sunken();
+    v.widgets.active.weak_bg_fill = crate::theme::sunken();
+    v.widgets.active.bg_stroke = Stroke::new(HAIRLINE, crate::theme::context_blue());
+    v.widgets.active.corner_radius = CornerRadius::same(CONTROL_RADIUS);
+    v.widgets.open.bg_fill = crate::theme::sunken();
+    v.widgets.open.weak_bg_fill = crate::theme::sunken();
+    v.widgets.open.bg_stroke = Stroke::new(HAIRLINE, crate::theme::context_blue());
+    v.widgets.open.corner_radius = CornerRadius::same(CONTROL_RADIUS);
     v.widgets.noninteractive.bg_fill = INPUT_DISABLED_BG;
     v.widgets.noninteractive.weak_bg_fill = INPUT_DISABLED_BG;
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, INPUT_DISABLED_BORDER);
-    v.widgets.noninteractive.corner_radius = CornerRadius::same(2);
+    v.widgets.noninteractive.bg_stroke = Stroke::new(HAIRLINE, INPUT_DISABLED_BORDER);
+    v.widgets.noninteractive.corner_radius = CornerRadius::same(CONTROL_RADIUS);
 }
 
 fn section_body(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
         .fill(BODY_BG)
-        .inner_margin(Margin {
-            left: 10,
-            right: 10,
-            top: 6,
-            bottom: 6,
-        })
+        .inner_margin(SECTION_MARGIN)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             apply_control_style(ui);
@@ -1385,7 +1446,7 @@ fn section_body(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
 
 /// Barra compacta "Mais" no rodapé da seção (como o botão horizontal ⊻ do MATLAB).
 fn more_pill(ui: &mut Ui, expanded: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 14.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), MORE_PILL_H), Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let fill = if resp.hovered() {
         SECTION_HOVER
@@ -1395,9 +1456,9 @@ fn more_pill(ui: &mut Ui, expanded: bool) -> egui::Response {
     let p = ui.painter();
     p.rect(
         rect,
-        CornerRadius::same(5),
+        CornerRadius::same(PILL_RADIUS),
         fill,
-        Stroke::new(1.0, BORDER_LIGHT),
+        Stroke::new(HAIRLINE, BORDER_LIGHT),
         StrokeKind::Inside,
     );
     let cx = rect.center().x;
@@ -1405,7 +1466,7 @@ fn more_pill(ui: &mut Ui, expanded: bool) -> egui::Response {
     let col = Color32::from_rgb(0x55, 0x55, 0x55);
     if expanded {
         // Seta para cima + barra superior
-        p.line_segment([egui::pos2(cx - 4.0, cy - 3.0), egui::pos2(cx + 4.0, cy - 3.0)], Stroke::new(1.2, col));
+        p.line_segment([egui::pos2(cx - 4.0, cy - 3.0), egui::pos2(cx + 4.0, cy - 3.0)], Stroke::new(ICON_LINE, col));
         p.add(egui::Shape::convex_polygon(
             vec![
                 egui::pos2(cx, cy - 1.5),
@@ -1426,7 +1487,7 @@ fn more_pill(ui: &mut Ui, expanded: bool) -> egui::Response {
             col,
             Stroke::NONE,
         ));
-        p.line_segment([egui::pos2(cx - 4.0, cy + 3.0), egui::pos2(cx + 4.0, cy + 3.0)], Stroke::new(1.2, col));
+        p.line_segment([egui::pos2(cx - 4.0, cy + 3.0), egui::pos2(cx + 4.0, cy + 3.0)], Stroke::new(ICON_LINE, col));
     }
     resp
 }
@@ -1479,7 +1540,7 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
         // em branco entre seções; barra azul à esquerda (2px) quando aberta.
         let id = ui.make_persistent_id(("inspector_section_open", section, !query.is_empty()));
         let mut aberta = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(open || !query.is_empty());
-        let (hrect, hresp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 24.0), Sense::click());
+        let (hrect, hresp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), BAR_H), Sense::click());
         hresp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
         {
             let p = ui.painter();
@@ -1500,9 +1561,9 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
             } else {
                 p.add(egui::Shape::convex_polygon(
                     vec![
-                        c + egui::vec2(-2.0, -3.5),
-                        c + egui::vec2(-2.0, 3.5),
-                        c + egui::vec2(2.5, 0.0),
+                        c + CARET_BACK_TOP,
+                        c + CARET_BACK_BOTTOM,
+                        c + CARET_TIP,
                     ],
                     crate::theme::text(),
                     Stroke::NONE,
@@ -1512,7 +1573,7 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
                 egui::pos2(hrect.left() + 21.0, hrect.center().y),
                 egui::Align2::LEFT_CENTER,
                 section,
-                FontId::proportional(11.5),
+                FontId::proportional(FIELD_FONT_PT),
                 crate::theme::text(),
             );
         }
@@ -1573,7 +1634,7 @@ fn field(ui: &mut Ui, name: &str, reason: Option<&str>, control: impl FnOnce(&mu
     ui.push_id(name, |ui| {
         ui.horizontal(|ui| {
             let label_w = (ui.available_width() * 0.46).max(80.0);
-            let label_size = egui::vec2(label_w, 22.0);
+            let label_size = egui::vec2(label_w, CONTROL_H);
             let lbl = ui.allocate_ui_with_layout(
                 label_size,
                 Layout::left_to_right(Align::Center),

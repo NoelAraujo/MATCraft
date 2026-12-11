@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Ui};
+use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Ui, Vec2};
 use std::collections::{BTreeMap, BTreeSet};
 
 const HOT_LINE_LIMIT: usize = 5;
@@ -12,12 +12,105 @@ const TABLE_STRIPE: Color32 = Color32::from_rgb(245, 248, 252);
 const TOTAL_BAR: Color32 = Color32::from_rgb(215, 204, 236);
 const SELF_BAR: Color32 = Color32::from_rgb(105, 76, 158);
 
+// Dimensões do desenho do relatório e do ribbon do profiler. São do desenho do próprio
+// componente (docs/craft-framework.md §5.4), não da escala do tema: por isso consts e não
+// tokens. O rótulo de cada uma diz o papel que ela cumpre nos pixels.
+
+/// Largura do traço de 1 pt das bordas e dos separadores do relatório.
+const HAIRLINE: f32 = 1.0;
+/// Respiro horizontal interno da faixa de título do relatório.
+const BAND_MARGIN_X: i8 = 14;
+/// Respiro vertical interno da faixa de título do relatório.
+const BAND_MARGIN_Y: i8 = 8;
+/// Corpo do título da faixa do relatório.
+const BAND_TITLE_PT: f32 = 17.0;
+/// Respiro curto de 6 pt entre blocos do resumo e dentro da célula de "% Time".
+const GAP_6: f32 = 6.0;
+/// Respiro de 8 pt entre grupos do ribbon e antes do gráfico do benchmark.
+const GAP_8: f32 = 8.0;
+/// Respiro de 12 pt antes da tabela de linhas mais lentas.
+const GAP_12: f32 = 12.0;
+/// Respiro interno de 4 pt dos grupos do ribbon.
+const RIBBON_MARGIN: i8 = 4;
+/// Altura reservada para um grupo do ribbon.
+const RIBBON_GROUP_H: f32 = 46.0;
+/// Lado da caixa em que o ícone do botão do ribbon é desenhado.
+const RIBBON_ICON_SIZE: f32 = 24.0;
+/// Corpo do rótulo do grupo desenhado sob o ribbon.
+const GROUP_LABEL_PT: f32 = 9.0;
+/// Corpo do rótulo do botão do ribbon.
+const ICON_LABEL_PT: f32 = 10.0;
+/// Corpo do rótulo desenhado por cima das barras do flame graph.
+const BAR_LABEL_PT: f32 = 11.0;
+/// Tamanho do campo de busca do ribbon.
+const SEARCH_FIELD_SIZE: Vec2 = vec2(300.0, 22.0);
+/// Traço principal dos ícones do ribbon.
+const ICON_STROKE: f32 = 1.5;
+/// Traço das barras dentro do ícone de resumo.
+const ICON_STROKE_BOLD: f32 = 2.0;
+/// Traço das linhas realçadas no ícone de destaque.
+const ICON_STROKE_FINE: f32 = 1.3;
+/// Traço do relógio do ícone de execução.
+const ICON_STROKE_CLOCK: f32 = 1.2;
+/// Raio de 1 pt dos cantos das folhas do ícone de impressão.
+const RADIUS_1: f32 = 1.0;
+/// Raio de 2 pt dos cantos das caixas desenhadas dentro dos ícones.
+const RADIUS_2: f32 = 2.0;
+/// Raio de 3 pt dos cantos das barras de tempo e do realce dos botões do ribbon.
+const RADIUS_3: f32 = 3.0;
+/// Raio de 4 pt dos cantos das barras do gráfico de duração.
+const RADIUS_4: f32 = 4.0;
+/// Tamanho da folha do ícone de impressão.
+const PRINT_PAPER: Vec2 = vec2(12.0, 8.0);
+/// Tamanho do corpo da impressora no ícone de impressão.
+const PRINT_BODY: Vec2 = vec2(20.0, 11.0);
+/// Tamanho da folha do ícone de resumo.
+const SUMMARY_SHEET: Vec2 = vec2(15.0, 19.0);
+/// Tamanho da folha do ícone de destaque.
+const HIGHLIGHT_SHEET: Vec2 = vec2(16.0, 18.0);
+/// Deslocamento horizontal das linhas de texto do ícone de destaque.
+const HIGHLIGHT_TEXT_X: f32 = -5.0;
+/// Deslocamento do mostrador do relógio no ícone de execução.
+const RUN_DIAL_OFFSET: Vec2 = vec2(-4.0, 3.0);
+/// Ponteiro do relógio apontando para cima.
+const CLOCK_HAND_UP: Vec2 = vec2(0.0, -4.0);
+/// Ponteiro do relógio apontando para o lado.
+const CLOCK_HAND_SIDE: Vec2 = vec2(-3.0, 2.0);
+/// Ponta do triângulo do ícone de execução.
+const PLAY_TIP: Vec2 = vec2(0.0, -10.0);
+/// Vértice direito do triângulo de execução.
+const PLAY_RIGHT: Vec2 = vec2(10.0, -5.0);
+/// Tamanho da barra de tempo das tabelas do relatório.
+const TIMING_BAR: Vec2 = vec2(120.0, 9.0);
+/// Altura da barra dos gráficos de duração.
+const CHART_BAR_H: f32 = 14.0;
+/// Altura da célula das listagens por linha.
+const LINE_CELL_H: f32 = 22.0;
+
+/// O branco das superfícies do relatório (`surface.panel` no tema em vigor).
+pub(super) fn report_surface(ctx: &egui::Context) -> Color32 {
+    craft::ui::style::StyleCx::with_root(ctx, |style| {
+        let surface = style.tokens.color.surface.panel;
+        style.color(surface).egui()
+    })
+}
+
+/// A tinta do rótulo desenhado por cima das barras do flame graph (`text.on_accent` no tema
+/// em vigor): as barras são chapas escuras do desenho, e o texto sobre elas é o do tema.
+fn flame_bar_ink(ctx: &egui::Context) -> Color32 {
+    craft::ui::style::StyleCx::with_root(ctx, |style| {
+        let ink = style.tokens.color.text.on_accent;
+        style.color(ink).egui()
+    })
+}
+
 pub(super) fn report_band(ui: &mut Ui, title: &str, report: &ProfileReport, current_file: &str) {
-    egui::Frame::new().fill(Color32::WHITE).stroke(egui::Stroke::new(1.0_f32, TABLE_HEADER))
-        .inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
+    let fill = report_surface(ui.ctx());
+    egui::Frame::new().fill(fill).stroke(egui::Stroke::new(HAIRLINE, TABLE_HEADER))
+        .inner_margin(egui::Margin::symmetric(BAND_MARGIN_X, BAND_MARGIN_Y)).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(RichText::new(title).size(17.0).strong().color(BAND));
+            ui.label(RichText::new(title).size(BAND_TITLE_PT).strong().color(BAND));
             ui.label(RichText::new(format!("{}  ·  {}", current_file, report.lang.name()))
                 .color(crate::theme::muted()));
         });
@@ -190,7 +283,7 @@ impl ProfileView {
             ui.colored_label(RED, "O buffer de amostras Julia ficou cheio. As medições podem estar incompletas.");
         }
         let search = self.search.trim().to_lowercase();
-        ui.add_space(6.0);
+        ui.add_space(GAP_6);
 
         egui::ScrollArea::both().id_salt(self.page.clone()).auto_shrink([false, false]).show(ui, |ui| {
             let page = self.page.clone();
@@ -202,7 +295,7 @@ impl ProfileView {
                 });
                 ui.label(RichText::new(format!("{}{}", report.method, report.compile_ns.map_or(String::new(), |ns|
                     format!("  ·  Compilation: {}", format_benchmark_time(ns as f64))))).small().color(crate::theme::muted()));
-                ui.add_space(6.0);
+                ui.add_space(GAP_6);
                 if !report.details.is_empty() {
                     section(ui, "Flame Graph", "summary_flame_graph", |ui| flame(ui, report, &page, &search, false, &mut open));
                     section(ui, "Function Summary", "summary_functions", |ui| self.functions(ui, report, &mut open));
@@ -227,7 +320,7 @@ impl ProfileView {
                     }
                 }
                 if !report.blocks.is_empty() {
-                    ui.add_space(12.0);
+                    ui.add_space(GAP_12);
                     section(ui, "Lines that take the most time", "summary_blocks", |ui| {
                         block_table(ui, report, HOT_LINE_LIMIT, &mut jump);
                     });
@@ -302,8 +395,8 @@ impl ProfileView {
 fn profiler_ribbon(ui: &mut Ui, view: &mut ProfileView, report: &ProfileReport, can_run: bool, run_timed: &mut bool) {
     let frame = egui::Frame::new()
         .fill(Color32::from_rgb(245, 248, 252))
-        .stroke(egui::Stroke::new(1.0_f32, TABLE_HEADER))
-        .inner_margin(egui::Margin::symmetric(4, 4));
+        .stroke(egui::Stroke::new(HAIRLINE, TABLE_HEADER))
+        .inner_margin(egui::Margin::symmetric(RIBBON_MARGIN, RIBBON_MARGIN));
     frame.show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         egui::ScrollArea::horizontal().id_salt("profiler_ribbon").show(ui, |ui| {
@@ -344,10 +437,10 @@ fn profiler_ribbon(ui: &mut Ui, view: &mut ProfileView, report: &ProfileReport, 
                 });
                 ribbon_group(ui, row_top, "SEARCH", |ui| {
                     ui.horizontal(|ui| {
-                        let field = ui.add_sized([300.0, 22.0],
+                        let field = ui.add_sized(SEARCH_FIELD_SIZE,
                             egui::TextEdit::singleline(&mut view.search)
                                 .hint_text("Find...")
-                                .min_size(vec2(300.0, 22.0)));
+                                .min_size(SEARCH_FIELD_SIZE));
                         if field.changed() || view.find_query != view.search {
                             view.find_query.clone_from(&view.search);
                             view.find_cursor = None;
@@ -409,22 +502,22 @@ fn profiler_ribbon(ui: &mut Ui, view: &mut ProfileView, report: &ProfileReport, 
 
 fn ribbon_group(ui: &mut Ui, row_top: f32, label: &str, add: impl FnOnce(&mut Ui)) {
     let group = ui.allocate_ui_with_layout(
-        vec2(0.0, 46.0),
+        vec2(0.0, RIBBON_GROUP_H),
         egui::Layout::left_to_right(egui::Align::Center),
         |ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
-            ui.add_space(8.0);
+            ui.add_space(GAP_8);
             add(ui);
-            ui.add_space(8.0);
+            ui.add_space(GAP_8);
         },
     );
     let rect = group.response.rect;
     let painter = ui.painter();
     painter.text(pos2(rect.center().x, row_top + 56.0),
-        Align2::CENTER_CENTER, label, FontId::proportional(9.0), crate::theme::muted());
+        Align2::CENTER_CENTER, label, FontId::proportional(GROUP_LABEL_PT), crate::theme::muted());
     painter.line_segment(
         [pos2(rect.right(), row_top + 2.0), pos2(rect.right(), row_top + 63.0)],
-        egui::Stroke::new(1.0_f32, Color32::from_rgb(205, 215, 227)),
+        egui::Stroke::new(HAIRLINE, Color32::from_rgb(205, 215, 227)),
     );
 }
 
@@ -455,7 +548,7 @@ fn ribbon_icon_button(
         let visuals = ui.style().interact(&response);
         if selected || response.hovered() {
             let fill = if selected { Color32::from_rgb(220, 234, 250) } else { visuals.bg_fill };
-            ui.painter().rect_filled(rect, 3.0, fill);
+            ui.painter().rect_filled(rect, RADIUS_3, fill);
         }
         let color = visuals.fg_stroke.color;
         let center_x = rect.center().x;
@@ -464,9 +557,9 @@ fn ribbon_icon_button(
         } else {
             pos2(center_x, if compact { rect.center().y } else { rect.top() + 11.0 })
         };
-        let icon_rect = Rect::from_center_size(icon_center, vec2(24.0, 24.0));
+        let icon_rect = Rect::from_center_size(icon_center, Vec2::splat(RIBBON_ICON_SIZE));
         paint_ribbon_icon(ui.painter(), icon_rect, icon, color, enabled);
-        let font = FontId::proportional(10.0);
+        let font = FontId::proportional(ICON_LABEL_PT);
         if inline {
             ui.painter().text(pos2(rect.left() + 25.0, rect.center().y),
                 Align2::LEFT_CENTER, label, font, color);
@@ -483,35 +576,35 @@ fn ribbon_icon_button(
 }
 
 fn paint_ribbon_icon(painter: &egui::Painter, rect: Rect, icon: RibbonIcon, color: Color32, enabled: bool) {
-    let stroke = egui::Stroke::new(1.5_f32, color);
+    let stroke = egui::Stroke::new(ICON_STROKE, color);
     let center = rect.center();
     let accent = |color, muted| if enabled { color } else { muted };
     let blue = accent(Color32::from_rgb(54, 114, 169), Color32::from_rgb(164, 183, 201));
     let sheet_fill = Color32::from_rgb(251, 252, 254);
     match icon {
         RibbonIcon::Print => {
-            let paper = Rect::from_min_size(pos2(center.x - 6.0, rect.top() + 1.0), vec2(12.0, 8.0));
-            let body = Rect::from_min_size(pos2(center.x - 10.0, center.y - 2.0), vec2(20.0, 11.0));
-            let sheet = Rect::from_min_size(pos2(center.x - 6.0, center.y + 3.0), vec2(12.0, 8.0));
-            painter.rect_stroke(paper, 1.0, stroke, egui::StrokeKind::Inside);
-            painter.rect_stroke(body, 2.0, stroke, egui::StrokeKind::Inside);
-            painter.rect_stroke(sheet, 1.0, stroke, egui::StrokeKind::Inside);
+            let paper = Rect::from_min_size(pos2(center.x - 6.0, rect.top() + 1.0), PRINT_PAPER);
+            let body = Rect::from_min_size(pos2(center.x - 10.0, center.y - 2.0), PRINT_BODY);
+            let sheet = Rect::from_min_size(pos2(center.x - 6.0, center.y + 3.0), PRINT_PAPER);
+            painter.rect_stroke(paper, RADIUS_1, stroke, egui::StrokeKind::Inside);
+            painter.rect_stroke(body, RADIUS_2, stroke, egui::StrokeKind::Inside);
+            painter.rect_stroke(sheet, RADIUS_1, stroke, egui::StrokeKind::Inside);
             painter.line_segment([pos2(center.x - 4.0, center.y + 6.0), pos2(center.x + 4.0, center.y + 6.0)], stroke);
         }
         RibbonIcon::Summary => {
-            let sheet = Rect::from_center_size(center, vec2(15.0, 19.0));
-            painter.rect_filled(sheet, 2.0, sheet_fill);
-            painter.rect_stroke(sheet, 2.0, stroke, egui::StrokeKind::Inside);
+            let sheet = Rect::from_center_size(center, SUMMARY_SHEET);
+            painter.rect_filled(sheet, RADIUS_2, sheet_fill);
+            painter.rect_stroke(sheet, RADIUS_2, stroke, egui::StrokeKind::Inside);
             for (offset, height) in [(-4.0, 3.0), (0.0, 6.0), (4.0, 4.0)] {
                 let bottom = center + vec2(offset, 0.0);
-                painter.line_segment([bottom, bottom - vec2(0.0, height)], egui::Stroke::new(2.0_f32, blue));
+                painter.line_segment([bottom, bottom - vec2(0.0, height)], egui::Stroke::new(ICON_STROKE_BOLD, blue));
             }
             for y in [3.0, 6.0] {
                 painter.line_segment([pos2(sheet.left() + 3.0, center.y + y), pos2(sheet.right() - 3.0, center.y + y)], stroke);
             }
         }
         RibbonIcon::Back | RibbonIcon::Forward => {
-            let stroke = egui::Stroke::new(1.5_f32, blue);
+            let stroke = egui::Stroke::new(ICON_STROKE, blue);
             let direction = if matches!(icon, RibbonIcon::Back) { -1.0 } else { 1.0 };
             let tip = pos2(center.x + direction * 7.0, center.y);
             let tail = pos2(center.x - direction * 7.0, center.y);
@@ -524,25 +617,25 @@ fn paint_ribbon_icon(painter: &egui::Painter, rect: Rect, icon: RibbonIcon, colo
             painter.line_segment([pos2(center.x + 2.0, center.y + 2.0), pos2(center.x + 8.0, center.y + 8.0)], stroke);
         }
         RibbonIcon::Highlight => {
-            let sheet = Rect::from_center_size(center, vec2(16.0, 18.0));
-            painter.rect_filled(sheet, 2.0, sheet_fill);
-            painter.rect_stroke(sheet, 2.0, stroke, egui::StrokeKind::Inside);
+            let sheet = Rect::from_center_size(center, HIGHLIGHT_SHEET);
+            painter.rect_filled(sheet, RADIUS_2, sheet_fill);
+            painter.rect_stroke(sheet, RADIUS_2, stroke, egui::StrokeKind::Inside);
             let gold = accent(Color32::from_rgb(216, 153, 39), Color32::from_rgb(216, 202, 163));
             for (offset, width, ink) in [(-4.0, 8.0, color), (0.0, 11.0, gold), (4.0, 6.0, color)] {
-                let start = center + vec2(-5.0, offset);
-                painter.line_segment([start, start + vec2(width, 0.0)], egui::Stroke::new(1.3_f32, ink));
+                let start = center + vec2(HIGHLIGHT_TEXT_X, offset);
+                painter.line_segment([start, start + vec2(width, 0.0)], egui::Stroke::new(ICON_STROKE_FINE, ink));
             }
         }
         RibbonIcon::Run => {
-            let dial = center + vec2(-4.0, 3.0);
-            let clock = egui::Stroke::new(1.2_f32, blue);
+            let dial = center + RUN_DIAL_OFFSET;
+            let clock = egui::Stroke::new(ICON_STROKE_CLOCK, blue);
             painter.circle_filled(dial, 6.0, sheet_fill);
             painter.circle_stroke(dial, 6.0, clock);
-            painter.line_segment([dial, dial + vec2(0.0, -4.0)], clock);
-            painter.line_segment([dial, dial + vec2(-3.0, 2.0)], clock);
+            painter.line_segment([dial, dial + CLOCK_HAND_UP], clock);
+            painter.line_segment([dial, dial + CLOCK_HAND_SIDE], clock);
             let green = accent(Color32::from_rgb(54, 147, 89), Color32::from_rgb(166, 188, 174));
             painter.add(egui::Shape::convex_polygon(
-                vec![center + vec2(0.0, -10.0), center + vec2(10.0, -5.0), center + vec2(0.0, 0.0)],
+                vec![center + PLAY_TIP, center + PLAY_RIGHT, center + vec2(0.0, 0.0)],
                 green, egui::Stroke::NONE,
             ));
         }
@@ -583,21 +676,21 @@ fn display_name(name: &str, report: &ProfileReport) -> String {
 }
 
 fn timing_bar(ui: &mut Ui, measure: &Measure, max: u64) {
-    let (rect, _) = ui.allocate_exact_size(vec2(120.0, 9.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(TIMING_BAR, Sense::hover());
     let width = |time| rect.width() * (time as f32 / max.max(1) as f32).clamp(0.0, 1.0);
-    ui.painter().rect_filled(rect, 3.0, crate::theme::panel_head());
+    ui.painter().rect_filled(rect, RADIUS_3, crate::theme::panel_head());
     for (time, color) in [(measure.total, TOTAL_BAR), (measure.own, SELF_BAR)] {
-        ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width(time), rect.height())), 3.0, color);
+        ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width(time), rect.height())), RADIUS_3, color);
     }
 }
 
 fn chart_bar(ui: &mut Ui, ns: f64, max: f64, color: Color32) {
     let width = ui.available_width().clamp(1.0, 240.0);
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 14.0), Sense::hover());
-    ui.painter().rect_filled(rect, 4.0, crate::theme::panel_head());
+    let (rect, _) = ui.allocate_exact_size(vec2(width, CHART_BAR_H), Sense::hover());
+    ui.painter().rect_filled(rect, RADIUS_4, crate::theme::panel_head());
     if ns > 0.0 {
         let width = (rect.width() * (ns / max.max(1.0)) as f32).clamp(1.0, rect.width());
-        ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width, rect.height())), 4.0, color);
+        ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(width, rect.height())), RADIUS_4, color);
     }
 }
 
@@ -650,7 +743,7 @@ fn block_table(ui: &mut Ui, report: &ProfileReport, limit: usize, jump: &mut Opt
 }
 
 pub(super) fn benchmark_chart(ui: &mut Ui, benchmark: &BenchmarkSummary) {
-    ui.add_space(8.0);
+    ui.add_space(GAP_8);
     duration_chart(ui, "Tempo por execução", [
         ("Mediana", Some(benchmark.median_ns), BLUE),
         ("Mínimo", Some(benchmark.minimum_ns), SELF_BAR),
@@ -745,8 +838,9 @@ fn flame(ui: &mut Ui, report: &ProfileReport, page: &Page, search: &str, highlig
     }
     let row = 23.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, depth as f32 * row + 12.0), Sense::hover());
-    ui.painter().rect_filled(rect, 3.0, TABLE_STRIPE);
+    ui.painter().rect_filled(rect, RADIUS_3, TABLE_STRIPE);
     let colors = [BAND, Color32::from_rgb(59, 97, 142), Color32::from_rgb(98, 115, 150), SELF_BAR];
+    let ink = flame_bar_ink(ui.ctx());
     for (index, frame) in bars.iter().enumerate() {
         let top = rect.bottom() - 4.0 - (frame.level + 1) as f32 * row;
         let bar = Rect::from_min_size(pos2(rect.left() + frame.left * width, top),
@@ -767,10 +861,10 @@ fn flame(ui: &mut Ui, report: &ProfileReport, page: &Page, search: &str, highlig
         } else {
             colors[frame.level % colors.len()]
         };
-        ui.painter().rect_filled(bar, 3.0, if response.hovered() { color.gamma_multiply(1.25) } else { color });
+        ui.painter().rect_filled(bar, RADIUS_3, if response.hovered() { color.gamma_multiply(1.25) } else { color });
         if bar.width() > 26.0 {
             ui.painter().with_clip_rect(bar.intersect(ui.clip_rect())).text(pos2(bar.left() + 5.0, bar.center().y),
-                Align2::LEFT_CENTER, label, FontId::proportional(11.0), Color32::WHITE);
+                Align2::LEFT_CENTER, label, FontId::proportional(BAR_LABEL_PT), ink);
         }
         if response.clicked() {
             let mut path = Vec::new();
@@ -892,7 +986,7 @@ fn connections(ui: &mut Ui, report: &ProfileReport, heading: &str, edges: &BTree
 }
 
 fn line_cell(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
-    ui.allocate_ui_with_layout(vec2(width, 22.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+    ui.allocate_ui_with_layout(vec2(width, LINE_CELL_H), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_width(width);
         add(ui);
     });
@@ -977,7 +1071,7 @@ fn line_grid<'a>(ui: &mut Ui, report: &ProfileReport, file: &str, source: &[&str
             let percent = 100.0 * total as f64 / report.elapsed_ns.max(1) as f64;
             line_cell(ui, 175.0, |ui| {
                 ui.label(format!("{percent:.1}%"));
-                ui.add_space(6.0);
+                ui.add_space(GAP_6);
                 chart_bar(ui, total as f64, plot_max as f64, SELF_BAR);
             });
         });

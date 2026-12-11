@@ -342,13 +342,14 @@ impl MATCraft {
         let dragging = self.tool_panels.sidebar.dragging;
 
         egui::Panel::left("sidebar_icons").exact_size(34.0)
-            .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(egui::Margin::symmetric(2, 4)))
+            .frame(egui::Frame::new().fill(crate::theme::bg()).inner_margin(SIDEBAR_FRAME_MARGIN))
             .show(root, |ui| {
+                // design: allow(as linhas de ícones ficam a 5 pt; o tema separa por 4 e mudar aqui desloca o desenho)
                 ui.spacing_mut().item_spacing.y = 5.0;
                 let mut rows = Vec::new();
                 let mut bounds = Vec::new();
                 for group in &groups {
-                    let (rect, _) = ui.allocate_exact_size(vec2(30.0, 27.0 * group.len() as f32), Sense::hover());
+                    let (rect, _) = ui.allocate_exact_size(vec2(SIDEBAR_ROW_W, SIDEBAR_ROW_H * group.len() as f32), Sense::hover());
                     bounds.push(rect);
                     let is_visible = |item| current.as_ref().map_or_else(
                         || self.sidebar_item_visible(item), |members| members.contains(&item),
@@ -357,27 +358,27 @@ impl MATCraft {
                     if group.len() > 1 || selected {
                         let group_rect = rect.shrink2(vec2(1.0, 0.0));
                         if selected {
-                            ui.painter().rect_filled(group_rect, 2.0, Color32::WHITE);
+                            ui.painter().rect_filled(group_rect, SIDEBAR_RADIUS, crate::theme::panel());
                         }
-                        ui.painter().rect_stroke(group_rect, 2.0,
-                            Stroke::new(1.0_f32, if selected { crate::theme::muted() } else { crate::theme::border() }), egui::StrokeKind::Inside);
+                        ui.painter().rect_stroke(group_rect, SIDEBAR_RADIUS,
+                            Stroke::new(HAIRLINE, if selected { crate::theme::muted() } else { crate::theme::border() }), egui::StrokeKind::Inside);
                         if selected && group.len() > 1 {
-                            let stripe = egui::Rect::from_min_max(group_rect.min + vec2(1.0, 2.0),
+                            let stripe = egui::Rect::from_min_max(group_rect.min + SIDEBAR_STRIPE_OFFSET,
                                 pos2(group_rect.left() + 3.0, group_rect.bottom() - 2.0));
                             ui.painter().rect_filled(stripe, 0.0, crate::theme::muted());
                         }
                     }
                     for (row_index, &item) in group.iter().enumerate() {
-                        let row = egui::Rect::from_min_size(rect.min + vec2(0.0, 27.0 * row_index as f32), vec2(30.0, 27.0));
+                        let row = egui::Rect::from_min_size(rect.min + vec2(0.0, SIDEBAR_ROW_H * row_index as f32), vec2(SIDEBAR_ROW_W, SIDEBAR_ROW_H));
                         rows.push((item, row));
                         let (label, icon) = item.appearance();
                         let response = ui.interact(row, ui.id().with(item), Sense::click_and_drag());
                         if response.hovered() && dragging.is_none() {
-                            ui.painter().rect_filled(row.shrink(3.0), 2.0, crate::theme::hover());
+                            ui.painter().rect_filled(row.shrink(SIDEBAR_HOVER_INSET), SIDEBAR_RADIUS, crate::theme::hover());
                         }
                         let color = if is_visible(item) { crate::theme::text() } else { crate::theme::muted() };
                         icons::paint(ui.painter(), egui::Rect::from_center_size(row.center() + vec2(1.0, 0.0),
-                            vec2(20.0, 20.0)), icon, color);
+                            ICON_SIZE), icon, color);
                         if response.drag_started_by(egui::PointerButton::Primary) {
                             started = Some(item);
                         }
@@ -394,10 +395,10 @@ impl MATCraft {
                         input.key_pressed(Key::Escape),
                     ));
                     if let Some(pos) = pointer.filter(|pos| ui.max_rect().contains(*pos) && !cancel) {
-                        if let Some(&(other, row)) = rows.iter().find(|(_, row)| row.shrink2(vec2(1.0, 6.0)).contains(pos)) {
+                        if let Some(&(other, row)) = rows.iter().find(|(_, row)| row.shrink2(SIDEBAR_DROP_INSET).contains(pos)) {
                             if other != item {
-                                ui.painter().rect_stroke(row.shrink(1.0), 2.0,
-                                    Stroke::new(2.0_f32, BLUE), egui::StrokeKind::Inside);
+                                ui.painter().rect_stroke(row.shrink(1.0), SIDEBAR_RADIUS,
+                                    Stroke::new(SIDEBAR_DROP_STROKE, BLUE), egui::StrokeKind::Inside);
                                 if release { dropped = Some((item, SidebarDrop::Into(other))); }
                             }
                         } else if let Some(first) = bounds.first() {
@@ -405,7 +406,7 @@ impl MATCraft {
                                 .chain(bounds.iter().enumerate().map(|(i, rect)| (i + 1, rect.bottom() + 2.0)))
                                 .min_by(|(_, a), (_, b)| (pos.y - a).abs().total_cmp(&(pos.y - b).abs()))
                                 .unwrap();
-                            ui.painter().line_segment([pos2(first.left(), y), pos2(first.right(), y)], Stroke::new(3.0_f32, BLUE));
+                            ui.painter().line_segment([pos2(first.left(), y), pos2(first.right(), y)], Stroke::new(SIDEBAR_DROP_LINE, BLUE));
                             if release { dropped = Some((item, SidebarDrop::Before(index))); }
                         }
                     }
@@ -595,16 +596,17 @@ impl MATCraft {
             let field_width = (ui.available_width() - 166.0).max(44.0);
             let mut start_search = false;
             ui.horizontal(|ui| {
+                // design: allow(os controlos da linha de busca ficam a 4 pt; o tema separa por 6 e o desenho mudaria)
                 ui.spacing_mut().item_spacing.x = 4.0;
-                let (arrow, toggle) = ui.allocate_exact_size(vec2(12.0, 20.0), Sense::click());
+                let (arrow, toggle) = ui.allocate_exact_size(REPLACE_TOGGLE_SIZE, Sense::click());
                 if toggle.on_hover_text("Mostrar ou recolher substituição").clicked() {
                     tools.hide_replace = !tools.hide_replace;
                 }
                 let center = arrow.center();
                 let points = if tools.hide_replace {
-                    [vec2(-2.0, -3.0), vec2(3.0, 0.0), vec2(-2.0, 3.0)]
+                    ARROW_COLLAPSED
                 } else {
-                    [vec2(-3.0, -2.0), vec2(3.0, -2.0), vec2(0.0, 3.0)]
+                    ARROW_OPEN
                 };
                 ui.painter().add(egui::Shape::convex_polygon(
                     points.into_iter().map(|point| center + point).collect(), crate::theme::muted(), Stroke::NONE,
@@ -616,7 +618,7 @@ impl MATCraft {
                     else if tools.exclude_filenames && tools.names_only { Some("Selecione onde buscar nos filtros.") }
                     else { None };
                 let ready = reason.is_none();
-                let glass = egui::Rect::from_center_size(pos2(query.rect.right() - 9.0, query.rect.center().y), vec2(15.0, 15.0));
+                let glass = egui::Rect::from_center_size(pos2(query.rect.right() - 9.0, query.rect.center().y), SEARCH_ICON_SIZE);
                 let search_icon = ui.interact(glass, query.id.with("search_icon"), if ready { Sense::click() } else { Sense::hover() });
                 icons::paint(ui.painter(), glass, Icon::Search, crate::theme::muted());
                 let search_button = find_files_button(ui, "Search", reason);
@@ -627,28 +629,27 @@ impl MATCraft {
                     || (ready && enter);
                 ui.toggle_value(&mut tools.case_sensitive, "Aa").on_hover_text("Diferenciar maiúsculas e minúsculas");
                 ui.toggle_value(&mut tools.whole_word, "Ab").on_hover_text("Buscar palavras inteiras");
-                let (rect, filter) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
+                let (rect, filter) = ui.allocate_exact_size(ICON_SIZE, Sense::click());
                 if filter.hovered() {
-                    ui.painter().rect_filled(rect, 3.0, Color32::WHITE);
+                    ui.painter().rect_filled(rect, FILTER_RADIUS, crate::theme::panel());
                 }
                 let center = rect.center();
                 ui.painter().add(egui::Shape::closed_line(
-                    [vec2(-6.0, -5.0), vec2(6.0, -5.0), vec2(2.0, 0.0), vec2(2.0, 5.0), vec2(-2.0, 3.0), vec2(-2.0, 0.0)]
-                        .into_iter().map(|point| center + point).collect(),
-                    Stroke::new(1.0_f32, crate::theme::text()),
+                    FUNNEL.into_iter().map(|point| center + point).collect(),
+                    Stroke::new(HAIRLINE, crate::theme::text()),
                 ));
                 let filter = filter.on_hover_text("Filtros de busca");
                 let popup = egui::Popup::menu(&filter)
                     .align(egui::RectAlign::BOTTOM_END)
                     .gap(4.0)
                     .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-                    .frame(egui::Frame::popup(ui.style()).fill(Color32::WHITE)
-                        .stroke(Stroke::new(1.0_f32, FIND_FILES_OUTLINE)).inner_margin(10));
+                    .frame(egui::Frame::popup(ui.style()).fill(crate::theme::panel())
+                        .stroke(Stroke::new(HAIRLINE, FIND_FILES_OUTLINE)).inner_margin(FILTER_POPUP_MARGIN));
                 if popup.is_open() {
-                    ui.painter().rect_stroke(rect, 3.0, Stroke::new(1.0_f32, BLUE), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(rect, FILTER_RADIUS, Stroke::new(HAIRLINE, BLUE), egui::StrokeKind::Inside);
                 }
                 popup.show(|ui| {
-                    egui::Grid::new("find_files_filters").spacing(vec2(12.0, 7.0)).show(ui, |ui| {
+                    egui::Grid::new("find_files_filters").spacing(FILTER_GRID_GAP).show(ui, |ui| {
                         ui.label("Search");
                         ui.vertical(|ui| {
                             let mut filename = !tools.exclude_filenames;
@@ -675,7 +676,7 @@ impl MATCraft {
                                 }
                             });
                         ui.painter().rect_stroke(scope.response.rect, 0.0,
-                            Stroke::new(1.0_f32, FIND_FILES_OUTLINE), egui::StrokeKind::Inside);
+                            Stroke::new(HAIRLINE, FIND_FILES_OUTLINE), egui::StrokeKind::Inside);
                         ui.end_row();
                         ui.label("");
                         let mut recurse = !tools.no_subfolders;
@@ -705,8 +706,9 @@ impl MATCraft {
             });
             if !tools.hide_replace {
                 ui.horizontal(|ui| {
+                    // design: allow(os botões de substituição ficam a 4 pt; o tema separa por 6 e o desenho mudaria)
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    ui.add_space(16.0);
+                    ui.add_space(REPLACE_INDENT);
                     let field = find_files_field(ui, &mut tools.replacement, "Replace", field_width, 4);
                     let reason = if busy { Some("Aguarde a operação atual.") }
                         else if tools.selected.is_none() { Some("Selecione um arquivo nos resultados.") }
@@ -724,7 +726,7 @@ impl MATCraft {
                     }
                 });
             }
-            ui.add_space(4.0);
+            ui.add_space(RESULTS_GAP);
             if start_search {
                 let root = tools.root.clone().unwrap_or_else(|| self.cwd.clone());
                 let query = tools.query.clone();
@@ -1316,7 +1318,7 @@ fn tool_panel(
         let (rect, header) = widgets::panel_header_with_icon(
             ui, if id == "find_files" { Icon::Search } else { Icon::Database }, title, 24.0, false, false,
         );
-        let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(20.0, 22.0));
+        let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), PANEL_CLOSE_SIZE);
         let close_button = ui.add_enabled_ui(!busy, |ui| ui.put(close, egui::Button::new("×"))).inner;
         if busy {
             close_button.on_disabled_hover_text("Aguarde a operação atual.");
@@ -1402,31 +1404,87 @@ fn tool_panel(
         let panel = if current.right { egui::Panel::right(egui::Id::new((id, true, current.wide))) } else { egui::Panel::left(egui::Id::new((id, false, current.wide))) };
         panel.resizable(true).default_size(if current.wide { 560.0 } else { 300.0 })
             .size_range(240.0..=640.0)
-            .frame(egui::Frame::new().fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, crate::theme::border())).inner_margin(6))
+            .frame(egui::Frame::new().fill(crate::theme::panel()).stroke(Stroke::new(HAIRLINE, crate::theme::border())).inner_margin(PANEL_MARGIN))
             .show(ui, |ui| contents(ui, open));
     }
 }
+
+// Dimensões do desenho do painel: o que é do componente fica aqui, em pt do tema.
+
+/// Largura de cada linha de ícone da barra lateral (desenho do componente).
+const SIDEBAR_ROW_W: f32 = 30.0;
+/// Altura de cada linha de ícone da barra lateral (desenho do componente).
+const SIDEBAR_ROW_H: f32 = 27.0;
+/// Raio dos realces das linhas da barra lateral (desenho do componente).
+const SIDEBAR_RADIUS: f32 = 2.0;
+/// Margem interna da barra de ícones laterais (desenho do componente).
+const SIDEBAR_FRAME_MARGIN: egui::Margin = egui::Margin::symmetric(2, 4);
+/// Deslocamento da faixa do grupo selecionado na barra lateral (desenho do componente).
+const SIDEBAR_STRIPE_OFFSET: egui::Vec2 = vec2(1.0, 2.0);
+/// Recuo do realce de hover nas linhas da barra lateral (desenho do componente).
+const SIDEBAR_HOVER_INSET: f32 = 3.0;
+/// Área de queda de um arrasto na barra lateral (desenho do componente).
+const SIDEBAR_DROP_INSET: egui::Vec2 = vec2(1.0, 6.0);
+/// Espessura do contorno do destino de um arrasto na barra lateral (desenho do componente).
+const SIDEBAR_DROP_STROKE: f32 = 2.0;
+/// Espessura da linha de inserção de um arrasto na barra lateral (desenho do componente).
+const SIDEBAR_DROP_LINE: f32 = 3.0;
+/// Lado do quadrado de um ícone de 20 pt (desenho do componente).
+const ICON_SIZE: egui::Vec2 = vec2(20.0, 20.0);
+/// Lado do quadrado do ícone da lupa do campo de busca (desenho do componente).
+const SEARCH_ICON_SIZE: egui::Vec2 = vec2(15.0, 15.0);
+/// Área do botão que recolhe a linha de substituição (desenho do componente).
+const REPLACE_TOGGLE_SIZE: egui::Vec2 = vec2(12.0, 20.0);
+/// Glifo da seta que recolhe a substituição, em offsets do centro (desenho do componente).
+const ARROW_COLLAPSED: [egui::Vec2; 3] = [vec2(-2.0, -3.0), vec2(3.0, 0.0), vec2(-2.0, 3.0)];
+/// Glifo da seta que abre a substituição, em offsets do centro (desenho do componente).
+const ARROW_OPEN: [egui::Vec2; 3] = [vec2(-3.0, -2.0), vec2(3.0, -2.0), vec2(0.0, 3.0)];
+/// Raio do realce do botão de filtros (desenho do componente).
+const FILTER_RADIUS: f32 = 3.0;
+/// Glifo do funil de filtros, em offsets do centro (desenho do componente).
+const FUNNEL: [egui::Vec2; 6] = [
+    vec2(-6.0, -5.0), vec2(6.0, -5.0), vec2(2.0, 0.0),
+    vec2(2.0, 5.0), vec2(-2.0, 3.0), vec2(-2.0, 0.0),
+];
+/// Separação das colunas da grelha de filtros (desenho do componente).
+const FILTER_GRID_GAP: egui::Vec2 = vec2(12.0, 7.0);
+/// Margem interna do popup de filtros (desenho do componente).
+const FILTER_POPUP_MARGIN: i8 = 10;
+/// Espessura do traço fino dos contornos do painel (desenho do componente).
+const HAIRLINE: f32 = 1.0;
+/// Recuo da linha de substituição em relação à linha de busca (desenho do componente).
+const REPLACE_INDENT: f32 = 16.0;
+/// Separação entre a linha de busca e a lista de resultados (desenho do componente).
+const RESULTS_GAP: f32 = 4.0;
+/// Área do botão de fechar do cabeçalho do painel (desenho do componente).
+const PANEL_CLOSE_SIZE: egui::Vec2 = vec2(20.0, 22.0);
+/// Margem interna do painel flutuante e encaixado (desenho do componente).
+const PANEL_MARGIN: i8 = 6;
+/// Recuo esquerdo do texto nos campos do painel (desenho do componente).
+const FIELD_MARGIN_LEFT: i8 = 4;
+/// Recuo vertical do texto nos campos do painel (desenho do componente).
+const FIELD_MARGIN_Y: i8 = 2;
 
 const FIND_FILES_OUTLINE: Color32 = Color32::from_gray(125);
 
 fn find_files_field(
     ui: &mut egui::Ui, value: &mut String, hint: &str, width: f32, right_margin: i8,
 ) -> egui::Response {
-    let margin = egui::Margin { left: 4, right: right_margin, top: 2, bottom: 2 };
+    let margin = egui::Margin { left: FIELD_MARGIN_LEFT, right: right_margin, top: FIELD_MARGIN_Y, bottom: FIELD_MARGIN_Y };
     let response = dialog_field(ui, value, |value| egui::TextEdit::singleline(value)
         .desired_width((width - margin.sum().x).max(0.0))
-        .background_color(Color32::WHITE).margin(margin).hint_text(hint));
+        .background_color(crate::theme::sunken()).margin(margin).hint_text(hint));
     let outline = if response.has_focus() { BLUE } else { FIND_FILES_OUTLINE };
-    ui.painter().rect_stroke(response.rect, 0.0, Stroke::new(1.0_f32, outline), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(response.rect, 0.0, Stroke::new(HAIRLINE, outline), egui::StrokeKind::Inside);
     response
 }
 
 fn find_files_button(ui: &mut egui::Ui, label: &str, reason: Option<&str>) -> egui::Response {
     let button = egui::Button::new(label);
     let button = if reason.is_none() {
-        button.fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, FIND_FILES_OUTLINE))
+        button.fill(crate::theme::panel()).stroke(Stroke::new(HAIRLINE, FIND_FILES_OUTLINE))
     } else {
-        button.stroke(Stroke::new(1.0_f32, crate::theme::border()))
+        button.stroke(Stroke::new(HAIRLINE, crate::theme::border()))
     };
     let response = ui.add_enabled(reason.is_none(), button);
     if let Some(reason) = reason {

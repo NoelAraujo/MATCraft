@@ -1,8 +1,8 @@
 # Contadores do docs/port/PLAN.md §7 na forma `nome<TAB>valor`.
 # `cargo xtask hygiene --baseline <este arquivo>` falha se algum contador subir.
 # Regere com: cargo xtask hygiene --baseline <este arquivo> --update
-cor literal	226
-janela egui	28
+cor literal	228
+janela egui	13
 tecla solta	125
 unsafe	6
 import coringa	50

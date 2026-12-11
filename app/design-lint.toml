@@ -1,0 +1,20 @@
+# Design lint do MATCraft — regras do Craft framework, docs/craft-framework.md §8.3.
+# Roda com o binário do craft-libs (o app não o tem como dependência):
+#   craft-design-lint check --config app/design-lint.toml
+[lint]
+paths = ["src"]
+include-tests = false
+deny-unused = true
+# Tooltips de egui não têm substituto sem migrar o widget para o contrato do craft
+# (Props::tooltip); ficam como aviso até a onda de componentes (MAP A2/B*).
+warn = ["tooltip/stock"]
+
+# Estes dois arquivos já estão marcados para deleção no port; corrigi-los agora é
+# trabalho jogado fora. Ver docs/port/MAP.md (P1.3/P1.4 e A2).
+[[exempt]]
+path = "src/widgets.rs"
+reason = "ribbon widgets; deleted when A2 lands on craft-ui-shell (gap L1), see docs/port/MAP.md"
+
+[[exempt]]
+path = "src/icons.rs"
+reason = "hand-drawn MATLAB icon set; replaced by the theme icon pack in P1.3 (gap L3), see docs/port/MAP.md"
