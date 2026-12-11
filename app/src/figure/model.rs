@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::axes::{log_limits, nice_ticks};
+use super::axes::{log_limits, nice_ticks, Axis};
 use super::analysis::{fit, histogram, Fit, FitKind};
 use egui::Color32;
 use serde::{Deserialize, Serialize};
@@ -1152,6 +1152,24 @@ impl Fig {
     pub fn limits(&self) -> ([f64; 4], bool, bool) {
         let (auto, lx, ly) = self.auto_limits();
         (self.view.unwrap_or(auto), lx, ly)
+    }
+
+    /// Marcas que o desenho mostra no eixo `axis` (0 = X, 1 = Y, 2 = Z) para os limites dados:
+    /// as manuais, ou as automáticas.
+    pub fn shown_ticks(&self, axis: usize, limits: [f64; 2], log: bool) -> Vec<f64> {
+        let (props, count) = match axis {
+            0 => (&self.inspector.x_axis, self.data.ncols()),
+            1 => (&self.inspector.y_axis, self.data.nrows()),
+            _ => (&self.inspector.z_axis, 0),
+        };
+        let ruler = Axis { limits, log };
+        ruler.ticks(props.ticks.as_deref(), || {
+            if axis < 2 && self.kind.int_ticks() && !log {
+                (1..=count).map(|v| v as f64).collect()
+            } else {
+                ruler.auto_ticks()
+            }
+        })
     }
 
     /// Zoom em volta do centro (fator < 1 aproxima).

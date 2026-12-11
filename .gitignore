@@ -18,3 +18,6 @@ __pycache__/
 
 # Logs locais do app (panic.log das execucoes)
 /app/logs/
+
+# Prints de referencia do MATLAB enviados pelo dono
+/references/

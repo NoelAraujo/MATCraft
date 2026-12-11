@@ -1216,42 +1216,72 @@ impl MATCraft {
         }
 
         widgets::ribbon_group(ui, "Labels and Annotations", |ui| {
-            ui.vertical(|ui| {
-                for (label, actions, unavailable) in [
-                    ("Titles and Labels", &[Annot::Title, Annot::Subtitle, Annot::XLabel, Annot::YLabel, Annot::ZLabel][..],
-                        &["R-Label", "Theta-Label", "Latitude Label", "Longitude Label"][..]),
-                    ("Legends and Colorbars", &[Annot::Legend, Annot::Colorbar], &[]),
-                    ("Grids", &[Annot::Grid, Annot::XGrid, Annot::YGrid, Annot::ZGrid, Annot::MinorGrid, Annot::Box],
-                        &["R-Grid", "Theta-Grid", "Latitude Grid", "Longitude Grid"]),
-                ] {
-                    ui.menu_button(label, |ui| {
-                        for &action in actions {
-                            self.annotation_menu_item(ui, action.label(), action, None);
-                        }
-                        for &name in unavailable {
-                            unavailable_button(ui, name, "O modelo não oferece esta propriedade para esses eixos.");
-                        }
-                        match label {
-                            "Legends and Colorbars" => {
-                                self.annotation_menu_item(ui, "Remove Legend", Annot::Legend, Some(false));
-                                self.annotation_menu_item(ui, "Remove Colorbar", Annot::Colorbar, Some(false));
-                            }
-                            "Grids" => self.annotation_menu_item(ui, "Remove Grid", Annot::Grid, Some(false)),
-                            _ => {}
-                        }
-                    });
+            let buttons = [
+                ("Title", Annot::Title),
+                ("Subtitle", Annot::Subtitle),
+                ("X-Label", Annot::XLabel),
+                ("Y-Label", Annot::YLabel),
+                ("Z-Label", Annot::ZLabel),
+                ("Legend", Annot::Legend),
+                ("Colorbar", Annot::Colorbar),
+                ("Grid", Annot::Grid),
+                ("X-Grid", Annot::XGrid),
+                ("Y-Grid", Annot::YGrid),
+            ];
+            for (label, action) in buttons {
+                let reason = self.annot_disabled_reason(action, None);
+                let active = self.annot_is_active(action);
+                let mut resp = fig_button(ui, label, reason.is_none(), active, |p, r, on| {
+                    figure::paint_annot(p, r, action, on);
+                });
+                if let Some(r) = reason {
+                    resp = resp.on_hover_text(r);
                 }
-            });
-            ui.menu_button("Annotations", |ui| {
+                if resp.clicked() {
+                    self.annot_click(action);
+                }
+            }
+            ui.menu_button("▾", |ui| {
+                for action in [Annot::ZGrid, Annot::MinorGrid, Annot::Box] {
+                    self.annotation_menu_item(ui, action.label(), action, None);
+                }
+                ui.separator();
+                self.annotation_menu_item(ui, "Remove Legend", Annot::Legend, Some(false));
+                self.annotation_menu_item(ui, "Remove Colorbar", Annot::Colorbar, Some(false));
+                self.annotation_menu_item(ui, "Remove Grid", Annot::Grid, Some(false));
+                ui.separator();
+                for name in ["R-Label", "Theta-Label", "Latitude Label", "Longitude Label", "R-Grid", "Theta-Grid", "Latitude Grid", "Longitude Grid"] {
+                    unavailable_button(ui, name, "O modelo não oferece esta propriedade para esses eixos.");
+                }
+                ui.separator();
                 for name in ["Line", "Arrow", "Text Arrow", "Double Arrow", "Textbox", "Rectangle", "Ellipse"] {
                     unavailable_button(ui, name, "O modelo de figuras não oferece objetos de anotação.");
                 }
-            });
+            }).response.on_hover_text("Mais rótulos, grades e anotações");
         });
     }
 
-    fn annotation_menu_item(&mut self, ui: &mut egui::Ui, label: &str, action: Annot, set: Option<bool>) {
-        let reason = match self.figwin.fig() {
+    fn annot_is_active(&self, action: Annot) -> bool {
+        let Some(fig) = self.figwin.fig() else { return false };
+        match action {
+            Annot::Title => !fig.title.is_empty(),
+            Annot::Subtitle => !fig.subtitle.is_empty(),
+            Annot::XLabel => !fig.xlabel.is_empty(),
+            Annot::YLabel => !fig.ylabel.is_empty(),
+            Annot::ZLabel => !fig.zlabel.is_empty(),
+            Annot::Legend => fig.legend,
+            Annot::Colorbar => fig.colorbar,
+            Annot::Grid => fig.xgrid && fig.ygrid && (!fig.kind.is_3d() || fig.zgrid),
+            Annot::XGrid => fig.xgrid,
+            Annot::YGrid => fig.ygrid,
+            Annot::ZGrid => fig.zgrid,
+            Annot::MinorGrid => fig.minor_grid,
+            Annot::Box => fig.box_on,
+        }
+    }
+
+    fn annot_disabled_reason(&self, action: Annot, set: Option<bool>) -> Option<&'static str> {
+        match self.figwin.fig() {
             None => Some("Abra uma figura."),
             Some(fig) if !fig.editable() => Some("A imagem não possui objetos editáveis."),
             Some(fig) if (fig.kind.is_polar() || fig.kind.is_pie())
@@ -1273,7 +1303,11 @@ impl MATCraft {
                 (!present).then_some("A figura não tem este elemento.")
             }
             _ => None,
-        };
+        }
+    }
+
+    fn annotation_menu_item(&mut self, ui: &mut egui::Ui, label: &str, action: Annot, set: Option<bool>) {
+        let reason = self.annot_disabled_reason(action, set);
         let mut button = ui.add_enabled(reason.is_none(), egui::Button::new(label));
         if let Some(reason) = reason {
             button = button.on_disabled_hover_text(reason);
