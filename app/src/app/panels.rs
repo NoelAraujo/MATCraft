@@ -1,11 +1,45 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Barra de endereço, barra de status, Files, Workspace e Command History.
 
+use craft::behavior::dock::{Action as DockAction, DockEdge, DockPlacement, Permissions, Target};
+
+use crate::commands::WorkspaceShortcut;
 use super::menus::*;
 use super::*;
 
+fn workspace_menu_row(
+    ui: &mut egui::Ui,
+    label: &str,
+    shortcut: Option<WorkspaceShortcut>,
+    disabled: Option<&str>,
+) -> egui::Response {
+    let mut button = egui::Button::new(label).frame_when_inactive(false);
+    if let Some(shortcut) = shortcut {
+        button = button.shortcut_text(shortcut.binding().1);
+    }
+    let response = ui.add_enabled(disabled.is_none(), button);
+    if let Some(reason) = disabled {
+        response.on_disabled_hover_text(reason)
+    } else {
+        response
+    }
+}
+
 impl MATCraft {
-    pub(super) fn address_bar(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui) {
+    pub(super) fn address_bar(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        // A barra de endereço e dock_area recebem o mesmo Ui raiz.
+        let maximize_id = ui.scope_id().with("matcraft dock maximized");
+        let shortcuts = ctx.data_mut(|data| {
+            data.insert_temp(egui::Id::unique("workspace maximize id"), maximize_id);
+            data.remove_temp::<Vec<WorkspaceShortcut>>(egui::Id::unique("workspace shortcuts"))
+        });
+        for shortcut in shortcuts.into_iter().flatten() {
+            if self.workspace_shortcut_disabled(shortcut).is_none() {
+                self.run_workspace_shortcut(ctx, shortcut);
+                egui::Popup::close_all(ctx);
+            }
+        }
+
         let mut acts = vec![];
         egui::Panel::top("address")
             .exact_size(28.0)
@@ -222,7 +256,7 @@ impl MATCraft {
             widgets::panel_header(ui, panel.icon(), panel.label(), self.active_pane == pane, close);
         if panel == Panel::Workspace {
             egui::Popup::menu(&more).show(|ui| self.workspace_menu(ui));
-            title.context_menu(|ui| self.workspace_menu(ui));
+            title.union(more).context_menu(|ui| self.workspace_menu(ui));
         } else if more.clicked() || title.secondary_clicked() {
             let at = if more.clicked() {
                 more.rect.left_bottom()
@@ -554,79 +588,178 @@ impl MATCraft {
         }
     }
 
-    fn workspace_menu(&mut self, ui: &mut egui::Ui) {
-        let panel = Panel::Workspace;
-        let detached = self.dock_floating(panel);
-        let ready = self.active.as_ref().is_some_and(|kernel| {
-            self.workspace_kernel_ready(kernel) && (self.kernel_is_octave(kernel) || self.lang_of(kernel) == Lang::Julia)
-        });
-        let has_variables = !self.vars.is_empty();
-        ui.set_min_width(155.0);
-        let item = |ui: &mut egui::Ui, label: &str, enabled| {
-            ui.add_enabled(enabled, egui::Button::new(label).frame_when_inactive(false))
-        };
-        // Os itens vêm da tabela de comandos (`commands.rs`), não de uma segunda lista.
-        for (cmd, enabled, reason) in [
-            (Cmd::NewVariable, ready, "Requer um kernel Julia ou Octave pronto."),
-            (Cmd::SaveWorkspace, ready && has_variables, if has_variables { "Requer um kernel Julia ou Octave pronto." } else { "O Workspace está vazio." }),
-            (Cmd::ImportMat, ready && self.active.as_ref().is_some_and(|kernel| self.kernel_is_octave(kernel)), "Importar MAT pelo Workspace requer um kernel Octave pronto."),
-            (Cmd::DeleteWorkspace, ready && has_variables, if has_variables { "Requer um kernel Julia ou Octave pronto." } else { "O Workspace está vazio." }),
-            (Cmd::RefreshWorkspace, ready, "Requer um kernel Julia ou Octave pronto."),
-        ] {
-            if item(ui, &cmd.label(), enabled).on_disabled_hover_text(reason).clicked() {
-                self.actions.push(cmd.action());
-                ui.close();
+    fn workspace_command_kernel_ready(&self) -> bool {
+        self.active.as_ref().is_some_and(|kernel| {
+            self.workspace_kernel_ready(kernel)
+                && (self.kernel_is_octave(kernel) || matches!(self.lang_of(kernel), Lang::Julia | Lang::Python | Lang::R))
+        })
+    }
+
+    fn workspace_shortcut_disabled(&self, shortcut: WorkspaceShortcut) -> Option<&'static str> {
+        use WorkspaceShortcut::*;
+
+        const EMPTY: &str = "O Workspace está vazio.";
+        const KERNEL: &str = "Requer um kernel compatível pronto.";
+        match shortcut {
+            New | Save if !self.workspace_command_kernel_ready() => Some(KERNEL),
+            Save | SelectAll if self.vars.is_empty() => Some(EMPTY),
+            Refresh if !self.active.as_ref().is_some_and(|k| self.status(k) == KStatus::Idle && !self.busy(k)) => {
+                Some("Requer um kernel pronto.")
+            }
+            Print => Some("Impressão do Workspace não está implementada."),
+            Maximize if self.dock_floating(Panel::Workspace) => Some("Encaixe o Workspace para maximizar o painel."),
+            _ => None,
+        }
+    }
+
+    fn run_workspace_shortcut(&mut self, ctx: &egui::Context, shortcut: WorkspaceShortcut) {
+        match shortcut {
+            WorkspaceShortcut::New => self.actions.push(Cmd::NewVariable.action()),
+            WorkspaceShortcut::Save => self.actions.push(Cmd::SaveWorkspace.action()),
+            WorkspaceShortcut::Refresh => self.actions.push(Cmd::RefreshWorkspace.action()),
+            WorkspaceShortcut::SelectAll => {
+                self.var_selection = self.vars.iter().map(|var| var.name.clone()).collect();
+                self.var_sel = self.var_selection.iter().next().cloned();
+            }
+            WorkspaceShortcut::Print => {}
+            WorkspaceShortcut::Maximize => {
+                ctx.data_mut(|data| {
+                    if let Some(id) = data.get_temp::<egui::Id>(egui::Id::unique("workspace maximize id")) {
+                        if data.get_temp::<Panel>(id) == Some(Panel::Workspace) {
+                            data.remove::<Panel>(id);
+                        } else {
+                            data.insert_temp(id, Panel::Workspace);
+                            self.workspace_collapsed = false;
+                        }
+                    }
+                });
+                ctx.request_repaint();
             }
         }
-        ui.separator();
-        if item(ui, "Select All", has_variables).on_disabled_hover_text("O Workspace está vazio.").clicked() {
-            self.var_selection = self.vars.iter().map(|v| v.name.clone()).collect();
+    }
+
+    fn workspace_menu(&mut self, ui: &mut egui::Ui) {
+        use WorkspaceShortcut::*;
+
+        const PANEL: Panel = Panel::Workspace;
+        ui.set_min_width(155.0);
+        let shortcut_row = |app: &mut Self, ui: &mut egui::Ui, label, shortcut| {
+            let disabled = app.workspace_shortcut_disabled(shortcut);
+            if workspace_menu_row(ui, label, Some(shortcut), disabled).clicked() {
+                app.run_workspace_shortcut(ui.ctx(), shortcut);
+                ui.close();
+            }
+        };
+
+        shortcut_row(self, ui, "New", New);
+        shortcut_row(self, ui, "Save Workspace", Save);
+        let clear_disabled = if !self.workspace_command_kernel_ready() {
+            Some("Requer um kernel compatível pronto.")
+        } else {
+            self.vars.is_empty().then_some("O Workspace está vazio.")
+        };
+        if workspace_menu_row(ui, "Clear Workspace", None, clear_disabled).clicked() {
+            self.actions.push(Action::RequestWorkspaceClear(false));
             ui.close();
         }
-        if item(ui, "Save Selected Variables", ready && !self.var_selection.is_empty())
-            .on_disabled_hover_text(if !ready { "Requer um kernel Julia ou Octave pronto." } else { "Selecione uma ou mais variáveis." }).clicked()
-        {
-            self.actions.push(Action::SaveSelectedVariables(self.var_selection.iter().cloned().collect()));
+        shortcut_row(self, ui, "Refresh", Refresh);
+        ui.separator();
+
+        shortcut_row(self, ui, "Select All", SelectAll);
+        shortcut_row(self, ui, "Print...", Print);
+        ui.separator();
+
+        if workspace_menu_row(ui, "Open more panels...", None, None).clicked() {
+            ui.data_mut(|data| data.insert_temp(egui::Id::unique("workspace panel picker"), true));
             ui.close();
         }
         ui.separator();
-        item(ui, "Print…", false).on_disabled_hover_text("Impressão do Workspace não está implementada.");
-        ui.separator();
-        ui.menu_button("Open more panels…", |ui| {
-            for other in Panel::ALL.into_iter().filter(|&other| other != panel) {
-                let shown = self.panel_shown(other);
-                if ui.selectable_label(shown, other.label()).clicked() {
-                    self.actions.push(Action::TogglePanel(other));
+
+        let floating = self.dock_floating(PANEL);
+        let layout = self.workspace.layout();
+        let column = layout.place(&PANEL).and_then(|place| layout.column(&place));
+        let minimize_disabled = match column {
+            Some(column) if column.iconic => Some("A barra lateral já está minimizada."),
+            Some(_) if !floating => None,
+            _ => Some("O Workspace precisa estar em uma barra lateral."),
+        };
+        ui.menu_button("Move Workspace", |ui| {
+            let edge_of = |panel| layout.location(&panel).ok()
+                .and_then(|location| location.group?.column?.side);
+            for (label, edge) in [("Left Sidebar", DockEdge::Start), ("Right Sidebar", DockEdge::End)] {
+                let disabled = (edge_of(PANEL) == Some(edge)).then_some("O Workspace já está nesta barra lateral.");
+                if workspace_menu_row(ui, label, None, disabled).clicked() {
+                    let target = crate::dockmodel::PANELS.into_iter()
+                        .find(|&panel| panel != PANEL && edge_of(panel) == Some(edge))
+                        .map_or_else(|| Target::new_dock(edge), |anchor| Target::at(anchor, DockPlacement::column(true)));
+                    Self::queue_workspace_dock_action(ui, DockAction::move_panel(PANEL, target));
                     ui.close();
                 }
             }
+            let disabled = floating.then_some("O Workspace já está em uma janela flutuante.");
+            if workspace_menu_row(ui, "Floating Window", None, disabled).clicked() {
+                self.actions.push(Action::UndockPanel(PANEL));
+                ui.close();
+            }
         });
-        let dock_options = ui.button("Dock Options…");
-        if dock_options.clicked() {
-            ui.close();
-            Self::open_dock_menu(ui, panel, dock_options.rect.right_top());
-        }
         ui.separator();
-        let collapse = if self.workspace_collapsed { "Expand Panel" } else { "Collapse Panel" };
-        if item(ui, collapse, true).clicked() {
+
+        shortcut_row(self, ui, "Maximize", Maximize);
+        let collapse = workspace_menu_row(ui, "Collapse Panel", None, None);
+        let collapse = if self.workspace_collapsed {
+            collapse.on_hover_text("Expandir o painel recolhido.")
+        } else {
+            collapse
+        };
+        if collapse.clicked() {
             self.workspace_collapsed = !self.workspace_collapsed;
             ui.close();
         }
-        item(ui, "Minimize Sidebar", false).on_disabled_hover_text("Este layout não usa uma sidebar minimizável.");
-        let (label, action) = if detached {
-            ("Dock", Action::RedockPanel(panel))
-        } else {
-            ("Undock Workspace", Action::UndockPanel(panel))
-        };
-        if item(ui, label, true).clicked() {
-            self.actions.push(action);
+        if workspace_menu_row(ui, "Minimize Sidebar", None, minimize_disabled).clicked() {
+            Self::queue_workspace_dock_action(ui, DockAction::set_iconic(PANEL, true));
             ui.close();
         }
-        if item(ui, "Close", !detached).clicked() {
+        if workspace_menu_row(ui, "Close", None, None).clicked() {
             self.workspace_collapsed = false;
-            self.actions.push(Action::TogglePanel(panel));
+            Self::queue_workspace_dock_action(ui, DockAction::close(PANEL));
             ui.close();
         }
+    }
+
+    fn queue_workspace_dock_action(ui: &egui::Ui, action: DockAction<Panel>) {
+        ui.data_mut(|data| data.insert_temp(egui::Id::unique("workspace dock action"), Some(action)));
+    }
+
+    pub(super) fn finish_workspace_menu(&mut self, ctx: &egui::Context) {
+        if let Some(action) = ctx.data_mut(|data| {
+            data.remove_temp::<Option<DockAction<Panel>>>(egui::Id::unique("workspace dock action")).flatten()
+        }) {
+            // O DockArea já terminou de aplicar as interações do quadro.
+            if std::sync::Arc::make_mut(&mut self.workspace).apply(action, false, |_| Permissions::ALL).is_ok() {
+                self.state_dirty = true;
+                ctx.request_repaint();
+            }
+        }
+
+        let registration = egui::Id::unique("workspace shortcut handler registered");
+        if !ctx.data(|data| data.get_temp::<bool>(registration).unwrap_or(false)) {
+            ctx.data_mut(|data| data.insert_temp(registration, true));
+            ctx.on_begin_pass("Workspace shortcuts", std::sync::Arc::new(|ui| {
+                let ctx = ui.ctx();
+                if ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("workspace shortcuts active")).unwrap_or(false)) {
+                    let shortcuts = WorkspaceShortcut::consume(ctx);
+                    if !shortcuts.is_empty() {
+                        ctx.data_mut(|data| data.insert_temp(egui::Id::unique("workspace shortcuts"), shortcuts));
+                    }
+                }
+            }));
+        }
+        let active = self.active_pane == ActivePane::Docked(Panel::Workspace)
+            && self.panel_shown(Panel::Workspace)
+            && !self.editor_maximized
+            && !self.terminal_focused(ctx)
+            && ctx.memory(|memory| memory.top_modal_layer().is_none());
+        ctx.data_mut(|data| data.insert_temp(egui::Id::unique("workspace shortcuts active"), active));
     }
 
     fn workspace_table(&mut self, ui: &mut egui::Ui) {

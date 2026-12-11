@@ -3,6 +3,7 @@
 //! (FIGURE, FORMAT, TOOLS, LAYOUT), as abas "Figure N" e o desenho editável. As janelas
 //! "Basic Fitting" e "Data Statistics" abrem a partir do TOOLS.
 
+use super::plot_browser::{self, Action as BrowserAction, BrowserItem as BrowserKey, Objects};
 use super::*;
 use crate::figure::{self, Annot, Colormap, Dash, Fig, FigData, FigKind, FigLayout, FigureRenderer, FitKind, Marker, Pick, TextAlign};
 use egui::{Painter, Pos2, Rect, StrokeKind};
@@ -150,8 +151,10 @@ pub(super) struct FigWin {
     capture_started: Option<Instant>,
     pub camera: bool,
     pub show_ribbon: bool,
-    pub undo: Vec<(usize, Fig)>,
-    pub redo: Vec<(usize, Fig)>,
+    undo: Vec<(usize, Fig, Objects)>,
+    redo: Vec<(usize, Fig, Objects)>,
+    browser: std::collections::HashMap<usize, Objects>,
+    browser_selection: Option<(usize, BrowserKey)>,
     render_textures: std::collections::HashMap<usize, (u64, egui::TextureHandle, [usize; 2])>,
     render_inputs: std::collections::HashMap<usize, figure::FigureRenderInputs>,
     render_requests: std::collections::HashMap<usize, Instant>,
@@ -205,6 +208,8 @@ impl Default for FigWin {
             show_ribbon: true,
             undo: vec![],
             redo: vec![],
+            browser: Default::default(),
+            browser_selection: None,
             render_textures: std::collections::HashMap::new(),
             render_inputs: std::collections::HashMap::new(),
             render_requests: std::collections::HashMap::new(),
@@ -315,10 +320,18 @@ impl FigWin {
         Some((texture, size))
     }
 
+    fn project_browser(&self, fig: &mut Fig) -> Option<Vec<usize>> {
+        if self.interactive.contains_key(&fig.number) {
+            return None;
+        }
+        self.browser.get(&fig.number)?.project(fig)
+    }
+
     /// Guarda o estado da figura atual antes de uma mudança (para Undo).
     pub fn checkpoint(&mut self) {
         if let Some(f) = self.figs.get(self.cur) {
-            self.undo.push((self.cur, f.clone()));
+            let objects = self.browser.get(&f.number).cloned().unwrap_or_default();
+            self.undo.push((self.cur, f.clone(), objects));
             if self.undo.len() > 60 {
                 self.undo.remove(0);
             }
@@ -409,9 +422,12 @@ impl FigWin {
 
     fn undo_step(&mut self, back: bool) {
         let (from, to) = if back { (&mut self.undo, &mut self.redo) } else { (&mut self.redo, &mut self.undo) };
-        if let Some((i, f)) = from.pop() {
+        if let Some((i, f, objects)) = from.pop() {
             if let Some(slot) = self.figs.get_mut(i) {
-                to.push((i, std::mem::replace(slot, f)));
+                let previous = self.browser.insert(f.number, objects).unwrap_or_default();
+                to.push((i, std::mem::replace(slot, f), previous));
+                self.pick = None;
+                self.browser_selection = None;
                 self.cur = i;
             }
         }
@@ -437,6 +453,8 @@ impl FigWin {
             if let Some(i) = self.figs.iter().position(|f| f.number == n) {
                 self.cur = i;
                 self.checkpoint();
+                self.browser.remove(&n);
+                self.browser_selection = None;
                 self.figs[i].set_data(var, kind, data);
                 // crate::plog!("place", "reuso da fig#{n}: {}", self.figs[i].debug_line());
                 // Sem `remember_render_inputs`: se a figura usa um motor do kernel, `detect_render_changes`
@@ -461,6 +479,8 @@ impl FigWin {
         self.interactive_regen.clear();
         // crate::plog!("close", "clear_all: {}", self.debug_state());
         self.figs.clear();
+        self.browser.clear();
+        self.browser_selection = None;
         self.render_textures.clear();
         self.render_inputs.clear();
         self.render_requests.clear();
@@ -479,6 +499,8 @@ impl FigWin {
         // crate::plog!("close", "close({i}): {}", self.debug_state());
         if i < self.figs.len() {
             let number = self.figs[i].number;
+            self.browser.remove(&number);
+            self.browser_selection = None;
             self.interactive.remove(&number);
             self.interactive_live.remove(&number);
             self.interactive_regen.remove(&number);
@@ -486,9 +508,9 @@ impl FigWin {
             self.render_inputs.remove(&number);
             self.render_requests.remove(&number);
             self.figs.remove(i);
-            self.undo.retain(|(k, _)| *k != i);
-            self.redo.retain(|(k, _)| *k != i);
-            for (k, _) in self.undo.iter_mut().chain(self.redo.iter_mut()) {
+            self.undo.retain(|(k, _, _)| *k != i);
+            self.redo.retain(|(k, _, _)| *k != i);
+            for (k, _, _) in self.undo.iter_mut().chain(self.redo.iter_mut()) {
                 if *k > i {
                     *k -= 1;
                 }
@@ -1068,7 +1090,7 @@ impl MATCraft {
         });
         let has = !self.figwin.figs.is_empty();
         let save = icon("save", "Save As FIG", has, &|p, r, c| icons::paint(p, r, Icon::Save, c));
-        if icon("inspector", "Property Inspector", has, &|p, r, c| {
+        if icon("inspector", "Object Browser / Property Inspector", has, &|p, r, c| {
             let stroke = Stroke::new(1.5, c);
             p.rect_stroke(r.shrink(1.0), 1.0, stroke, StrokeKind::Inside);
             p.line_segment([pos2(r.center().x, r.top() + 2.0), pos2(r.center().x, r.bottom() - 2.0)], stroke);
@@ -1685,9 +1707,10 @@ impl MATCraft {
         let (w, h) = (area.width() / cols as f32, area.height() / rows as f32);
         for i in 0..n {
             let r = Rect::from_min_size(pos2(area.left() + w * (i % cols) as f32, area.top() + h * (i / cols) as f32), vec2(w, h)).shrink(2.0);
-            let fig = self.figwin.figs[i].clone();
+            let mut fig = self.figwin.figs[i].clone();
             let pick = if i == self.figwin.cur { self.figwin.pick } else { None };
-            figure::paint(&fig, ui.painter(), r, pick);
+            let columns = self.figwin.project_browser(&mut fig);
+            figure::paint(&fig, ui.painter(), r, plot_browser::drawn_pick(pick, columns.as_deref()));
             if let Some((texture, size)) = self.figwin.render_texture_in(ui.ctx(), &fig, Some(r)) {
                 paint_rendered_image(ui.painter(), &texture, size, r);
             }
@@ -1731,7 +1754,7 @@ impl MATCraft {
     }
 
     fn figure_canvas(&mut self, ui: &mut egui::Ui, canvas: Rect) {
-        let Some(fig) = self.figwin.fig().cloned() else {
+        let Some(mut fig) = self.figwin.fig().cloned() else {
             ui.painter().rect_filled(canvas, 0.0, Color32::from_rgb(0xf5, 0xf5, 0xf5));
             ui.painter().text(canvas.center(), Align2::CENTER_CENTER, "Sem figuras. Escolha uma variável no Workspace e um tipo de gráfico no PLOTS.", FontId::proportional(13.0), crate::theme::muted());
             return;
@@ -1749,6 +1772,7 @@ impl MATCraft {
             self.figwin.props_open |= Self::inspector_menu(&response);
             return;
         }
+        let columns = self.figwin.project_browser(&mut fig);
         let capturing = self.figwin.capture.is_some();
         let pick = if capturing { None } else { self.figwin.pick };
         let mut external_image = false;
@@ -1765,7 +1789,7 @@ impl MATCraft {
             lay = if let Some(background) = export_background {
                 fig.paint_for_export(ui.painter(), canvas, background)
             } else {
-                figure::paint(&fig, ui.painter(), canvas, pick)
+                figure::paint(&fig, ui.painter(), canvas, plot_browser::drawn_pick(pick, columns.as_deref()))
             };
         } else {
             lay = figure::interaction_layout(&fig, ui.painter(), canvas);
@@ -1810,12 +1834,11 @@ impl MATCraft {
 
         if !capturing {
             if let Some(pos) = resp.interact_pointer_pos().filter(|_| resp.secondary_clicked()) {
+                self.figwin.browser_selection = None;
                 self.figwin.pick = if lay.title.contains(pos) && !fig.title.is_empty() {
                     Some(Pick::Title)
-                } else if let Some(index) = lay.line_at(pos) {
-                    Some(Pick::Line(index))
                 } else {
-                    Some(Pick::Axes)
+                    plot_browser::hit_series(&mut lay, pos, columns.as_deref()).or(Some(Pick::Axes))
                 };
             }
             self.figwin.props_open |= Self::inspector_menu(&resp);
@@ -1904,14 +1927,12 @@ impl MATCraft {
                 }
             } else if resp.clicked() && self.figwin.editing.is_none() && !dots.hovered() {
                 if self.figwin.plot_edit {
+                    self.figwin.browser_selection = None;
                     self.figwin.pick = if lay.title.contains(pos) && !fig.title.is_empty() {
                         Some(Pick::Title)
-                    } else if let Some(i) = lay.line_at(pos) {
-                        Some(Pick::Line(i))
-                    } else if lay.axes.contains(pos) {
-                        Some(Pick::Axes)
                     } else {
-                        None
+                        plot_browser::hit_series(&mut lay, pos, columns.as_deref())
+                            .or_else(|| lay.axes.contains(pos).then_some(Pick::Axes))
                     };
                     self.figwin.color_popup = None;
                 }
@@ -1997,7 +2018,12 @@ impl MATCraft {
                 self.figwin.pick = Some(Pick::Axes);
             }
         }
-        self.figwin.layout = lay;
+        self.figwin.layout = if let Some(columns) = columns {
+            let count = self.figwin.fig().map_or(0, |f| f.lines.len());
+            plot_browser::source_layout(lay, &columns, count)
+        } else {
+            lay
+        };
     }
 
     fn axes_toolbar_menu(&mut self, ui: &mut egui::Ui) {
@@ -2127,10 +2153,43 @@ impl MATCraft {
     }
 
     fn property_inspector(&mut self, ui: &mut egui::Ui) {
-        let pick = self.figwin.pick;
-        let Some(mut fig) = self.figwin.fig().cloned() else { return };
-        let before = fig.render_inputs();
+        let Some(current) = self.figwin.fig_mut() else { return };
+        current.ensure_series_ids();
+        let mut fig = current.clone();
+        let mut objects = self.figwin.browser.get(&fig.number).cloned().unwrap_or_default();
+        let selected = match self.figwin.pick {
+            Some(Pick::Axes) => BrowserKey::Axes,
+            Some(Pick::Title) => BrowserKey::Text,
+            Some(Pick::Line(i)) => fig.lines.get(i).map_or(BrowserKey::Axes, |line| BrowserKey::Series(line.id)),
+            None => self.figwin.browser_selection.filter(|(number, _)| *number == fig.number)
+                .map_or(BrowserKey::Figure, |(_, key)| key),
+        };
         let interactive = self.figwin.interactive.get(&fig.number).map(|(renderer, _)| *renderer);
+        if let Some(action) = plot_browser::show(ui, &fig, &objects, interactive, selected) {
+            match action {
+                BrowserAction::Select(key) => {
+                    self.figwin.pick = key.pick(&fig);
+                    self.figwin.browser_selection = Some((fig.number, key));
+                    plot_browser::focus_inspector(ui, &fig, key);
+                }
+                action => {
+                    let deleted = matches!(action, BrowserAction::Delete(_));
+                    if plot_browser::edit(action, &mut fig, &mut objects) {
+                        self.figwin.checkpoint();
+                        self.figwin.browser.insert(fig.number, objects);
+                        *self.figwin.fig_mut().expect("current figure") = fig.clone();
+                        if deleted {
+                            self.figwin.pick = Some(Pick::Axes);
+                            plot_browser::focus_inspector(ui, &fig, BrowserKey::Axes);
+                        }
+                        ui.ctx().request_repaint();
+                    }
+                }
+            }
+        }
+        ui.separator();
+        let pick = self.figwin.pick;
+        let before = fig.render_inputs();
         let kernel_available = self.kernel_figure_renderer().is_some();
         let renderer = super::inspector::show(ui, &mut fig, pick, interactive, kernel_available);
         if let Some(current) = self.figwin.fig() {

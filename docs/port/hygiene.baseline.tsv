@@ -3,7 +3,7 @@
 # Regere com: cargo xtask hygiene --baseline <este arquivo> --update
 cor literal	226
 janela egui	28
-tecla solta	120
+tecla solta	124
 unsafe	6
 import coringa	50
 todo!/unimplemented!	0

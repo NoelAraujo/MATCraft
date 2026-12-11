@@ -201,6 +201,37 @@
           }
         }
       ]
+    },
+    {
+      "id": "workspace-menu",
+      "title": "Menu ⋮ do Workspace",
+      "steps": [
+        {
+          "method": "ui.set",
+          "params": {
+            "layout": "two-column"
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 300
+          }
+        },
+        {
+          "method": "ui.click",
+          "params": {
+            "x": 354.0,
+            "y": 568.0
+          }
+        },
+        {
+          "method": "ui.wait",
+          "params": {
+            "ms": 300
+          }
+        }
+      ]
     }
   ]
 }

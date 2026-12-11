@@ -161,6 +161,58 @@ impl Cmd {
     }
 }
 
+/// Atalhos do Workspace têm precedência sobre os globais enquanto o painel está ativo.
+#[derive(Clone, Copy)]
+pub(crate) enum WorkspaceShortcut {
+    New,
+    Save,
+    Refresh,
+    SelectAll,
+    Print,
+    Maximize,
+}
+
+impl WorkspaceShortcut {
+    pub(crate) const ALL: [Self; 6] = [
+        Self::New, Self::Save, Self::Refresh, Self::SelectAll, Self::Print, Self::Maximize,
+    ];
+
+    pub(crate) fn binding(self) -> (egui::KeyboardShortcut, &'static str) {
+        use egui::{Key, KeyboardShortcut, Modifiers};
+
+        let (modifiers, key, label) = match self {
+            Self::New => (Modifiers::CTRL, Key::N, "Ctrl+N"),
+            Self::Save => (Modifiers::CTRL, Key::S, "Ctrl+S"),
+            Self::Refresh => (Modifiers::NONE, Key::F5, "F5"),
+            Self::SelectAll => (Modifiers::CTRL, Key::A, "Ctrl+A"),
+            Self::Print => (Modifiers::CTRL, Key::P, "Ctrl+P"),
+            Self::Maximize => (Modifiers::CTRL | Modifiers::SHIFT, Key::M, "Ctrl+Shift+M"),
+        };
+        (KeyboardShortcut::new(modifiers, key), label)
+    }
+
+    pub(crate) fn consume(ctx: &egui::Context) -> Vec<Self> {
+        ctx.input_mut(|input| {
+            let mut commands = Vec::new();
+            input.events.retain(|event| {
+                if let egui::Event::Key { key, pressed: true, modifiers, repeat, .. } = event {
+                    for command in Self::ALL {
+                        let (binding, _) = command.binding();
+                        if *key == binding.logical_key && modifiers.matches_exact(binding.modifiers) {
+                            if !repeat {
+                                commands.push(command);
+                            }
+                            return false;
+                        }
+                    }
+                }
+                true
+            });
+            commands
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{set_actions, Cmd};

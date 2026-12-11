@@ -728,6 +728,22 @@ impl MATCraft {
     }
 
     pub(super) fn windows(&mut self, ctx: &egui::Context) {
+        let picker = egui::Id::unique("workspace panel picker");
+        if ctx.data(|data| data.get_temp::<bool>(picker).unwrap_or(false)) {
+            let response = egui::Modal::new(picker).show(ctx, |ui| {
+                ui.heading("Open more panels");
+                for panel in Panel::ALL.into_iter().filter(|&panel| panel != Panel::Workspace) {
+                    let mut shown = self.panel_shown(panel);
+                    if ui.checkbox(&mut shown, panel.label()).changed() {
+                        self.actions.push(if shown { Action::FocusPanel(panel) } else { Action::TogglePanel(panel) });
+                    }
+                }
+                ui.button("Done").clicked()
+            });
+            if response.inner || response.should_close() {
+                ctx.data_mut(|data| data.remove::<bool>(picker));
+            }
+        }
         if let Some((kernel, mut skip)) = self.confirm_delete_workspace.take() {
             let ready = self.workspace_kernel_ready(&kernel);
             let julia = self.lang_of(&kernel) == Lang::Julia;
@@ -1226,6 +1242,7 @@ impl MATCraft {
                 None => {}
             }
         }
+        self.finish_workspace_menu(ctx);
     }
 }
 
