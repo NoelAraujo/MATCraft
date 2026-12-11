@@ -1084,11 +1084,33 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
             continue;
         }
         found = true;
-        egui::CollapsingHeader::new(section)
-            .id_salt((section, !query.is_empty()))
-            .default_open(open || !query.is_empty())
-            .show_background(true)
-            .show(ui, |ui| {
+        // Cabecalho de secao como no MATLAB: faixa cinza, seta e nome, com uma linha a
+        // separar da secao seguinte. O corpo so aparece com a secao aberta.
+        let id = ui.make_persistent_id(("inspector_section_open", section, !query.is_empty()));
+        let mut aberta = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(open || !query.is_empty());
+        let (hrect, hresp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 20.0), egui::Sense::click());
+        hresp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
+        {
+            let p = ui.painter();
+            p.rect_filled(hrect, 0.0, egui::Color32::from_rgb(0xf2, 0xf2, 0xf2));
+            p.line_segment([hrect.left_bottom(), hrect.right_bottom()], egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(0xd0, 0xd0, 0xd0)));
+            p.line_segment([hrect.left_top(), hrect.right_top()], egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(0xe4, 0xe4, 0xe4)));
+            // Triangulo desenhado (a fonte do app nao tem os glifos ▸/▾) - aberto aponta para
+            // baixo, fechado para a direita.
+            let c = egui::pos2(hrect.left() + 9.0, hrect.center().y);
+            if aberta {
+                crate::widgets::caret(p, c, crate::theme::text());
+            } else {
+                p.add(egui::Shape::convex_polygon(vec![c + egui::vec2(-2.0, -3.5), c + egui::vec2(-2.0, 3.5), c + egui::vec2(2.5, 0.0)], crate::theme::text(), egui::Stroke::NONE));
+            }
+            p.text(egui::pos2(hrect.left() + 18.0, hrect.center().y), egui::Align2::LEFT_CENTER, section, egui::FontId::proportional(11.5), crate::theme::text());
+        }
+        if hresp.clicked() {
+            aberta = !aberta;
+            ui.data_mut(|d| d.insert_temp(id, aberta));
+        }
+        if aberta {
+            let _ = egui::ScrollArea::vertical().id_salt(("inspector_section_body", section)).max_height(360.0).show(ui, |ui| {
                 // A matching section name shows all its controls. A property match
                 // leaves the other rows hidden.
                 ui.data_mut(|data| {
@@ -1111,6 +1133,7 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
                     data.remove::<bool>(egui::Id::unique("inspector_section_match"))
                 });
             });
+        }
     }
     if !found {
         ui.label("Nenhuma propriedade encontrada.");
