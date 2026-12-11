@@ -656,12 +656,10 @@ pub fn paint(fig: &Fig, p: &Painter, rect: Rect, pick: Option<Pick>) -> FigLayou
     if fig.legend {
         lay.legend = Some(paint_legend(fig, p, axes, &tick_font, ink, &lay.lines));
     }
+    // Eixos selecionados: só a moldura fina. As alças de redimensionar são desenhadas pela
+    // janela, e só quando o ponteiro está na borda (`axes_resize_handles`).
     if pick == Some(Pick::Axes) {
-        for q in [axes.left_top(), axes.center_top(), axes.right_top(), axes.left_center(), axes.right_center(), axes.left_bottom(), axes.center_bottom(), axes.right_bottom()] {
-            let r = Rect::from_center_size(q, vec2(7.0, 7.0));
-            p.rect_filled(r, 0.0, Color32::WHITE);
-            p.rect_stroke(r, 0.0, Stroke::new(1.0_f32, Color32::from_rgb(0x00, 0x5f, 0xb8)), StrokeKind::Inside);
-        }
+        p.rect_stroke(axes, 0.0, Stroke::new(1.0_f32, Color32::from_rgb(0x00, 0x5f, 0xb8)), StrokeKind::Outside);
     }
     if pick == Some(Pick::Title) {
         p.rect_stroke(lay.title, 0.0, Stroke::new(1.0_f32, Color32::from_rgb(0x00, 0x72, 0xbd)), StrokeKind::Outside);

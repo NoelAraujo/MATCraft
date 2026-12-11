@@ -1947,6 +1947,22 @@ impl MATCraft {
                 None => {}
             }
         }
+        // Alças de redimensionar: só aparecem com o ponteiro na borda dos eixos, para não
+        // parecer uma moldura permanente em volta do gráfico (pedido do dono).
+        if self.figwin.plot_edit && self.figwin.pick == Some(Pick::Axes) {
+            if let Some(pos) = ui.ctx().pointer_latest_pos() {
+                let near = lay.axes.expand(8.0).contains(pos)
+                    && !lay.axes.shrink(8.0).contains(pos);
+                if near {
+                    let p = ui.painter();
+                    for q in [lay.axes.left_top(), lay.axes.center_top(), lay.axes.right_top(), lay.axes.left_center(), lay.axes.right_center(), lay.axes.left_bottom(), lay.axes.center_bottom(), lay.axes.right_bottom()] {
+                        let r = Rect::from_center_size(q, vec2(7.0, 7.0));
+                        p.rect_filled(r, 0.0, Color32::WHITE);
+                        p.rect_stroke(r, 0.0, Stroke::new(1.0_f32, SEL_BLUE), StrokeKind::Inside);
+                    }
+                }
+            }
+        }
         let resp = ui.interact(canvas, ui.id().with(("figcanvas", fig.number)), Sense::click_and_drag());
 
         if !capturing {
