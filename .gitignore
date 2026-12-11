@@ -15,3 +15,6 @@ __pycache__/
 
 # Referencias locais do MATLAB (imagens grandes, nao versionadas)
 /docs/port/shots/matlab-ref/
+
+# Logs locais do app (panic.log das execucoes)
+/app/logs/

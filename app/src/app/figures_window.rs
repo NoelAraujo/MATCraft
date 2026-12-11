@@ -14,6 +14,7 @@ pub(super) enum FigTab {
     Format,
     Tools,
     Layout,
+    Camera,
 }
 
 #[derive(Clone, Debug)]
@@ -159,7 +160,6 @@ pub(super) struct FigWin {
     render_inputs: std::collections::HashMap<usize, figure::FigureRenderInputs>,
     render_requests: std::collections::HashMap<usize, Instant>,
     pub save_menu: bool,
-    pub more_annots: bool,
     pub dots_menu: bool,
     pub axes_menu: bool,
     pub theme_menu: bool,
@@ -214,7 +214,6 @@ impl Default for FigWin {
             render_inputs: std::collections::HashMap::new(),
             render_requests: std::collections::HashMap::new(),
             save_menu: false,
-            more_annots: false,
             dots_menu: false,
             axes_menu: false,
             theme_menu: false,
@@ -588,7 +587,12 @@ fn fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, active: bool, draw:
         p.text(pos2(rect.center().x, y), Align2::CENTER_TOP, *l, font.clone(), tc);
         y += 14.0;
     }
-    resp
+    if enabled { resp } else { resp.on_hover_text("Nenhuma figura ou seleção compatível para esta ação.") }
+}
+
+fn unavailable_button(ui: &mut egui::Ui, label: &str, reason: &str) {
+    ui.add_enabled(false, egui::Button::new(label))
+        .on_disabled_hover_text(reason);
 }
 
 fn small_fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, draw: impl FnOnce(&Painter, Rect, bool)) -> egui::Response {
@@ -601,7 +605,7 @@ fn small_fig_button(ui: &mut egui::Ui, label: &str, enabled: bool, draw: impl Fn
     }
     draw(p, Rect::from_min_size(pos2(rect.left() + 4.0, rect.center().y - 8.0), vec2(16.0, 16.0)), enabled);
     p.text(pos2(rect.left() + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { crate::theme::text() } else { Color32::from_rgb(0xa8, 0xa8, 0xa8) });
-    resp
+    if enabled { resp } else { resp.on_hover_text("Nenhuma figura compatível para esta ação.") }
 }
 
 /// Botão de alinhamento: quatro traços alinhados à esquerda, ao centro ou à direita.
@@ -887,7 +891,11 @@ impl MATCraft {
     /// A janela inteira: abas, ribbon, abas das figuras e a figura.
     pub(super) fn figure_ui(&mut self, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-        self.figure_tabs_bar(ui);
+        let camera_available = self.figwin.fig().is_some_and(|fig| !fig.external && fig.kind.is_3d());
+        if !camera_available && self.figwin.tab == FigTab::Camera {
+            self.figwin.tab = FigTab::Tools;
+        }
+        self.figure_tabs_bar(ui, camera_available);
         if self.figwin.show_ribbon {
             let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 94.0), Sense::hover());
             ui.painter().rect_filled(rect, 0.0, FIG_RIBBON);
@@ -899,6 +907,7 @@ impl MATCraft {
                 FigTab::Format => self.fig_ribbon_format(&mut child),
                 FigTab::Tools => self.fig_ribbon_tools(&mut child),
                 FigTab::Layout => self.fig_ribbon_layout(&mut child),
+                FigTab::Camera => self.fig_ribbon_camera(&mut child),
             }
             // botão para recolher o ribbon (canto inferior direito)
             let tr = Rect::from_center_size(pos2(rect.right() - 14.0, rect.bottom() - 12.0), vec2(14.0, 12.0));
@@ -1031,19 +1040,21 @@ impl MATCraft {
         self.figure_capture(ui, canvas);
     }
 
-    fn figure_tabs_bar(&mut self, ui: &mut egui::Ui) {
+    fn figure_tabs_bar(&mut self, ui: &mut egui::Ui, camera_available: bool) {
         let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::hover());
         let p = ui.painter().clone();
         p.rect_filled(bar, 0.0, FIG_HEADER);
-        let tabs = [(FigTab::Figure, "FIGURE"), (FigTab::Format, "FORMAT"), (FigTab::Tools, "TOOLS"), (FigTab::Layout, "LAYOUT")];
-        let tw = 105.0;
-        p.rect_filled(Rect::from_min_size(bar.min, vec2(tw * 4.0, bar.height())), 0.0, FIG_TABS);
-        for (i, (t, label)) in tabs.iter().enumerate() {
+        let tabs = [(FigTab::Figure, "FIGURE"), (FigTab::Format, "FORMAT"), (FigTab::Tools, "TOOLS"), (FigTab::Layout, "LAYOUT"), (FigTab::Camera, "CAMERA")];
+        let count = if self.figwin.camera && camera_available { tabs.len() } else { tabs.len() - 1 };
+        let tw = ((bar.width() - 168.0) / count as f32).clamp(52.0, 105.0);
+        p.rect_filled(Rect::from_min_size(bar.min, vec2(tw * count as f32, bar.height())), 0.0, FIG_TABS);
+        for (i, (t, label)) in tabs.iter().take(count).enumerate() {
             let r = Rect::from_min_size(pos2(bar.left() + tw * i as f32, bar.top()), vec2(tw, bar.height()));
             let resp = ui.interact(r, ui.id().with(("figtab", i)), Sense::click());
             let active = self.figwin.tab == *t && self.figwin.show_ribbon;
             if active {
-                p.rect_filled(r.with_min_y(r.top() + 3.0).shrink2(vec2(1.0, 0.0)), egui::CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, FIG_RIBBON);
+                p.rect_filled(r.shrink2(vec2(1.0, 0.0)), 0.0, FIG_RIBBON);
+                p.line_segment([r.left_bottom(), r.right_bottom()], ui.visuals().selection.stroke);
             } else if resp.hovered() {
                 p.rect_filled(r, 0.0, Color32::from_rgb(0x2b, 0x80, 0xd4));
             }
@@ -1122,6 +1133,7 @@ impl MATCraft {
                 None
             }
         })
+        .filter(|_| !ui.ctx().egui_wants_keyboard_input())
         .map(|back| self.figwin.undo_step(back));
     }
 
@@ -1130,7 +1142,7 @@ impl MATCraft {
         let editable = self.figwin.fig().is_some_and(|fig| fig.editable());
         let mut save_resp = None;
         widgets::ribbon_group(ui, "File", |ui| {
-            let r = fig_button(ui, "Save As", has, self.figwin.save_menu, |p, r, on| ic_save(p, r, on));
+            let r = fig_button(ui, "Save As", editable, self.figwin.save_menu, ic_save);
             widgets::caret(ui.painter(), pos2(r.rect.center().x, r.rect.bottom() - 6.0), if has { crate::theme::text() } else { crate::theme::disabled() });
             if r.clicked() {
                 self.figwin.save_menu = !self.figwin.save_menu;
@@ -1140,7 +1152,7 @@ impl MATCraft {
                 if small_fig_button(ui, "Copy Figure", has, ic_copy).on_hover_text("Copia a imagem da figura para a área de transferência").clicked() {
                     self.figwin.capture = Some(Capture::Clipboard);
                 }
-                if small_fig_button(ui, "Print", has, ic_print).on_hover_text("Gera um PDF e abre-o no visualizador do sistema para imprimir").clicked() {
+                if small_fig_button(ui, "Print", has, ic_print).on_hover_text("Gera um PDF para imprimir").clicked() {
                     self.figwin.capture = Some(Capture::Print);
                 }
                 let checked = self.figwin.show_code;
@@ -1148,6 +1160,30 @@ impl MATCraft {
                     self.figwin.show_code = !self.figwin.show_code;
                 }
             });
+            ui.add_enabled_ui(has, |ui| {
+                ui.menu_button("Export", |ui| {
+                    for (label, format) in [("PNG", ExportFormat::Png), ("PDF", ExportFormat::Pdf)] {
+                        if ui.button(label).clicked() {
+                            self.fig_export_dialog();
+                            if let Some((_, setup)) = &mut self.figwin.export_setup {
+                                setup.format = format;
+                            }
+                            ui.close();
+                        }
+                    }
+                    if ui.add_enabled(editable, egui::Button::new("Save As FIG"))
+                        .on_disabled_hover_text("Esta figura não tem dados editáveis para salvar em FIG.")
+                        .clicked()
+                    {
+                        self.fig_save_fig();
+                        ui.close();
+                    }
+                    if ui.button("Export to…").clicked() {
+                        self.fig_export_dialog();
+                        ui.close();
+                    }
+                });
+            }).response.on_disabled_hover_text("Abra uma figura para exportar.");
         });
         if self.figwin.save_menu {
             if let Some(r) = save_resp {
@@ -1174,78 +1210,81 @@ impl MATCraft {
             }
         }
 
-        // galeria LABELS AND ANNOTATIONS
-        let mut more_resp = None;
         widgets::ribbon_group(ui, "Labels and Annotations", |ui| {
-            let (frame_rect, _) = ui.allocate_exact_size(vec2(8.0 * 68.0 + 24.0, 70.0), Sense::hover());
-            ui.painter().rect(frame_rect, 3.0, Color32::WHITE, Stroke::new(1.0_f32, Color32::from_rgb(0xc8, 0xc8, 0xc8)), StrokeKind::Inside);
-            let three_d = self.figwin.fig().is_some_and(|f| f.kind.is_3d());
-            for (i, a) in Annot::main_for(three_d).iter().enumerate() {
-                let r = Rect::from_min_size(pos2(frame_rect.left() + 4.0 + 68.0 * i as f32, frame_rect.top() + 2.0), vec2(66.0, 64.0));
-                self.annot_button(ui, r, *a, editable);
-            }
-            let ar = Rect::from_min_max(pos2(frame_rect.right() - 20.0, frame_rect.top()), frame_rect.max);
-            let resp = ui.interact(ar, ui.id().with("annot_more"), Sense::click());
-            if resp.hovered() {
-                ui.painter().rect_filled(ar.shrink(1.0), 2.0, crate::theme::hover());
-            }
-            ui.painter().line_segment([ar.left_top(), ar.left_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xdd, 0xdd, 0xdd)));
-            widgets::caret(ui.painter(), ar.center(), crate::theme::text());
-            if resp.on_hover_text("Mais anotações").clicked() {
-                self.figwin.more_annots = !self.figwin.more_annots;
-            }
-            more_resp = Some(ar);
-        });
-        if self.figwin.more_annots {
-            if let Some(ar) = more_resp {
-                let area = egui::Area::new(ui.id().with("annot_more_menu")).order(egui::Order::Foreground).fixed_pos(ar.left_bottom() + vec2(-(Annot::more_for(self.figwin.fig().is_some_and(|f| f.kind.is_3d())).len() as f32) * 68.0, 2.0)).show(ui.ctx(), |ui| {
-                    egui::Frame::popup(ui.style()).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            for a in Annot::more_for(self.figwin.fig().is_some_and(|f| f.kind.is_3d())) {
-                                let (r, _) = ui.allocate_exact_size(vec2(66.0, 64.0), Sense::hover());
-                                self.annot_button(ui, r, a, editable);
+            ui.vertical(|ui| {
+                for (label, actions, unavailable) in [
+                    ("Titles and Labels", &[Annot::Title, Annot::Subtitle, Annot::XLabel, Annot::YLabel, Annot::ZLabel][..],
+                        &["R-Label", "Theta-Label", "Latitude Label", "Longitude Label"][..]),
+                    ("Legends and Colorbars", &[Annot::Legend, Annot::Colorbar], &[]),
+                    ("Grids", &[Annot::Grid, Annot::XGrid, Annot::YGrid, Annot::ZGrid, Annot::MinorGrid, Annot::Box],
+                        &["R-Grid", "Theta-Grid", "Latitude Grid", "Longitude Grid"]),
+                ] {
+                    ui.menu_button(label, |ui| {
+                        for &action in actions {
+                            self.annotation_menu_item(ui, action.label(), action, None);
+                        }
+                        for &name in unavailable {
+                            unavailable_button(ui, name, "O modelo não oferece esta propriedade para esses eixos.");
+                        }
+                        match label {
+                            "Legends and Colorbars" => {
+                                self.annotation_menu_item(ui, "Remove Legend", Annot::Legend, Some(false));
+                                self.annotation_menu_item(ui, "Remove Colorbar", Annot::Colorbar, Some(false));
                             }
-                        });
+                            "Grids" => self.annotation_menu_item(ui, "Remove Grid", Annot::Grid, Some(false)),
+                            _ => {}
+                        }
                     });
-                });
-                if ui.input(|i| i.pointer.any_click()) && !area.response.hovered() && !ui.rect_contains_pointer(ar) {
-                    self.figwin.more_annots = false;
                 }
-            }
-        }
-    }
-
-    fn annot_active(&self, a: Annot) -> bool {
-        let Some(f) = self.figwin.fig() else { return false };
-        match a {
-            Annot::Legend => f.legend,
-            Annot::Colorbar => f.colorbar,
-            Annot::Grid => f.xgrid && f.ygrid && (!f.kind.is_3d() || f.zgrid),
-            Annot::XGrid => f.xgrid,
-            Annot::YGrid => f.ygrid,
-            Annot::ZGrid => f.zgrid,
-            Annot::MinorGrid => f.minor_grid,
-            Annot::Box => f.box_on,
-            _ => self.figwin.editing.as_ref().is_some_and(|(e, ..)| *e == a),
-        }
-    }
-
-    fn annot_button(&mut self, ui: &mut egui::Ui, r: Rect, a: Annot, has: bool) {
-        let has = has && self.figwin.fig().is_some_and(|fig| {
-            !fig.renderer.is_makie() || figure::cairo_supports_annotation(fig.kind, a)
+            });
+            ui.menu_button("Annotations", |ui| {
+                for name in ["Line", "Arrow", "Text Arrow", "Double Arrow", "Textbox", "Rectangle", "Ellipse"] {
+                    unavailable_button(ui, name, "O modelo de figuras não oferece objetos de anotação.");
+                }
+            });
         });
-        let resp = ui.interact(r, ui.id().with(("annot", a.label())), if has { Sense::click() } else { Sense::hover() });
-        let active = has && self.annot_active(a);
-        let p = ui.painter();
-        if active {
-            p.rect(r, 3.0, Color32::from_rgb(0xdb, 0xe8, 0xf6), Stroke::new(1.0_f32, Color32::from_rgb(0x9c, 0xbf, 0xe3)), StrokeKind::Inside);
-        } else if has && resp.hovered() {
-            p.rect(r, 3.0, Color32::from_rgb(0xec, 0xec, 0xec), Stroke::new(1.0_f32, Color32::from_rgb(0xcf, 0xcf, 0xcf)), StrokeKind::Inside);
+    }
+
+    fn annotation_menu_item(&mut self, ui: &mut egui::Ui, label: &str, action: Annot, set: Option<bool>) {
+        let reason = match self.figwin.fig() {
+            None => Some("Abra uma figura."),
+            Some(fig) if !fig.editable() => Some("A imagem não possui objetos editáveis."),
+            Some(fig) if (fig.kind.is_polar() || fig.kind.is_pie())
+                && matches!(action, Annot::XLabel | Annot::YLabel | Annot::XGrid | Annot::YGrid | Annot::Box | Annot::MinorGrid) =>
+                Some("Disponível para gráficos cartesianos."),
+            Some(fig) if matches!(action, Annot::ZLabel | Annot::ZGrid) && !fig.kind.is_3d() =>
+                Some("Disponível para gráficos tridimensionais."),
+            Some(fig) if fig.renderer.is_makie() && !figure::cairo_supports_annotation(fig.kind, action) =>
+                Some("O renderizador atual não aplica esta propriedade."),
+            Some(fig) if action == Annot::Colorbar && !fig.kind.plotly_colorscale() && !fig.renderer.is_makie() =>
+                Some("Este tipo de gráfico não usa uma escala de cores."),
+            Some(fig) if set.is_some() => {
+                let present = match action {
+                    Annot::Legend => fig.legend,
+                    Annot::Colorbar => fig.colorbar,
+                    Annot::Grid => fig.xgrid || fig.ygrid || fig.zgrid,
+                    _ => false,
+                };
+                (!present).then_some("A figura não tem este elemento.")
+            }
+            _ => None,
+        };
+        let mut button = ui.add_enabled(reason.is_none(), egui::Button::new(label));
+        if let Some(reason) = reason {
+            button = button.on_disabled_hover_text(reason);
         }
-        figure::paint_annot(p, Rect::from_center_size(pos2(r.center().x, r.top() + 22.0), vec2(36.0, 30.0)), a, has);
-        p.text(pos2(r.center().x, r.bottom() - 9.0), Align2::CENTER_CENTER, a.label(), FontId::proportional(11.5), if has { crate::theme::text() } else { crate::theme::disabled() });
-        if resp.clicked() {
-            self.annot_click(a);
+        if button.clicked() {
+            if action == Annot::Grid && set == Some(false) {
+                self.figwin.checkpoint();
+                if let Some(fig) = self.figwin.fig_mut() {
+                    fig.xgrid = false;
+                    fig.ygrid = false;
+                    fig.zgrid = false;
+                }
+            } else {
+                self.annot_click(action);
+            }
+            ui.close();
         }
     }
 
@@ -1359,7 +1398,8 @@ impl MATCraft {
                             }
                         }
                     });
-                });
+                }).response.on_disabled_hover_text("Selecione os eixos ou o título para formatar o texto.");
+                unavailable_button(ui, "Font Color", "O modelo não armazena cor de fonte independente.");
             });
         });
         let color_on = has && pick.is_some();
@@ -1386,6 +1426,9 @@ impl MATCraft {
                     p.rect_stroke(pr, 1.0, Stroke::new(1.0_f32, ink(enabled)), StrokeKind::Inside);
                     p.text(pos2(r.left() + 24.0, r.center().y), Align2::LEFT_CENTER, label, FontId::proportional(11.5), if enabled { crate::theme::text() } else { crate::theme::disabled() });
                     widgets::caret(p, pos2(r.right() - 9.0, r.center().y), if enabled { crate::theme::text() } else { crate::theme::disabled() });
+                    if !enabled {
+                        resp.clone().on_hover_text("Selecione um objeto compatível no gráfico.");
+                    }
                     if resp.clicked() {
                         self.figwin.color_popup = if open { None } else { Some(target) };
                     }
@@ -1422,7 +1465,7 @@ impl MATCraft {
                                 ui.selectable_value(&mut mark, m, m.label());
                             }
                         });
-                    });
+                    }).response.on_disabled_hover_text("Selecione uma série para editar traço e marcador.");
                     if width != w0 || dash != d0 || mark != m0 {
                         self.figwin.checkpoint();
                         if let Some(f) = self.figwin.fig_mut() {
@@ -1438,7 +1481,7 @@ impl MATCraft {
                             }
                         }
                     }
-                });
+                }).response.on_disabled_hover_text("Selecione os eixos ou uma série.");
             });
         });
         let mut theme_rect = None;
@@ -1463,6 +1506,7 @@ impl MATCraft {
                         if widgets::menu_item(ui, "Dark Theme", "", dark, true, None).clicked() {
                             pick_dark = Some(true);
                         }
+                        unavailable_button(ui, "Auto", "O modelo salva apenas temas claro e escuro.");
                     });
                 });
                 if let Some(d) = pick_dark {
@@ -1479,6 +1523,12 @@ impl MATCraft {
         widgets::ribbon_group(ui, "Inspect", |ui| {
             if fig_button(ui, "More\nProperties", self.figwin.fig().is_some(), self.figwin.props_open, |p, r, e| ic_window(p, r, e, true)).clicked() {
                 self.figwin.props_open = !self.figwin.props_open;
+                if self.figwin.props_open && has {
+                    self.figwin.plot_edit = true;
+                    if self.figwin.pick.is_none() {
+                        self.figwin.pick = Some(Pick::Axes);
+                    }
+                }
             }
         });
     }
@@ -1555,13 +1605,13 @@ impl MATCraft {
 
     fn fig_ribbon_tools(&mut self, ui: &mut egui::Ui) {
         let f = self.figwin.fig();
-        let has = f.is_some();
-        let xy = f.is_some_and(|f| f.kind.xy());
-        let surf = f.is_some_and(|f| f.kind.is_3d());
+        let has = f.is_some_and(|f| !f.external);
+        let xy = f.is_some_and(|f| !f.external && f.kind.xy());
+        let surf = f.is_some_and(|f| !f.external && f.kind.is_3d());
         let linked = f.is_some_and(|f| f.linked);
-        let grid = f.is_some_and(|f| f.kind.uses_grid() || f.colorbar);
+        let grid = f.is_some_and(|f| f.kind.plotly_colorscale() || f.kind.is_pie());
         widgets::ribbon_group(ui, "Exploration", |ui| {
-            if fig_button(ui, "Basic\nFitting", xy, self.figwin.fitting_open, ic_fitting).on_hover_text("Ajustar retas, polinómios e interpolantes aos dados").clicked() {
+            if fig_button(ui, "Basic\nFitting", xy, self.figwin.fitting_open, ic_fitting).on_hover_text(if xy { "Ajustar retas, polinómios e interpolantes aos dados" } else { "O ajuste requer uma figura editável com dados X/Y." }).clicked() {
                 self.figwin.fitting_open = !self.figwin.fitting_open;
             }
             if fig_button(ui, "Data\nStatistics", has, self.figwin.stats_open, ic_stats).on_hover_text("Mínimo, máximo, média, mediana, moda, desvio e amplitude").clicked() {
@@ -1575,12 +1625,16 @@ impl MATCraft {
             }
         });
         widgets::ribbon_group(ui, "Camera", |ui| {
-            if fig_button(ui, "Camera\nTools", surf, self.figwin.camera, ic_camera).on_hover_text("Ative para arrastar e girar a superfície (surf)").clicked() {
+            if fig_button(ui, "Camera\nTools", surf, self.figwin.camera, ic_camera).on_hover_text(if surf { "Ative para arrastar e girar a figura" } else { "Disponível para gráficos tridimensionais editáveis." }).clicked() {
                 self.figwin.camera = !self.figwin.camera;
+                if self.figwin.camera {
+                    self.figwin.plot_edit = false;
+                    self.figwin.tab = FigTab::Camera;
+                }
             }
         });
         widgets::ribbon_group(ui, "Color", |ui| {
-            if fig_button(ui, "Colormap\nEditor", has && grid, self.figwin.colormap_open, ic_colormap).clicked() {
+            if fig_button(ui, "Colormap\nEditor", has && grid, self.figwin.colormap_open, ic_colormap).on_hover_text(if grid { "Editar mapa de cores" } else { "Este tipo de gráfico não usa um mapa de cores." }).clicked() {
                 self.figwin.colormap_open = !self.figwin.colormap_open;
             }
         });
@@ -1590,6 +1644,24 @@ impl MATCraft {
                     let lang = f.renderer.code_lang().unwrap_or_else(|| self.active_lang().plot_lang());
                     self.figwin.generated = Some(figure::code(f, lang, true));
                 }
+            }
+        });
+    }
+
+    fn fig_ribbon_camera(&mut self, ui: &mut egui::Ui) {
+        widgets::ribbon_group(ui, "Camera", |ui| {
+            if fig_button(ui, "Rotate 3D", true, !self.figwin.plot_edit, ic_camera)
+                .on_hover_text("Arraste o gráfico para girar a câmera.")
+                .clicked()
+            {
+                self.figwin.plot_edit = false;
+            }
+            if fig_button(ui, "Restore View", true, false, ic_arrow).clicked() {
+                self.restore_figure_view();
+            }
+            if fig_button(ui, "Close Camera", true, false, |p, r, on| ic_window(p, r, on, false)).clicked() {
+                self.figwin.camera = false;
+                self.figwin.tab = FigTab::Tools;
             }
         });
     }
@@ -2026,6 +2098,15 @@ impl MATCraft {
         };
     }
 
+    fn restore_figure_view(&mut self) {
+        self.figwin.checkpoint();
+        if let Some(fig) = self.figwin.fig_mut() {
+            fig.view = None;
+            fig.az = -37.5;
+            fig.el = 30.0;
+        }
+    }
+
     fn axes_toolbar_menu(&mut self, ui: &mut egui::Ui) {
         let has_axes = self.figwin.fig().is_some_and(|f| !(f.kind.is_pie() || f.kind.is_3d() || f.kind.is_polar()));
         if widgets::menu_item(ui, "Zoom In", "", false, has_axes, None).clicked() {
@@ -2043,12 +2124,7 @@ impl MATCraft {
             self.figwin.axes_menu = false;
         }
         if widgets::menu_item(ui, "Restore View", "", false, true, None).clicked() {
-            self.figwin.checkpoint();
-            if let Some(f) = self.figwin.fig_mut() {
-                f.view = None;
-                f.az = -37.5;
-                f.el = 30.0;
-            }
+            self.restore_figure_view();
             self.figwin.axes_menu = false;
         }
         ui.separator();
@@ -2157,7 +2233,7 @@ impl MATCraft {
         current.ensure_series_ids();
         let mut fig = current.clone();
         let mut objects = self.figwin.browser.get(&fig.number).cloned().unwrap_or_default();
-        let selected = match self.figwin.pick {
+        let mut selected = match self.figwin.pick {
             Some(Pick::Axes) => BrowserKey::Axes,
             Some(Pick::Title) => BrowserKey::Text,
             Some(Pick::Line(i)) => fig.lines.get(i).map_or(BrowserKey::Axes, |line| BrowserKey::Series(line.id)),
@@ -2170,6 +2246,7 @@ impl MATCraft {
                 BrowserAction::Select(key) => {
                     self.figwin.pick = key.pick(&fig);
                     self.figwin.browser_selection = Some((fig.number, key));
+                    selected = key;
                     plot_browser::focus_inspector(ui, &fig, key);
                 }
                 action => {
@@ -2180,7 +2257,7 @@ impl MATCraft {
                         *self.figwin.fig_mut().expect("current figure") = fig.clone();
                         if deleted {
                             self.figwin.pick = Some(Pick::Axes);
-                            plot_browser::focus_inspector(ui, &fig, BrowserKey::Axes);
+                            selected = BrowserKey::Axes;
                         }
                         ui.ctx().request_repaint();
                     }
@@ -2188,10 +2265,9 @@ impl MATCraft {
             }
         }
         ui.separator();
-        let pick = self.figwin.pick;
         let before = fig.render_inputs();
         let kernel_available = self.kernel_figure_renderer().is_some();
-        let renderer = super::inspector::show(ui, &mut fig, pick, interactive, kernel_available);
+        let renderer = super::inspector::show(ui, &mut fig, Some(selected), interactive, kernel_available);
         if let Some(current) = self.figwin.fig() {
             if fig.render_inputs() != before || fig.inspector != current.inspector {
                 self.figwin.checkpoint();
@@ -2894,6 +2970,7 @@ impl MATCraft {
             var("x", "numpy.ndarray", Some(vec![40]), wire::Kind::Vector, "[ 5.  5.128 ...  9.872 10. ]"),
             var("T", "numpy.ndarray", Some(vec![80, 3]), wire::Kind::Matrix, "[[ 1.  0.  0.]...]"),
         ];
+        self.sync_var_ids();
         if head != "plots-none" {
             self.var_sel = Some(if opts.contains(&"surf") || opts.contains(&"heatmap") { "M".into() } else { "x".into() });
         }
@@ -2931,6 +3008,9 @@ impl MATCraft {
             }
             self.figwin.fitting_open = opts.contains(&"fit");
             self.figwin.props_open = opts.contains(&"inspector");
+            if self.figwin.props_open {
+                self.figwin.pick = Some(Pick::Axes);
+            }
             if opts.contains(&"fill") {
                 self.figwin.tab = FigTab::Format;
                 self.figwin.plot_edit = true;
