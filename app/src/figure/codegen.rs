@@ -3,7 +3,8 @@
 use super::analysis::{fmt_g, histogram, stats, FitKind, STAT_NAMES};
 use super::export::hex;
 use egui::Color32;
-use super::model::{Colormap, Dash, Fig, FigData, FigKind, Marker, TextAlign, ORDER};
+use super::model::{AxisScale, ColorbarLocation, Colormap, Dash, Fig, FigData, FigKind, LegendLocation, LegendOrientation, Marker, TextAlign, ORDER};
+use std::fmt::Write as _;
 
 /// JavaScript que aplica ao gráfico do Plotly já aberto as propriedades editáveis da figura
 /// (título, rótulos, legenda, colorbar, grades, colormap, fonte), sem refazê-lo e sem perder a câmera.
@@ -438,7 +439,8 @@ fn generate_code(f: &Fig, lang: crate::lang::Lang, function: bool, kernel_image:
     use crate::lang::Lang;
     let v = &f.var;
     match lang {
-        Lang::Python | Lang::Matlab | Lang::Other => {
+        Lang::Matlab => octave_code(f, function),
+        Lang::Python | Lang::Other => {
             let matrix = !f.data.is_vector();
             let colors = if f.lines.is_empty() {
                 format!("'{}'", hex(ORDER[0]))
@@ -705,6 +707,232 @@ fn generate_code(f: &Fig, lang: crate::lang::Lang, function: bool, kernel_image:
     }
 }
 
+/// Literais de caractere de .m usam apóstrofos duplicados; quebras de linha
+/// precisam ficar fora do literal para que o script mantenha sua sintaxe.
+fn octave_text(text: &str) -> String {
+    if !text.contains(['\n', '\r']) {
+        return format!("'{}'", text.replace('\'', "''"));
+    }
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let parts = text.split('\n').map(|part| format!("'{}'", part.replace('\'', "''")));
+    format!("[{}]", parts.collect::<Vec<_>>().join(" char(10) "))
+}
+
+fn octave_vector(values: &[f64]) -> String {
+    let values = values.iter().map(|value| {
+        if value.is_nan() {
+            "NaN".into()
+        } else if *value == f64::INFINITY {
+            "Inf".into()
+        } else if *value == f64::NEG_INFINITY {
+            "-Inf".into()
+        } else {
+            value.to_string()
+        }
+    }).collect::<Vec<_>>().join(" ");
+    format!("[{values}]")
+}
+
+fn octave_legend_location(location: LegendLocation) -> &'static str {
+    use LegendLocation::*;
+    match location {
+        Northeast => "northeast",
+        North => "north",
+        Northwest => "northwest",
+        East => "east",
+        West => "west",
+        Southeast => "southeast",
+        South => "south",
+        Southwest => "southwest",
+        NortheastOutside => "northeastoutside",
+        NorthOutside => "northoutside",
+        NorthwestOutside => "northwestoutside",
+        EastOutside => "eastoutside",
+        WestOutside => "westoutside",
+        SoutheastOutside => "southeastoutside",
+        SouthOutside => "southoutside",
+        SouthwestOutside => "southwestoutside",
+        Best => "best",
+        BestOutside => "bestoutside",
+    }
+}
+
+fn octave_code(f: &Fig, function: bool) -> String {
+    use FigKind::*;
+    let kind = f.kind;
+    let mut body = String::from("fig = figure();\n");
+    if !kind.is_3d() && !kind.cell_grid() {
+        body.push_str("if isvector(y), y = y(:); end\n");
+    }
+    let has_series = kind.xy() || matches!(kind,
+        Bar | Barh | BarStacked | BarhStacked | Bubblechart | Plot3 | Scatter3 | Stem3 | Polarplot | Polarscatter
+    );
+    let call = match kind {
+        Plot | Semilogx | Semilogy | Loglog => "h = plot(y);",
+        Area => "h = area(y);",
+        Bar => "h = bar(y);",
+        Scatter => "h = scatter(1:numel(y), y);",
+        Pie => "pie(abs(y(:)));",
+        Histogram => "hist(y(:));",
+        Stairs => "h = stairs(y);",
+        Stem => "h = stem(y);",
+        Heatmap | Imagesc => "imagesc(y);",
+        Contour => "contour(y, 10);",
+        Surf => "surf(y);",
+        Barh => "h = barh(y);",
+        BarStacked => "h = bar(y, 'stacked');",
+        BarhStacked => "h = barh(y, 'stacked');",
+        Pareto => "pareto(abs(y(:)));",
+        Bubblechart => "span = max(y) - min(y);\nh = scatter(1:numel(y), y, 30 + 400 * (y - min(y)) / max(eps, span), 'filled');",
+        Spy => "spy(y);",
+        Donut => "pie(abs(y(:)));\nhold on;\nangle = linspace(0, 2*pi, 128);\nhole = patch(0.45*cos(angle), 0.45*sin(angle), get(gca, 'Color'), 'EdgeColor', 'none');\nhold off;",
+        Polarplot => "h = polar(linspace(0, 2*pi, numel(y)), abs(y));",
+        Polarscatter => "h = polar(linspace(0, 2*pi, numel(y)), abs(y), 'o');",
+        Polarhistogram => concat!(
+            "edges = linspace(0, 2*pi, 21);\n",
+            "angles = mod(y(isfinite(y)), 2*pi);\n",
+            "counts = histc(angles, edges);\n",
+            "h = polar(0, max([counts(:); 1]), '.');\n",
+            "set(h, 'Visible', 'off');\n",
+            "hold on;\n",
+            "for k = 1:numel(edges)-1\n",
+            "    angle = linspace(edges(k), edges(k+1), 16);\n",
+            "    patch([0 counts(k)*cos(angle) 0], [0 counts(k)*sin(angle) 0], [0 0.447 0.741]);\n",
+            "end\n",
+            "hold off;"
+        ),
+        Contourf => "contourf(y, 10);",
+        Image => "image(y, 'CDataMapping', 'scaled');",
+        Pcolor => "pcolor(y);",
+        Mesh => "mesh(y);",
+        Plot3 => "h = plot3(y(:,1), y(:,2), y(:,3));",
+        Scatter3 => "h = scatter3(y(:,1), y(:,2), y(:,3));",
+        Stem3 => "h = stem3(y(:,1), y(:,2), y(:,3));",
+        Bar3 => concat!(
+            "faces = [1 2 3 4; 5 6 7 8; 1 2 6 5; 2 3 7 6; 3 4 8 7; 4 1 5 8];\n",
+            "for row = 1:size(y, 1)\n",
+            "    for col = 1:size(y, 2)\n",
+            "        value = y(row, col);\n",
+            "        if ~isfinite(value), continue; end\n",
+            "        x = col + [-0.35 0.35 0.35 -0.35]';\n",
+            "        r = row + [-0.35 -0.35 0.35 0.35]';\n",
+            "        vertices = [x r zeros(4,1); x r repmat(value,4,1)];\n",
+            "        patch('Faces', faces, 'Vertices', vertices, ...\n",
+            "              'FaceVertexCData', repmat(value,8,1), 'FaceColor', 'flat');\n",
+            "    end\n",
+            "end"
+        ),
+        Surfc => "surfc(y);",
+        Contour3 => "contour3(y, 10);",
+        Waterfall => "waterfall(y);",
+        Ribbon => "ribbon(y);",
+    };
+    writeln!(body, "{call}").unwrap();
+
+    let axes_color = f.axes_fill();
+    let rgb = |c: Color32| octave_vector(&[c.r() as f64 / 255.0, c.g() as f64 / 255.0, c.b() as f64 / 255.0]);
+    writeln!(body, "set(gca, 'Color', {});", rgb(axes_color)).unwrap();
+    if kind == Donut {
+        writeln!(body, "set(hole, 'FaceColor', {});", rgb(axes_color)).unwrap();
+    }
+    if matches!(kind, Plot | Semilogx | Semilogy | Loglog | Stairs | Stem | Plot3 | Stem3) {
+        for (i, line) in f.lines.iter().take(if kind.is_xyz() { 1 } else { usize::MAX }).enumerate() {
+            writeln!(body, "if numel(h) >= {n}, set(h({n}), 'Color', {color}, 'LineWidth', {width}, 'LineStyle', '{dash}', 'Marker', '{marker}'); end",
+                n = i + 1, color = rgb(line.color), width = line.width, dash = line.dash.spec(),
+                marker = if line.marker == Marker::None { "none" } else { line.marker.spec() }).unwrap();
+        }
+    }
+
+    if kind.is_3d() {
+        writeln!(body, "view({}, {});", f.az, f.el).unwrap();
+    }
+    let title = if f.title.is_empty() { &f.subtitle } else { &f.title };
+    if !title.is_empty() {
+        let title = if !f.title.is_empty() && !f.subtitle.is_empty() {
+            format!("{{{}, {}}}", octave_text(title), octave_text(&f.subtitle))
+        } else {
+            octave_text(title)
+        };
+        writeln!(body, "title({title});").unwrap();
+    }
+
+    if !kind.is_pie() && !kind.is_polar() {
+        let x_limits = f.view.map(|[x0, x1, _, _]| [x0, x1]);
+        let y_limits = f.view.map(|[_, _, y0, y1]| [y0, y1]);
+        let axes = [
+            ('x', 'X', &f.inspector.x_axis, &f.xlabel, f.xgrid, x_limits, matches!(kind, Semilogx | Loglog)),
+            ('y', 'Y', &f.inspector.y_axis, &f.ylabel, f.ygrid, y_limits, matches!(kind, Semilogy | Loglog)),
+            ('z', 'Z', &f.inspector.z_axis, &f.zlabel, f.zgrid, None, false),
+        ];
+        for (axis, property, props, label, grid, legacy_limits, log_default) in axes.into_iter().take(if kind.is_3d() { 3 } else { 2 }) {
+            let scale = props.scale.unwrap_or(if log_default { AxisScale::Log } else { AxisScale::Linear });
+            let scale = if scale == AxisScale::Log { "log" } else { "linear" };
+            writeln!(body, "set(gca, '{property}Scale', '{scale}');").unwrap();
+            if let Some(limits) = props.limits.or(legacy_limits) {
+                writeln!(body, "{axis}lim({});", octave_vector(&limits)).unwrap();
+            }
+            if let Some(ticks) = &props.ticks {
+                writeln!(body, "{axis}ticks({});", octave_vector(ticks)).unwrap();
+            }
+            if !label.is_empty() {
+                writeln!(body, "{axis}label({});", octave_text(label)).unwrap();
+            }
+            let grid = if grid { "on" } else { "off" };
+            let minor = if f.minor_grid { "on" } else { "off" };
+            writeln!(body, "set(gca, '{property}Grid', '{grid}', '{property}MinorGrid', '{minor}');").unwrap();
+        }
+        writeln!(body, "box('{}');", if f.box_on { "on" } else { "off" }).unwrap();
+    }
+    if f.legend && has_series {
+        let legend = &f.inspector.legend;
+        let location = octave_legend_location(legend.location);
+        let orientation = match legend.orientation {
+            LegendOrientation::Vertical => "vertical",
+            LegendOrientation::Horizontal => "horizontal",
+        };
+        // Os handles mantêm os rótulos alinhados às séries, inclusive com matrizes.
+        body.push_str("labels = arrayfun(@(k) sprintf('data%d', k), 1:numel(h), 'UniformOutput', false);\n");
+        for (i, label) in legend.labels.iter().enumerate() {
+            if let Some(label) = label.as_ref().filter(|label| !label.is_empty()) {
+                writeln!(body, "if numel(h) >= {n}, labels{{{n}}} = {label}; end", n = i + 1, label = octave_text(label)).unwrap();
+            }
+        }
+        writeln!(body, "legend(h, labels, 'Location', '{location}', 'Orientation', '{orientation}');").unwrap();
+    }
+    if kind.plotly_colorscale() {
+        let colors = (0..64).map(|i| {
+            let color = rgb(f.colormap.at(i as f64 / 63.0));
+            color[1..color.len()-1].to_string()
+        }).collect::<Vec<_>>().join(";\n    ");
+        writeln!(body, "colormap([{colors}]);").unwrap();
+        if f.colorbar {
+            use ColorbarLocation::*;
+            let (location, tick_axis) = match f.inspector.colorbar.location {
+                North => ("north", 'X'),
+                South => ("south", 'X'),
+                East => ("east", 'Y'),
+                West => ("west", 'Y'),
+                NorthOutside => ("northoutside", 'X'),
+                SouthOutside => ("southoutside", 'X'),
+                EastOutside => ("eastoutside", 'Y'),
+                WestOutside => ("westoutside", 'Y'),
+            };
+            body.push_str("caxis('auto');\n");
+            writeln!(body, "cb = colorbar('Location', '{location}');").unwrap();
+            if let Some(ticks) = &f.inspector.colorbar.ticks {
+                writeln!(body, "if isprop(cb, 'Ticks')\n    set(cb, 'Ticks', {ticks});\nelse\n    set(cb, '{tick_axis}Tick', {ticks});\nend", ticks = octave_vector(ticks)).unwrap();
+            }
+        }
+    }
+
+    if function {
+        let inner = body.lines().map(|line| format!("    {line}\n")).collect::<String>();
+        format!("function fig = create_figure(y)\n{inner}end\n")
+    } else {
+        format!("y = {};\n{body}", f.var)
+    }
+}
+
 fn py_style(f: &Fig) -> String {
     let l = match f.lines.first() {
         Some(l) => l,
@@ -722,5 +950,70 @@ pub(super) fn py_cmap(c: Colormap) -> &'static str {
     match c {
         Colormap::Parula => "viridis",
         other => other.label(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{code, Fig, FigData, FigKind};
+    use crate::figure::model::{AxisScale, ColorbarLocation, LegendLocation, LegendOrientation};
+    use crate::lang::Lang;
+
+    #[test]
+    fn octave_code_applies_inspector_scale_limits_ticks_and_legend() {
+        let mut fig = Fig::new(1, "samples", FigKind::Semilogy, FigData::from_vec(&[1.0, 10.0, 100.0]));
+        fig.view = Some([1.0, 100.0, 1.0, 10.0]);
+        fig.inspector.x_axis.scale = Some(AxisScale::Log);
+        fig.inspector.y_axis.scale = Some(AxisScale::Linear);
+        fig.inspector.y_axis.limits = Some([0.5, 100.0]);
+        fig.inspector.x_axis.ticks = Some(vec![1.0, 10.0, 100.0]);
+        fig.inspector.y_axis.ticks = Some(vec![]);
+        fig.legend = true;
+        fig.inspector.legend.location = LegendLocation::SouthwestOutside;
+        fig.inspector.legend.orientation = LegendOrientation::Horizontal;
+        fig.inspector.legend.labels = vec![Some("L'axe".into())];
+
+        let lang = Lang::from_kernel_language("octave").plot_lang();
+        let script = code(&fig, lang, false);
+        assert!(script.starts_with("y = samples;\n"));
+        let function = code(&fig, lang, true);
+        assert!(function.starts_with("function fig = create_figure(y)\n"));
+        for generated in [script, function] {
+            for expected in [
+                "plot(y);",
+                "set(gca, 'XScale', 'log');",
+                "set(gca, 'YScale', 'linear');",
+                "xlim([1 100]);",
+                "ylim([0.5 100]);",
+                "xticks([1 10 100]);",
+                "yticks([]);",
+                "labels{1} = 'L''axe';",
+                "legend(h, labels, 'Location', 'southwestoutside', 'Orientation', 'horizontal');",
+            ] {
+                assert!(generated.contains(expected), "missing {expected} in {generated}");
+            }
+        }
+    }
+
+    #[test]
+    fn octave_surface_code_applies_z_axis_and_colorbar() {
+        let data = FigData { grid: vec![vec![Some(1.0), Some(2.0)], vec![Some(3.0), Some(4.0)]] };
+        let mut fig = Fig::new(1, "surface_data", FigKind::Surf, data);
+        fig.inspector.z_axis.limits = Some([1.0, 5.0]);
+        fig.inspector.z_axis.ticks = Some(vec![1.0, 3.0, 5.0]);
+        fig.colorbar = true;
+        fig.inspector.colorbar.location = ColorbarLocation::NorthOutside;
+        fig.inspector.colorbar.ticks = Some(vec![1.0, 2.0]);
+
+        let generated = code(&fig, Lang::Matlab, false);
+        for expected in [
+            "zlim([1 5]);",
+            "zticks([1 3 5]);",
+            "caxis('auto');",
+            "colorbar('Location', 'northoutside');",
+            "set(cb, 'XTick', [1 2]);",
+        ] {
+            assert!(generated.contains(expected), "missing {expected} in {generated}");
+        }
     }
 }

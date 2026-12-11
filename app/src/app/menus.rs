@@ -7,6 +7,129 @@ use super::script_execution::{octave_enable_message, octave_executable_present, 
 const MENU_W: f32 = 250.0;
 const EDITOR_COMMAND_BLUE: Color32 = Color32::from_rgb(0x16, 0x56, 0xa7);
 
+pub(super) fn dialog_window(title: impl egui::IntoAtoms<'static>, width: f32) -> egui::Window<'static> {
+    egui::Window::new(title).collapsible(false).default_width(width)
+}
+
+fn centered_dialog(title: &'static str, width: f32) -> egui::Window<'static> {
+    dialog_window(title, width).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+}
+
+pub(super) fn dialog_escape(ui: &egui::Ui) -> bool {
+    let ctx = ui.ctx();
+    let layer = ui.layer_id();
+    ui.is_visible()
+        && !egui::Popup::is_any_open(ctx)
+        && ctx.memory(|memory| {
+            memory.allows_interaction(layer)
+                && memory.layer_ids()
+                    .filter(|candidate| candidate.order == egui::Order::Middle && memory.areas().is_visible(candidate))
+                    .last()
+                    .is_none_or(|top| top == layer)
+        })
+        && ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Escape))
+}
+
+pub(super) fn initial_focus(response: &egui::Response) {
+    let ctx = &response.ctx;
+    if !response.enabled() || !ctx.memory(|memory| memory.allows_interaction(response.layer_id)) {
+        return;
+    }
+    let frame = ctx.cumulative_frame_nr_for(ctx.viewport_id());
+    let id = response.id.with("initial_focus");
+    let first = ctx.data_mut(|data| {
+        let previous = data.get_temp::<u64>(id);
+        data.insert_temp(id, frame);
+        previous.is_none_or(|previous| frame.saturating_sub(previous) > 1)
+    });
+    if first {
+        response.request_focus();
+    }
+}
+
+pub(super) fn field_entered(response: &egui::Response) -> bool {
+    response.lost_focus()
+        && response.ctx.memory(|memory| memory.had_focus_last_frame(response.id))
+        && !egui::Popup::is_any_open(&response.ctx)
+        && response.ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, Key::Enter))
+}
+
+pub(super) fn dialog_button<'a>(ui: &mut egui::Ui, label: impl egui::IntoAtoms<'a>, reason: Option<&str>) -> egui::Response {
+    let response = ui.add_enabled(reason.is_none(), egui::Button::new(label));
+    if let Some(reason) = reason {
+        response.on_disabled_hover_text(reason)
+    } else {
+        response
+    }
+}
+
+pub(super) fn dialog_buttons<'a>(
+    ui: &mut egui::Ui, label: impl egui::IntoAtoms<'a>, reason: Option<&str>, enter: bool,
+) -> (bool, bool) {
+    ui.horizontal(|ui| {
+        let confirm = dialog_button(ui, label, reason).clicked() || (reason.is_none() && enter);
+        let cancel = dialog_button(ui, "Cancelar", None).clicked();
+        (confirm, cancel)
+    }).inner
+}
+
+pub(super) fn dialog_close_button(ui: &mut egui::Ui) -> bool {
+    let button = ui.button("Fechar");
+    initial_focus(&button);
+    button.clicked()
+}
+
+#[derive(Clone, Copy)]
+enum SaveChoice {
+    Save,
+    WithoutSaving,
+    Cancel,
+}
+
+fn save_choice_buttons(ui: &mut egui::Ui, primary: &str, alternate: &str) -> Option<SaveChoice> {
+    ui.horizontal(|ui| {
+        let save = ui.button(primary);
+        initial_focus(&save);
+        let skip = ui.button(alternate);
+        let cancel = ui.button("Cancelar");
+        if cancel.clicked() {
+            Some(SaveChoice::Cancel)
+        } else if skip.clicked() {
+            Some(SaveChoice::WithoutSaving)
+        } else {
+            save.clicked().then_some(SaveChoice::Save)
+        }
+    }).inner
+}
+
+pub(super) fn dialog_field(
+    ui: &mut egui::Ui, value: &mut String, edit: impl for<'a> FnOnce(&'a mut String) -> egui::TextEdit<'a>,
+) -> egui::Response {
+    let response = ui.add(edit(value));
+    response.context_menu(|ui| {
+        copy_menu_item(ui, "Copiar campo", value);
+        if dialog_button(ui, "Limpar campo", value.is_empty().then_some("O campo está vazio.")).clicked() {
+            value.clear();
+            response.request_focus();
+            ui.close();
+        }
+    });
+    response
+}
+
+pub(super) fn copy_menu_item(ui: &mut egui::Ui, label: &str, text: &str) {
+    if dialog_button(ui, label, text.is_empty().then_some("Não há texto para copiar.")).clicked() {
+        ui.ctx().copy_text(text.to_owned());
+        ui.close();
+    }
+}
+
+fn copyable_label(ui: &mut egui::Ui, label: impl Into<egui::WidgetText>, text: &str) {
+    ui.add(egui::Label::new(label).sense(Sense::click())).context_menu(|ui| {
+        copy_menu_item(ui, "Copiar", text);
+    });
+}
+
 fn file_menu_row(ui: &mut egui::Ui, icon: Icon, title: &str, detail: &str, shortcut: &str, enabled: bool) -> egui::Response {
     let (icon_color, title_color, detail_color) = if enabled { (BLUE, crate::theme::text(), crate::theme::muted()) } else { (crate::theme::disabled(), crate::theme::disabled(), crate::theme::disabled()) };
     detailed_menu_row(ui, Some((icon, icon_color, 18.0)), title, detail, shortcut, enabled, [title_color, detail_color])
@@ -77,7 +200,15 @@ impl MATCraft {
                     }
                     ui.spacing_mut().item_spacing.y = 0.0;
                     let mut item = |ui: &mut egui::Ui, label: &str, sc: &str, check: bool, on: bool, dot: Option<Color32>, a: Option<Action>| {
-                        if widgets::menu_item(ui, label, sc, check, on, dot).clicked() {
+                        let response = widgets::menu_item(ui, label, sc, check, on && a.is_some(), dot);
+                        let response = if a.is_none() {
+                            response.on_hover_text("Esta ação ainda não está disponível no MATCraft.")
+                        } else if !on {
+                            response.on_hover_text("O contexto atual não permite esta ação.")
+                        } else {
+                            response
+                        };
+                        if response.clicked() {
                             if let Some(a) = a {
                                 acts.push(a);
                             }
@@ -110,8 +241,7 @@ impl MATCraft {
                                     ));
                                 }
                             }
-                            ui.add_enabled(false, egui::Button::new("System Object"))
-                                .on_hover_text("Templates System Object ainda não são suportados.");
+                            dialog_button(ui, "System Object", Some("Templates System Object ainda não são suportados."));
                             ui.separator();
                             item(ui, "Text File", "", false, true, None, Some(Action::NewTextFile));
                             item(ui, "Figure", "", false, true, None, Some(Action::ShowTab(Tab::Plots)));
@@ -258,9 +388,7 @@ impl MATCraft {
                         }
                         "home_parallel" => {
                             for label in ["Select Parallel Environment", "Select GPU Environment"] {
-                                ui.menu_button(label, |ui| {
-                                    ui.add_enabled(false, egui::Button::new("Nenhum ambiente disponível"));
-                                });
+                                dialog_button(ui, label, Some("Nenhum ambiente paralelo disponível."));
                             }
                             for label in ["Discover Clusters…", "Create and Manage Clusters…", "Monitor Jobs", "Open Pool Dashboard", "Parallel Settings", "GPU Monitor"] {
                                 item(ui, label, "", false, false, None, None);
@@ -271,9 +399,7 @@ impl MATCraft {
                                 let shortcut_list = label == "Keyboard Shortcuts";
                                 item(ui, label, "", false, shortcut_list, None, shortcut_list.then_some(Action::ShowShortcuts));
                             }
-                            ui.menu_button("Licensing", |ui| {
-                                ui.add_enabled(false, egui::Button::new("License information"));
-                            });
+                            dialog_button(ui, "Licensing", Some("Consulte a licença em Sobre o MATCraft."));
                             for label in ["Check for Updates", "Patents", "About MATLAB"] {
                                 item(ui, label, "", false, false, None, None);
                             }
@@ -303,13 +429,13 @@ impl MATCraft {
                             }
                         }
                         "compare" => {
-                            item(ui, "Compare To...", "", false, true, None, None);
+                            item(ui, "Compare To...", "", false, false, None, None);
                             item(ui, "Compare to Version on Disk", "", false, false, None, None);
                             item(ui, "Compare to Backup", "", false, false, None, None);
                         }
                         "goto" => {
                             widgets::menu_header(ui, "LOCATION");
-                            item(ui, "Line...", "Ctrl+G", false, true, None, Some(Action::GoToLine));
+                            item(ui, "Line...", "Ctrl+G", false, self.cur_script().is_some(), None, Some(Action::GoToLine));
                             item(ui, "Previous Section", "Ctrl+Up", false, false, None, None);
                             item(ui, "Next Section", "Ctrl+Down", false, false, None, None);
                         }
@@ -346,20 +472,20 @@ impl MATCraft {
                             }
                         }
                         "copilot" => {
-                            item(ui, "Ask Copilot", "Ctrl+Shift+P", false, true, None, None);
+                            item(ui, "Ask Copilot", "Ctrl+Shift+P", false, false, None, None);
                             item(ui, "Explain Code", "", false, false, None, None);
                             item(ui, "Generate Comments", "", false, false, None, None);
                             ui.separator();
-                            item(ui, "Copilot Settings", "", false, true, None, None);
+                            item(ui, "Copilot Settings", "", false, false, None, None);
                         }
                         "refactor" => {
                             item(ui, "Convert to Function", "", false, false, None, None);
                             item(ui, "Convert to Local Function", "", false, false, None, None);
                         }
                         "fi_menu" => {
-                            item(ui, "Insert fi constructor...", "", false, true, None, None);
-                            item(ui, "Insert numerictype constructor...", "", false, true, None, None);
-                            item(ui, "Insert fimath constructor...", "", false, true, None, None);
+                            item(ui, "Insert fi constructor...", "", false, false, None, None);
+                            item(ui, "Insert numerictype constructor...", "", false, false, None, None);
+                            item(ui, "Insert fimath constructor...", "", false, false, None, None);
                         }
                         "apps_gallery" => {
                             ui.set_width(580.0);
@@ -377,7 +503,8 @@ impl MATCraft {
                                     ("Profiler", Icon::Clock, BLUE),
                                     ("Test Browser", Icon::Script, GREEN),
                                 ] {
-                                    let _ = widgets::large_button(ui, l, ic, c, true, false, false);
+                                    widgets::large_button(ui, l, ic, c, false, false, false)
+                                        .on_hover_text("Esta ferramenta ainda não está disponível no MATCraft.");
                                 }
                             });
                             ui.add_space(4.0);
@@ -391,7 +518,8 @@ impl MATCraft {
                                     ("Serial Explorer", Icon::Database, TEAL),
                                     ("TCP/IP\nExplorer", Icon::Database, TEAL),
                                 ] {
-                                    let _ = widgets::large_button(ui, l, ic, c, true, false, false);
+                                    widgets::large_button(ui, l, ic, c, false, false, false)
+                                        .on_hover_text("Esta ferramenta ainda não está disponível no MATCraft.");
                                 }
                             });
                         }
@@ -541,27 +669,49 @@ impl MATCraft {
     fn favorite_window(&mut self, ctx: &egui::Context) {
         if !self.favorite_editor { return }
         let mut changed = false;
-        egui::Window::new("Favorites").open(&mut self.favorite_editor).show(ctx, |ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.favorite_edit_category).hint_text("Categoria"));
+        let mut open = true;
+        let mut escape = false;
+        dialog_window("Favorites", 380.0).open(&mut open).show(ctx, |ui| {
+            escape = dialog_escape(ui);
+            let category_field = dialog_field(ui, &mut self.favorite_edit_category, |value| egui::TextEdit::singleline(value).hint_text("Categoria"));
+            initial_focus(&category_field);
+            let new_category = field_entered(&category_field);
+            if new_category { category_field.request_focus(); }
             let category = self.favorite_edit_category.trim();
-            if ui.add_enabled(!category.is_empty() && !self.favorites.contains_key(category), egui::Button::new("New Category")).clicked() {
+            let category_reason = if category.is_empty() { Some("Informe o nome da categoria.") }
+                else if self.favorites.contains_key(category) { Some("Essa categoria já existe.") }
+                else { None };
+            if dialog_button(ui, "New Category", category_reason).clicked() || (new_category && category_reason.is_none()) {
                 self.favorites.insert(category.to_owned(), Vec::new());
                 changed = true;
             }
-            ui.add(egui::TextEdit::singleline(&mut self.favorite_draft.label).hint_text("Nome"));
-            ui.add(egui::TextEdit::multiline(&mut self.favorite_draft.command).desired_rows(3).hint_text("Comando do kernel"));
+            let name = dialog_field(ui, &mut self.favorite_draft.label, |value| egui::TextEdit::singleline(value).hint_text("Nome"));
+            let command = dialog_field(ui, &mut self.favorite_draft.command, |value| egui::TextEdit::multiline(value).desired_rows(3).hint_text("Comando do kernel"));
+            if field_entered(&name) {
+                command.request_focus();
+            }
             let ready = !self.favorite_draft.command.trim().is_empty() && !self.favorite_draft.label.trim().is_empty();
-            if ui.add_enabled(ready, egui::Button::new("New Favorite")).clicked() {
+            let submit = ready && command.has_focus() && !egui::Popup::is_any_open(ui.ctx())
+                && ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, Key::Enter));
+            if dialog_button(ui, "New Favorite", (!ready).then_some("Informe o nome e o comando."))
+                .on_hover_text("Ctrl+Enter no campo de comando").clicked() || submit
+            {
                 let category = if category.is_empty() { "Favorite Commands" } else { category };
                 self.favorites.entry(category.to_owned()).or_default().push(std::mem::take(&mut self.favorite_draft));
                 changed = true;
             }
             for (category, items) in &mut self.favorites {
-                ui.collapsing(category, |ui| {
+                let group = ui.collapsing(category, |ui| {
                     let mut remove = None;
                     for (index, favorite) in items.iter_mut().enumerate() {
                         ui.horizontal(|ui| {
-                            ui.label(&favorite.label);
+                            ui.add(egui::Label::new(&favorite.label).sense(Sense::click())).context_menu(|ui| {
+                                copy_menu_item(ui, "Copiar comando", &favorite.command);
+                                if ui.button("Remover favorito").clicked() {
+                                    remove = Some(index);
+                                    ui.close();
+                                }
+                            });
                             if ui.small_button("Remover").clicked() { remove = Some(index); }
                         });
                     }
@@ -570,8 +720,10 @@ impl MATCraft {
                         changed = true;
                     }
                 });
+                group.header_response.context_menu(|ui| copy_menu_item(ui, "Copiar categoria", category));
             }
         });
+        self.favorite_editor = open && !escape;
         if changed { self.save_state(); }
     }
 
@@ -603,8 +755,10 @@ impl MATCraft {
                 });
                 ui.add_space(12.0);
                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                    cancel |= ui.button("Cancel").clicked();
-                    delete = ui.add_enabled(ready, egui::Button::new("Delete All")).clicked();
+                    let button = ui.button("Cancel");
+                    initial_focus(&button);
+                    cancel |= button.clicked();
+                    delete = dialog_button(ui, "Delete All", (!ready).then_some("Aguarde o kernel ficar disponível.")).clicked();
                 });
             });
             if delete {
@@ -617,7 +771,7 @@ impl MATCraft {
         if let Some((kernel, all)) = self.confirm_workspace_clear.take() {
             let lang = self.lang_of(&kernel);
             let mut keep = true;
-            egui::Modal::new(egui::Id::new("clear_workspace_confirm")).show(ctx, |ui| {
+            let response = egui::Modal::new(egui::Id::new("clear_workspace_confirm")).show(ctx, |ui| {
                 ui.heading(if all { "Limpar funções e variáveis?" } else { "Limpar variáveis?" });
                 if all && lang == Lang::Julia {
                     ui.label("Essa opção reinicia o kernel Julia e descarta seu estado.");
@@ -625,9 +779,11 @@ impl MATCraft {
                     ui.label("Variáveis mutáveis passarão a valer nothing.");
                 }
                 ui.horizontal(|ui| {
-                    if ui.button("Cancelar").clicked() { keep = false; }
+                    let cancel = ui.button("Cancelar");
+                    initial_focus(&cancel);
+                    if cancel.clicked() { keep = false; }
                     let ready = self.active.as_deref() == Some(&kernel) && self.status(&kernel) == KStatus::Idle && !self.busy(&kernel);
-                    if ui.add_enabled(ready, egui::Button::new("Limpar")).clicked() {
+                    if dialog_button(ui, "Limpar", (!ready).then_some("Aguarde o kernel ficar disponível.")).clicked() {
                         self.actions.push(match (all, lang) {
                             (true, Lang::Julia) => Action::RestartKernel,
                             (true, _) => Action::ClearWorkspace,
@@ -637,10 +793,10 @@ impl MATCraft {
                     }
                 });
             });
-            if keep { self.confirm_workspace_clear = Some((kernel, all)); }
+            if keep && !response.should_close() { self.confirm_workspace_clear = Some((kernel, all)); }
         }
         if self.confirm_clear_console {
-            egui::Modal::new(egui::Id::new("clear_console")).show(ctx, |ui| {
+            let response = egui::Modal::new(egui::Id::new("clear_console")).show(ctx, |ui| {
                 ui.heading("Limpar Command Window?");
                 ui.checkbox(&mut self.skip_clear_console_prompt, "Não perguntar novamente");
                 ui.horizontal(|ui| {
@@ -648,22 +804,34 @@ impl MATCraft {
                         self.clear_command_window();
                         self.confirm_clear_console = false;
                     }
-                    if ui.button("Cancelar").clicked() {
+                    let cancel = ui.button("Cancelar");
+                    initial_focus(&cancel);
+                    if cancel.clicked() {
                         self.skip_clear_console_prompt = false;
                         self.confirm_clear_console = false;
                     }
                 });
             });
+            if response.should_close() && self.confirm_clear_console {
+                self.skip_clear_console_prompt = false;
+                self.confirm_clear_console = false;
+            }
         }
         if self.shortcut_window {
-            egui::Window::new("Keyboard Shortcuts").open(&mut self.shortcut_window).show(ctx, |ui| {
+            let mut open = true;
+            let mut close = false;
+            dialog_window("Keyboard Shortcuts", 380.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
                 for (key, action) in [
                     ("Ctrl+`", "Terminal ↔ Command Window"), ("Shift+F9", "Enviar seleção ao terminal"), ("Ctrl+1", "Command Window"), ("Ctrl+2", "Command History"),
                     ("Ctrl+3", "Current Folder"), ("Ctrl+4", "Workspace"),
                     ("Ctrl+Shift+T", "Reopen Closed File"), ("Ctrl+O", "Open"),
                     ("Ctrl+S", "Save"), ("F5", "Run"), ("F9", "Run Selection"),
                 ] {
-                    ui.horizontal(|ui| { ui.monospace(key); ui.label(action); });
+                    ui.horizontal(|ui| {
+                        copyable_label(ui, RichText::new(key).monospace(), key);
+                        copyable_label(ui, action, action);
+                    });
                 }
                 if self.platform.is_web() {
                     ui.separator();
@@ -672,49 +840,69 @@ impl MATCraft {
                         ("Ctrl+Alt+N", "Novo script"), ("Ctrl+Alt+T", "Terminal ↔ Command Window"),
                         ("Ctrl+Alt+W", "Fechar o arquivo atual"), ("Ctrl+Alt+R", "Executar"),
                     ] {
-                        ui.horizontal(|ui| { ui.monospace(key); ui.label(action); });
+                        ui.horizontal(|ui| {
+                            copyable_label(ui, RichText::new(key).monospace(), key);
+                            copyable_label(ui, action, action);
+                        });
                     }
                 }
+                close = dialog_close_button(ui) || escape;
             });
+            self.shortcut_window = open && !close;
         }
         self.favorite_window(ctx);
         if let Some(mut name) = self.layout_name.take() {
             let mut open = true;
             let mut save = false;
-            egui::Window::new("Save Current Layout").open(&mut open).show(ctx, |ui| {
-                ui.add(egui::TextEdit::singleline(&mut name).hint_text("Nome do layout"));
-                let taken = self.named_layouts.contains_key(name.trim());
-                if taken {
-                    ui.label("Já existe um layout com esse nome.");
-                }
-                save = ui.add_enabled(!taken && !name.trim().is_empty(), egui::Button::new("Save")).clicked();
+            let mut cancel = false;
+            centered_dialog("Save Current Layout", 340.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
+                let input = dialog_field(ui, &mut name, |value| egui::TextEdit::singleline(value).hint_text("Nome do layout"));
+                initial_focus(&input);
+                let reason = if name.trim().is_empty() { Some("Informe o nome do layout.") }
+                    else if self.named_layouts.contains_key(name.trim()) { Some("Já existe um layout com esse nome.") }
+                    else { None };
+                let enter = field_entered(&input);
+                (save, cancel) = dialog_buttons(ui, "Save", reason, enter);
+                if enter && reason.is_some() { input.request_focus(); }
+                cancel |= escape;
             });
             if save {
                 self.named_layouts.insert(name.trim().to_owned(), self.saved_workspace());
                 self.save_state();
-            } else if open {
+            } else if open && !cancel {
                 self.layout_name = Some(name);
             }
         }
         if let Some(mut line) = self.go_to_line.take() {
             let mut open = true;
             let mut jump = false;
-            egui::Window::new("Go To Line").open(&mut open).show(ctx, |ui| {
-                let input = ui.add(egui::TextEdit::singleline(&mut line).hint_text("Número da linha"));
-                jump = ui.button("Go").clicked() || (input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+            let mut cancel = false;
+            centered_dialog("Go To Line", 340.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
+                let input = dialog_field(ui, &mut line, |value| egui::TextEdit::singleline(value).hint_text("Número da linha"));
+                initial_focus(&input);
+                let reason = if self.cur_script().is_none() { Some("Abra um script para ir a uma linha.") }
+                    else if !line.trim().parse::<usize>().is_ok_and(|line| line > 0) { Some("Informe um número de linha maior que zero.") }
+                    else { None };
+                let enter = field_entered(&input);
+                (jump, cancel) = dialog_buttons(ui, "Go", reason, enter);
+                if enter && reason.is_some() { input.request_focus(); }
+                cancel |= escape;
             });
-            if let (true, Ok(line), Some(i)) = (jump, line.parse::<usize>(), self.cur_script()) {
+            if let (true, Ok(line), Some(i)) = (jump, line.trim().parse::<usize>(), self.cur_script()) {
                 let script = &mut self.scripts[i];
                 let pos = editor::line_start_char(&script.text, line.saturating_sub(1));
                 script.sel = (pos, pos);
                 set_cursor(ctx, script.uid, pos, pos);
                 ctx.memory_mut(|memory| memory.request_focus(egui::Id::new(("script", script.uid))));
-            } else if open {
+            } else if open && !cancel {
                 self.go_to_line = Some(line);
             }
         }
         self.file_prompt_window(ctx);
         self.file_dialog_window(ctx);
+        self.poll_find_files(ctx);
         self.quick_file_window(ctx);
         self.replacement_window(ctx);
         self.package_confirmation(ctx);
@@ -722,30 +910,37 @@ impl MATCraft {
         self.git_output_window(ctx);
         if let Some((mut name, mut value)) = self.new_variable.take() {
             let lang = self.active_lang();
+            let supported = lang == Lang::Julia || self.active.as_deref().is_some_and(|kernel| self.kernel_is_octave(kernel));
             let ready = self.active.as_ref().is_some_and(|k| self.status(k) == KStatus::Idle && !self.busy(k));
             let mut open = true;
             let mut create = false;
             let mut cancel = false;
-            egui::Window::new("Nova variável").open(&mut open).collapsible(false).show(ctx, |ui| {
+            centered_dialog("Nova variável", 380.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
                 ui.label("Nome");
-                ui.text_edit_singleline(&mut name);
+                let name_field = dialog_field(ui, &mut name, |value| egui::TextEdit::singleline(value));
+                initial_focus(&name_field);
                 ui.label(format!("Expressão em {}", lang.name()));
-                ui.text_edit_singleline(&mut value);
+                let value_field = dialog_field(ui, &mut value, |value| egui::TextEdit::singleline(value));
                 let name = name.trim();
                 let valid = name.starts_with(|c: char| c.is_ascii_alphabetic())
                     && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-                let exists = self.vars.iter().any(|v| v.name == name);
-                if exists {
-                    ui.label("Já existe uma variável com esse nome.");
+                let reason = if !supported { Some("Selecione um kernel Julia ou Octave.") }
+                    else if !ready { Some("Aguarde o kernel ficar disponível.") }
+                    else if !valid { Some("Informe um identificador válido.") }
+                    else if self.vars.iter().any(|v| v.name == name) { Some("Já existe uma variável com esse nome.") }
+                    else if value.trim().is_empty() { Some("Informe uma expressão.") }
+                    else { None };
+                if field_entered(&name_field) {
+                    value_field.request_focus();
                 }
-                ui.horizontal(|ui| {
-                    create = ui.add_enabled(ready && lang != Lang::Other && valid && !exists && !value.trim().is_empty(), egui::Button::new("Criar")).clicked();
-                    cancel = ui.button("Cancelar").clicked();
-                });
+                let enter = field_entered(&value_field);
+                (create, cancel) = dialog_buttons(ui, "Criar", reason, enter);
+                if enter && reason.is_some() { value_field.request_focus(); }
+                cancel |= escape;
             });
             if create {
-                let operator = if lang == Lang::R { "<-" } else { "=" };
-                let code = format!("{} {operator} ({})", name.trim(), value.trim());
+                let code = format!("{} = ({})", name.trim(), value.trim());
                 self.run_active(&code, Some(code.clone()));
             } else if open && !cancel {
                 self.new_variable = Some((name, value));
@@ -753,10 +948,13 @@ impl MATCraft {
         }
         if self.about {
             let mut open = true;
-            egui::Window::new("Sobre o MATCraft").open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+            let mut close = false;
+            centered_dialog("Sobre o MATCraft", 400.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
                 ui.set_width(400.0);
                 ui.heading("MATCraft");
-                ui.label(format!("versão {}", env!("CARGO_PKG_VERSION")));
+                let version = concat!("versão ", env!("CARGO_PKG_VERSION"));
+                copyable_label(ui, version, version);
                 ui.add_space(6.0);
                 ui.label("O MATCraft é uma interface inspirada no MATLAB que usa kernels Jupyter para executar código. O MATLAB é um programa independente e não depende do Jupyter.");
                 ui.add_space(6.0);
@@ -766,24 +964,23 @@ impl MATCraft {
                 );
                 ui.add_space(6.0);
                 ui.label(RichText::new("Licença: GNU AGPL v3 ou posterior.").small().color(crate::theme::muted()));
+                close = dialog_close_button(ui) || escape;
             });
-            self.about = open;
+            self.about = open && !close;
         }
         if self.octave_help.is_some() {
             let mut open = true;
             let mut diagnose = false;
             let mut close = false;
-            egui::Window::new("Habilitar o Octave")
+            dialog_window("Habilitar o Octave", 520.0)
                 .open(&mut open)
-                .collapsible(false)
-                .resizable(true)
-                .default_width(520.0)
                 .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
                 .show(ctx, |ui| {
+                    let escape = dialog_escape(ui);
                     egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
                         ui.set_min_width(460.0);
                         if let Some(text) = &self.octave_help {
-                            ui.label(RichText::new(text).monospace());
+                            copyable_label(ui, RichText::new(text).monospace(), text);
                         }
                     });
                     ui.add_space(8.0);
@@ -791,10 +988,9 @@ impl MATCraft {
                         if ui.button("Diagnóstico de kernels").clicked() {
                             diagnose = true;
                         }
-                        if ui.button("Fechar").clicked() {
-                            close = true;
-                        }
+                        close = dialog_close_button(ui);
                     });
+                    close |= escape;
                 });
             if diagnose {
                 self.actions.push(Action::Diagnose);
@@ -809,119 +1005,144 @@ impl MATCraft {
             let cur = self.active.as_ref().map(|a| self.display_name(a)).unwrap_or_else(|| "(nenhum)".into());
             let active = self.active.clone();
             let mut pick = None;
-            egui::Window::new("Preferences").open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+            let mut close = false;
+            centered_dialog("Preferences", 380.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
                 ui.set_width(380.0);
                 egui::Grid::new("prefs").num_columns(2).spacing(vec2(12.0, 8.0)).show(ui, |ui| {
                     ui.label("Tamanho da fonte do código");
-                    ui.add(egui::Slider::new(&mut self.font_size, 6.5..=39.0).step_by(1.0));
+                    let font = ui.add(egui::Slider::new(&mut self.font_size, 6.5..=39.0).step_by(1.0));
+                    initial_focus(&font);
+                    font.context_menu(|ui| copy_menu_item(ui, "Copiar tamanho da fonte", &self.font_size.to_string()));
                     ui.end_row();
                     ui.label("Números de linha");
-                    ui.checkbox(&mut self.line_numbers, "");
+                    ui.checkbox(&mut self.line_numbers, "").context_menu(|ui| {
+                        let label = if self.line_numbers { "Ocultar números de linha" } else { "Mostrar números de linha" };
+                        if ui.button(label).clicked() {
+                            self.line_numbers = !self.line_numbers;
+                            ui.close();
+                        }
+                    });
                     ui.end_row();
                     ui.label("Kernel ativo");
                     egui::ComboBox::from_id_salt("defk").selected_text(cur).show_ui(ui, |ui| {
                         for (n, d) in &names {
-                            if ui.selectable_label(active.as_deref() == Some(n.as_str()), d).clicked() {
+                            let row = ui.selectable_label(active.as_deref() == Some(n.as_str()), d);
+                            if row.clicked() {
                                 pick = Some(n.clone());
                             }
+                            row.context_menu(|ui| copy_menu_item(ui, "Copiar nome do kernel", n));
                         }
                     });
                     ui.end_row();
                 });
+                close = ui.button("Fechar").clicked() || escape;
             });
             if let Some(n) = pick {
                 self.actions.push(Action::SelectKernel(n));
             }
-            self.prefs = open;
+            self.prefs = open && !close;
         }
         if self.diag.is_some() {
             let mut open = true;
-            egui::Window::new("Kernel Manager — diagnóstico").open(&mut open).default_size(vec2(560.0, 420.0)).show(ctx, |ui| match &self.diag {
-                Some(None) => {
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label("Verificando os kernels instalados...");
-                    });
-                }
-                Some(Some(d)) => {
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        if !d.kernels.iter().any(|k| k.language.eq_ignore_ascii_case("matlab")) {
-                            ui.label(RichText::new("MATLAB: kernel Jupyter não encontrado").strong());
-                            ui.label("O MATLAB funciona de forma independente e não precisa do Jupyter. O MATCraft, porém, usa kernels Jupyter para executar código; para executar MATLAB aqui, é necessário instalar e registrar um kernel MATLAB compatível.");
-                            ui.add_space(8.0);
-                        }
-                        let octave_ready = d.kernels.iter().any(|k| k.ok && k.language.eq_ignore_ascii_case("octave"));
-                        if !octave_ready {
-                            let kind = if d.kernels.iter().any(|k| k.language.eq_ignore_ascii_case("octave")) {
-                                OctaveAbsence::ExecutableMissing
-                            } else {
-                                OctaveAbsence::NotRegistered
-                            };
-                            ui.label(RichText::new(octave_enable_message(kind, octave_executable_present())).color(RED));
-                            ui.add_space(8.0);
-                        }
-                        for p in &d.global {
-                            ui.label(RichText::new(format!("! {}", p.message)).color(RED));
-                            if let Some(f) = &p.fix {
-                                ui.label(RichText::new(format!("   -> {f}")).small());
+            let mut close = false;
+            dialog_window("Kernel Manager — diagnóstico", 560.0).open(&mut open).default_height(420.0).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
+                match &self.diag {
+                    Some(None) => {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label("Verificando os kernels instalados...");
+                        });
+                    }
+                    Some(Some(d)) => {
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            if !d.kernels.iter().any(|k| k.language.eq_ignore_ascii_case("matlab")) {
+                                ui.label(RichText::new("MATLAB: kernel Jupyter não encontrado").strong());
+                                ui.label("O MATLAB funciona de forma independente e não precisa do Jupyter. O MATCraft, porém, usa kernels Jupyter para executar código; para executar MATLAB aqui, é necessário instalar e registrar um kernel MATLAB compatível.");
+                                ui.add_space(8.0);
                             }
-                        }
-                        for k in &d.kernels {
-                            ui.add_space(6.0);
-                            ui.horizontal(|ui| {
-                                let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
-                                ui.painter().circle_filled(r.center(), 4.5, if k.ok { GREEN } else { RED });
-                                ui.label(RichText::new(&k.display_name).strong());
-                                ui.label(RichText::new(format!("({}, {})", k.name, k.language)).color(crate::theme::muted()));
-                            });
-                            if k.ok {
-                                ui.label(RichText::new("   OK").color(GREEN));
+                            let octave_ready = d.kernels.iter().any(|k| k.ok && k.language.eq_ignore_ascii_case("octave"));
+                            if !octave_ready {
+                                let kind = if d.kernels.iter().any(|k| k.language.eq_ignore_ascii_case("octave")) {
+                                    OctaveAbsence::ExecutableMissing
+                                } else {
+                                    OctaveAbsence::NotRegistered
+                                };
+                                ui.label(RichText::new(octave_enable_message(kind, octave_executable_present())).color(RED));
+                                ui.add_space(8.0);
                             }
-                            for p in &k.problems {
-                                ui.label(RichText::new(format!("   {}", p.message)).color(Color32::from_rgb(0xb4, 0x53, 0x09)));
+                            for p in &d.global {
+                                copyable_label(ui, RichText::new(format!("! {}", p.message)).color(RED), &p.message);
                                 if let Some(f) = &p.fix {
-                                    ui.label(RichText::new(format!("     -> {f}")).small());
+                                    copyable_label(ui, RichText::new(format!("   -> {f}")).small(), f);
                                 }
                             }
-                        }
-                        ui.add_space(8.0);
-                        ui.label(RichText::new(format!("Pastas de kernelspecs: {}", d.search_dirs.join(", "))).small().color(crate::theme::muted()));
-                    });
+                            for k in &d.kernels {
+                                ui.add_space(6.0);
+                                ui.horizontal(|ui| {
+                                    let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
+                                    ui.painter().circle_filled(r.center(), 4.5, if k.ok { GREEN } else { RED });
+                                    copyable_label(ui, RichText::new(&k.display_name).strong(), &k.display_name);
+                                    ui.label(RichText::new(format!("({}, {})", k.name, k.language)).color(crate::theme::muted()));
+                                });
+                                if k.ok {
+                                    ui.label(RichText::new("   OK").color(GREEN));
+                                }
+                                for p in &k.problems {
+                                    copyable_label(ui, RichText::new(format!("   {}", p.message)).color(Color32::from_rgb(0xb4, 0x53, 0x09)), &p.message);
+                                    if let Some(f) = &p.fix {
+                                        copyable_label(ui, RichText::new(format!("     -> {f}")).small(), f);
+                                    }
+                                }
+                            }
+                            ui.add_space(8.0);
+                            let paths = d.search_dirs.join(", ");
+                            copyable_label(ui, RichText::new(format!("Pastas de kernelspecs: {paths}")).small().color(crate::theme::muted()), &paths);
+                        });
+                    }
+                    None => {}
                 }
-                None => {}
+                close = dialog_close_button(ui) || escape;
             });
-            if !open {
+            if !open || close {
                 self.diag = None;
             }
         }
         if self.paths.is_some() {
             let mut open = true;
             let lang = self.active_lang();
-            egui::Window::new(format!("Set Path — caminho de busca ({})", lang.name())).open(&mut open).default_size(vec2(520.0, 360.0)).show(ctx, |ui| match &self.paths {
-                Some(None) => {
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label("Perguntando ao kernel...");
-                    });
+            let mut close = false;
+            dialog_window(format!("Set Path — caminho de busca ({})", lang.name()), 520.0).open(&mut open).default_height(360.0).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
+                match &self.paths {
+                    Some(None) => {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label("Perguntando ao kernel...");
+                        });
+                    }
+                    Some(Some(Ok(v))) => {
+                        ui.label(RichText::new("Pastas onde o kernel procura módulos e pacotes, em ordem:").color(crate::theme::muted()));
+                        ui.separator();
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            for p in v {
+                                ui.horizontal(|ui| {
+                                    icons::icon_widget(ui, Icon::Folder, AMBER, 15.0);
+                                    let path = if p.is_empty() { "." } else { p.as_str() };
+                                    copyable_label(ui, RichText::new(if p.is_empty() { "(pasta atual)" } else { path }).monospace(), path);
+                                });
+                            }
+                        });
+                    }
+                    Some(Some(Err(e))) => {
+                        copyable_label(ui, RichText::new(e).color(RED), e);
+                    }
+                    None => {}
                 }
-                Some(Some(Ok(v))) => {
-                    ui.label(RichText::new("Pastas onde o kernel procura módulos e pacotes, em ordem:").color(crate::theme::muted()));
-                    ui.separator();
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        for p in v {
-                            ui.horizontal(|ui| {
-                                icons::icon_widget(ui, Icon::Folder, AMBER, 15.0);
-                                ui.label(RichText::new(if p.is_empty() { "(pasta atual)" } else { p.as_str() }).monospace());
-                            });
-                        }
-                    });
-                }
-                Some(Some(Err(e))) => {
-                    ui.label(RichText::new(e).color(RED));
-                }
-                None => {}
+                close = dialog_close_button(ui) || escape;
             });
-            if !open {
+            if !open || close {
                 self.paths = None;
             }
         }
@@ -932,7 +1153,9 @@ impl MATCraft {
         if let Some(i) = self.confirm_octave_run {
             let (name, unsaved) = self.scripts.get(i).map(|script| (script.name.clone(), script.path.is_none())).unwrap_or_default();
             let mut choice = None;
-            egui::Window::new("Executar arquivo Octave").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+            let mut open = true;
+            centered_dialog("Executar arquivo Octave", 460.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
                 ui.set_max_width(460.0);
                 if unsaved {
                     ui.label(format!("{name} ainda não foi salvo. Salvar executa o arquivo com source, no caminho dele, e permite achar funções auxiliares na mesma pasta."));
@@ -940,20 +1163,15 @@ impl MATCraft {
                     ui.label(format!("{name} tem alterações não salvas. Salvar executa o arquivo. Sem salvar, o texto do editor é enviado e o arquivo em disco permanece como está."));
                 }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    if ui.button("Salvar e executar").clicked() {
-                        choice = Some(0);
-                    }
-                    if ui.button(if unsaved { "Executar o texto" } else { "Executar sem salvar" }).clicked() {
-                        choice = Some(1);
-                    }
-                    if ui.button("Cancelar").clicked() {
-                        choice = Some(2);
-                    }
-                });
+                choice = if escape {
+                    Some(SaveChoice::Cancel)
+                } else {
+                    save_choice_buttons(ui, "Salvar e executar", if unsaved { "Executar o texto" } else { "Executar sem salvar" })
+                };
             });
+            if !open { choice = Some(SaveChoice::Cancel); }
             match choice {
-                Some(0) => {
+                Some(SaveChoice::Save) => {
                     self.confirm_octave_run = None;
                     if self.save(i, false) && self.scripts.get(i).is_some_and(|script| script.path.is_some() && !script.dirty) {
                         if self.wants_octave(i) {
@@ -963,34 +1181,31 @@ impl MATCraft {
                         }
                     }
                 }
-                Some(1) => {
+                Some(SaveChoice::WithoutSaving) => {
                     self.confirm_octave_run = None;
                     self.run_octave_buffer(i);
                 }
-                Some(_) => self.confirm_octave_run = None,
+                Some(SaveChoice::Cancel) => self.confirm_octave_run = None,
                 None => {}
             }
         }
         if let Some(i) = self.confirm_close {
             let name = self.scripts.get(i).map(|s| s.name.clone()).unwrap_or_default();
             let mut choice = None;
-            egui::Window::new("Salvar alterações?").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+            let mut open = true;
+            centered_dialog("Salvar alterações?", 400.0).open(&mut open).show(ctx, |ui| {
+                let escape = dialog_escape(ui);
                 ui.label(format!("{name} tem alterações não salvas."));
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    if ui.button("Salvar").clicked() {
-                        choice = Some(0);
-                    }
-                    if ui.button("Não salvar").clicked() {
-                        choice = Some(1);
-                    }
-                    if ui.button("Cancelar").clicked() {
-                        choice = Some(2);
-                    }
-                });
+                choice = if escape {
+                    Some(SaveChoice::Cancel)
+                } else {
+                    save_choice_buttons(ui, "Salvar", "Não salvar")
+                };
             });
+            if !open { choice = Some(SaveChoice::Cancel); }
             match choice {
-                Some(0) => {
+                Some(SaveChoice::Save) => {
                     self.confirm_close = None;
                     if self.save(i, false) {
                         self.close_script(i);
@@ -999,12 +1214,12 @@ impl MATCraft {
                         self.close_queue.clear();
                     }
                 }
-                Some(1) => {
+                Some(SaveChoice::WithoutSaving) => {
                     self.confirm_close = None;
                     self.close_script(i);
                     self.continue_close_scripts();
                 }
-                Some(_) => {
+                Some(SaveChoice::Cancel) => {
                     self.confirm_close = None;
                     self.close_queue.clear();
                 }

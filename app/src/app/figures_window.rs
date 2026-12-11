@@ -17,13 +17,90 @@ pub(super) enum FigTab {
 
 #[derive(Clone, Debug)]
 pub(super) enum Capture {
-    Png(PathBuf),
-    Pdf(PathBuf),
-    /// navegador: a imagem vai direto para o download da página, sem passar pelo disco do servidor
-    PngDownload(String),
-    PdfDownload(String),
+    Export { number: usize, setup: ExportSetup, path: Option<PathBuf> },
     Clipboard,
     Print,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ExportFormat {
+    Png,
+    Jpeg,
+    Svg,
+    Pdf,
+}
+
+impl ExportFormat {
+    const ALL: [Self; 4] = [Self::Png, Self::Jpeg, Self::Svg, Self::Pdf];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Png => "PNG",
+            Self::Jpeg => "JPEG",
+            Self::Svg => "SVG",
+            Self::Pdf => "PDF",
+        }
+    }
+
+    fn extension(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpg",
+            Self::Svg => "svg",
+            Self::Pdf => "pdf",
+        }
+    }
+
+    fn mime(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+            Self::Svg => "image/svg+xml",
+            Self::Pdf => "application/pdf",
+        }
+    }
+
+    fn unavailable(self, fig: &Fig) -> Option<&'static str> {
+        match self {
+            Self::Svg if !fig.current_render().is_some_and(|render| render.svg.is_some()) => {
+                Some("O render atual não fornece SVG vetorial.")
+            }
+            Self::Pdf if !fig.current_render().is_some_and(|render| render.svg.is_some()) => {
+                Some("O render atual não fornece vetor para exportar como PDF.")
+            }
+            Self::Pdf => Some("A conversão SVG → PDF requer a feature pdf-write-svg do Craft."),
+            Self::Jpeg if !image::ImageFormat::Jpeg.writing_enabled() => {
+                Some("A exportação JPEG requer a feature jpeg da biblioteca image.")
+            }
+            Self::Png | Self::Jpeg if fig.renderer == FigureRenderer::WGLMakie => {
+                Some("O render interativo não fornece imagem estática. Selecione Rust.")
+            }
+            Self::Png | Self::Jpeg if fig.renderer != FigureRenderer::Rust && fig.current_render().is_none() => {
+                Some("Aguarde o render atual ficar pronto para exportação.")
+            }
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct ExportSetup {
+    width: u32,
+    height: u32,
+    dpi: u16,
+    format: ExportFormat,
+    background: Color32,
+    transparent: bool,
+}
+
+impl ExportSetup {
+    fn background(self) -> Option<Color32> {
+        (!self.transparent || self.format == ExportFormat::Jpeg).then_some(self.background)
+    }
+}
+
+fn export_file_name(number: usize, setup: ExportSetup) -> String {
+    format!("figure{number}.{}", setup.format.extension())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -66,6 +143,8 @@ pub(super) struct FigWin {
     pub generated: Option<String>,
     pub capture: Option<Capture>,
     pub capture_sent: bool,
+    export_setup: Option<(usize, ExportSetup)>,
+    export_black: Option<image::RgbaImage>,
     capture_slot: Option<std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>>>,
     capture_image: Option<std::sync::Arc<egui::ColorImage>>,
     capture_started: Option<Instant>,
@@ -117,6 +196,8 @@ impl Default for FigWin {
             generated: None,
             capture: None,
             capture_sent: false,
+            export_setup: None,
+            export_black: None,
             capture_slot: None,
             capture_image: None,
             capture_started: None,
@@ -905,7 +986,9 @@ impl MATCraft {
         } else {
             (rest, None)
         };
-        if self.figwin.tiled && self.figwin.figs.len() > 1 {
+        if self.figwin.tiled && self.figwin.figs.len() > 1
+            && !matches!(self.figwin.capture, Some(Capture::Export { .. }))
+        {
             self.figure_tiles(ui, canvas);
         } else {
             self.figure_canvas(ui, canvas);
@@ -1050,27 +1133,15 @@ impl MATCraft {
                 let area = egui::Area::new(ui.id().with("fig_save_menu")).order(egui::Order::Foreground).fixed_pos(r.rect.left_bottom()).show(ui.ctx(), |ui| {
                     egui::Frame::popup(ui.style()).inner_margin(2).show(ui, |ui| {
                         ui.set_width(150.0);
-                        let items = [("Save As FIG", 0), ("Export to PNG", 1), ("Export to PDF", 2), ("Export to...", 3), ("Export to SVG", 4)];
-                        let has_svg = self.figwin.fig().and_then(Fig::current_render).is_some_and(|render| render.svg.is_some());
-                        // uma imagem do código não tem dados para guardar num .fig
-                        let image_only = self.figwin.fig().is_some_and(|fig| fig.external);
-                        for (label, k) in items {
-                            if k == 4 && !has_svg {
-                                continue;
-                            }
-                            if widgets::menu_item(ui, label, "", false, !(k == 0 && image_only), None).clicked() {
-                                close = true;
-                                match k {
-                                    0 => self.fig_save_fig(),
-                                    1 => self.fig_export_dialog(Some("png")),
-                                    2 => self.fig_export_dialog(Some("pdf")),
-                                    4 => self.fig_export_dialog(Some("svg")),
-                                    _ => self.fig_export_dialog(None),
-                                }
-                            }
-                            if k == 0 || k == 2 {
-                                ui.separator();
-                            }
+                        let editable = self.figwin.fig().is_some_and(|fig| !fig.external);
+                        if widgets::menu_item(ui, "Save As FIG", "", false, editable, None).clicked() {
+                            close = true;
+                            self.fig_save_fig();
+                        }
+                        ui.separator();
+                        if widgets::menu_item(ui, "Export Setup…", "", false, true, None).clicked() {
+                            close = true;
+                            self.fig_export_dialog();
                         }
                     });
                 });
@@ -1683,7 +1754,19 @@ impl MATCraft {
         let mut external_image = false;
         let mut lay;
         if fig.renderer == FigureRenderer::Rust {
-            lay = figure::paint(&fig, ui.painter(), canvas, pick);
+            let export_background = match self.figwin.capture {
+                Some(Capture::Export { number, setup, .. }) if number == fig.number => {
+                    Some(setup.background().unwrap_or_else(|| {
+                        if self.figwin.export_black.is_some() { Color32::WHITE } else { Color32::BLACK }
+                    }))
+                }
+                _ => None,
+            };
+            lay = if let Some(background) = export_background {
+                fig.paint_for_export(ui.painter(), canvas, background)
+            } else {
+                figure::paint(&fig, ui.painter(), canvas, pick)
+            };
         } else {
             lay = figure::interaction_layout(&fig, ui.painter(), canvas);
             ui.painter().rect_filled(canvas, 0.0, fig.bg());
@@ -1749,7 +1832,7 @@ impl MATCraft {
         if dots.clicked() {
             self.figwin.axes_menu = !self.figwin.axes_menu;
         }
-        if self.figwin.axes_menu {
+        if !capturing && self.figwin.axes_menu {
             let area = egui::Area::new(ui.id().with("fig_axes_toolbar")).order(egui::Order::Foreground).fixed_pos(lay.dots.left_bottom() + vec2(-150.0, 2.0)).show(ui.ctx(), |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.set_width(170.0);
@@ -1762,7 +1845,7 @@ impl MATCraft {
         }
 
         // editar título / rótulos
-        if let Some((what, mut text, focus)) = self.figwin.editing.clone() {
+        if let Some((what, mut text, focus)) = self.figwin.editing.clone().filter(|_| !capturing) {
             let r = match what {
                 Annot::Title => lay.title,
                 Annot::Subtitle => lay.subtitle,
@@ -1943,8 +2026,8 @@ impl MATCraft {
             self.figwin.axes_menu = false;
         }
         ui.separator();
-        if widgets::menu_item(ui, "Export to PNG…", "", false, true, None).clicked() {
-            self.fig_export_dialog(Some("png"));
+        if widgets::menu_item(ui, "Export Setup…", "", false, true, None).clicked() {
+            self.fig_export_dialog();
             self.figwin.axes_menu = false;
         }
         if widgets::menu_item(ui, "Copy as Image", "", false, true, None).clicked() {
@@ -1977,6 +2060,7 @@ impl MATCraft {
 
     /// Janelas pequenas dentro da janela Figures: Colormap Editor, More Properties, Generate Function.
     fn figure_dialogs(&mut self, ctx: &egui::Context) {
+        self.show_export_setup(ctx);
         if self.figwin.colormap_open {
             let mut open = true;
             egui::Window::new("Colormap Editor").open(&mut open).resizable(false).default_width(300.0).show(ctx, |ui| {
@@ -2315,78 +2399,159 @@ impl MATCraft {
         }
     }
 
-    fn fig_export_dialog(&mut self, ext: Option<&str>) {
-        let Some(f) = self.figwin.fig().cloned() else { return };
-        let base = format!("figure{}", f.number);
-        if self.platform.is_web() {
-            let ext = match ext {
-                Some(ext) => ext,
-                None if f.current_render().is_some_and(|render| render.svg.is_some()) => "svg",
-                None => "png",
-            };
-            match ext {
-                "svg" => match f.current_render().and_then(|render| render.svg.as_ref()) {
-                    Some(svg) => self.download(&format!("{base}.svg"), "image/svg+xml", &svg.bytes),
-                    None => self.err("A figura atual não tem SVG pronto."),
-                },
-                "fig" => {
-                    let bytes = serde_json::to_vec_pretty(&figure::to_json(&f)).unwrap_or_default();
-                    self.download(&format!("{base}.fig"), "application/json", &bytes);
-                }
-                "pdf" => self.figwin.capture = Some(Capture::PdfDownload(format!("{base}.pdf"))),
-                _ => self.figwin.capture = Some(Capture::PngDownload(format!("{base}.png"))),
-            }
-            return;
-        }
-        let mut request = DialogRequest::save().directory(self.cwd.clone());
-        request = match ext {
-            Some("png") => request.file_name(format!("{base}.png")).filter("PNG", &["png"]),
-            Some("svg") => request.file_name(format!("{base}.svg")).filter("SVG", &["svg"]),
-            Some("pdf") => request.file_name(format!("{base}.pdf")).filter("PDF", &["pdf"]),
-            _ => request
-                .file_name(format!("{base}.png"))
-                .filter("PNG", &["png"])
-                .filter("PDF", &["pdf"])
-                .filter("Figura (FIG)", &["fig"]),
-        };
-        if ext.is_none() && f.current_render().is_some_and(|render| render.svg.is_some()) {
-            request = request.filter("SVG", &["svg"]);
-        }
-        self.file_dialog(request, move |app, p| {
-            let e = p.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
-            match e.as_str() {
-                "svg" => {
-                    let svg = f.current_render().and_then(|render| render.svg.as_ref()).map(|svg| svg.bytes.clone());
-                    match svg {
-                        Some(bytes) => {
-                            let saved = p.clone();
-                            app.write_text_async(p, String::from_utf8_lossy(&bytes).into_owned(), move |app| {
-                                app.info(&format!("SVG salvo em {}", saved.display()));
-                                app.refresh_files();
-                            });
-                        }
-                        None => app.err("A figura atual não tem SVG pronto."),
-                    }
-                }
-                "pdf" => app.figwin.capture = Some(Capture::Pdf(p)),
-                "fig" => {
-                    let text = serde_json::to_string_pretty(&figure::to_json(&f)).unwrap_or_default();
-                    let saved = p.clone();
-                    app.write_text_async(p, text, move |app| {
-                        app.info(&format!("Figura guardada em {}", saved.display()));
-                        app.refresh_files();
-                    });
-                }
-                _ => app.figwin.capture = Some(Capture::Png(p)),
-            }
-        });
+    fn fig_export_dialog(&mut self) {
+        let Some(fig) = self.figwin.fig() else { return };
+        self.figwin.export_setup = Some((fig.number, ExportSetup {
+            width: 1200,
+            height: 900,
+            dpi: 150,
+            format: ExportFormat::Png,
+            background: fig.bg(),
+            transparent: false,
+        }));
     }
 
-    /// Exportar: pede a imagem da janela, recorta a figura e grava (PNG/PDF), copia ou imprime.
+    fn show_export_setup(&mut self, ctx: &egui::Context) {
+        let Some((number, mut setup)) = self.figwin.export_setup.take() else { return };
+        let Some(fig) = self.figwin.figs.iter().find(|fig| fig.number == number) else { return };
+        let mut open = true;
+        let mut export = false;
+        let mut cancel = false;
+        egui::Window::new("Export Setup")
+            .open(&mut open)
+            .resizable(false)
+            .default_width(320.0)
+            .show(ctx, |ui| {
+                egui::Grid::new("figure_export_fields").show(ui, |ui| {
+                    ui.label("Largura (px)");
+                    ui.add(egui::DragValue::new(&mut setup.width).range(1..=8192));
+                    ui.end_row();
+                    ui.label("Altura (px)");
+                    ui.add(egui::DragValue::new(&mut setup.height).range(1..=8192));
+                    ui.end_row();
+                    ui.label("Resolução (DPI)");
+                    ui.add(egui::DragValue::new(&mut setup.dpi).range(1..=2400));
+                    ui.end_row();
+                    ui.label("Formato");
+                    ui.vertical(|ui| {
+                        for format in ExportFormat::ALL {
+                            let unavailable = format.unavailable(fig);
+                            let response = ui.add_enabled(unavailable.is_none(), egui::RadioButton::new(
+                                setup.format == format, format.label(),
+                            ));
+                            if let Some(reason) = unavailable {
+                                response.on_disabled_hover_text(reason);
+                            } else if response.clicked() {
+                                setup.format = format;
+                            }
+                        }
+                    });
+                    ui.end_row();
+                    ui.label("Fundo");
+                    ui.horizontal(|ui| {
+                        ui.add_enabled_ui(setup.background().is_some(), |ui| {
+                            let mut rgb = [setup.background.r(), setup.background.g(), setup.background.b()];
+                            if ui.color_edit_button_srgb(&mut rgb).changed() {
+                                setup.background = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+                            }
+                        });
+                        let transparency = ui.add_enabled(
+                            setup.format != ExportFormat::Jpeg,
+                            egui::Checkbox::new(&mut setup.transparent, "Transparente"),
+                        );
+                        transparency.on_disabled_hover_text("JPEG exige um fundo opaco.");
+                    });
+                    ui.end_row();
+                });
+                ui.label(format!("{}×{} px a {} dpi", setup.width, setup.height, setup.dpi));
+                if fig.current_render().is_some() {
+                    ui.label("O fundo escolhido preenche as áreas transparentes do render.");
+                }
+                let reason = setup.format.unavailable(fig);
+                if let Some(reason) = reason {
+                    ui.label(reason);
+                }
+                ui.horizontal(|ui| {
+                    export = ui.add_enabled(reason.is_none(), egui::Button::new("Exportar…")).clicked();
+                    cancel = ui.button("Cancelar").clicked();
+                });
+            });
+        if export {
+            let fig = fig.clone();
+            let name = export_file_name(number, setup);
+            if self.platform.is_web() {
+                self.start_figure_export(fig, setup, None);
+            } else {
+                let request = DialogRequest::save()
+                    .directory(self.cwd.clone())
+                    .file_name(name)
+                    .filter(setup.format.label(), &[setup.format.extension()]);
+                self.file_dialog(request, move |app, path| {
+                    let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or_default();
+                    if !(ext.eq_ignore_ascii_case(setup.format.extension())
+                        || setup.format == ExportFormat::Jpeg && ext.eq_ignore_ascii_case("jpeg"))
+                    {
+                        app.err(&format!("Use a extensão .{} para exportar neste formato.", setup.format.extension()));
+                        app.figwin.export_setup = Some((number, setup));
+                        return;
+                    }
+                    app.start_figure_export(fig, setup, Some(path));
+                });
+            }
+        } else if open && !cancel && !ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
+            self.figwin.export_setup = Some((number, setup));
+        }
+    }
+
+    fn start_figure_export(&mut self, fig: Fig, setup: ExportSetup, path: Option<PathBuf>) {
+        let number = fig.number;
+        let size = [setup.width as usize, setup.height as usize];
+        let result = if setup.format == ExportFormat::Svg {
+            fig.export_svg(size, setup.dpi, setup.background())
+        } else if fig.current_render().is_some() {
+            finish_raster(setup, fig.export_raster(size), None)
+        } else if fig.renderer == FigureRenderer::Rust && self.figwin.fig().is_some_and(|f| f.number == number) {
+            self.figwin.reset_capture_request();
+            self.figwin.export_black = None;
+            self.figwin.capture = Some(Capture::Export { number, setup, path });
+            return;
+        } else {
+            Err("A figura selecionada não está pronta para exportação.".into())
+        };
+        self.write_figure_export(number, setup, path, result);
+    }
+
+    fn write_figure_export(&mut self, number: usize, setup: ExportSetup, path: Option<PathBuf>, result: Result<Vec<u8>, String>) {
+        let write = result.and_then(|bytes| {
+            if let Some(path) = path {
+                std::fs::write(&path, bytes).map_err(|error| error.to_string())?;
+                self.info(&format!("Figura exportada para {}", path.display()));
+                self.refresh_files();
+            } else {
+                self.download(&export_file_name(number, setup), setup.format.mime(), &bytes);
+            }
+            Ok(())
+        });
+        if let Err(error) = write {
+            self.err(&format!("Exportar {}: {error}", setup.format.label()));
+            self.toast("Falha ao exportar a figura.".into());
+        }
+    }
+
+    /// Captura o canvas do render Rust para exportar, copiar ou imprimir.
     fn figure_capture(&mut self, ui: &mut egui::Ui, canvas: Rect) {
         let Some(goal) = self.figwin.capture.clone() else { return };
         let ctx = ui.ctx().clone();
         self.figwin.collect_capture_screenshot(&ctx);
+        if let Capture::Export { number, setup, path } = &goal {
+            if !self.figwin.fig().is_some_and(|fig| fig.number == *number && fig.renderer == FigureRenderer::Rust) {
+                self.figwin.capture = None;
+                self.figwin.export_black = None;
+                self.figwin.reset_capture_request();
+                self.write_figure_export(*number, *setup, path.clone(), Err("A figura ou o renderizador mudou durante a captura.".into()));
+                return;
+            }
+        }
         if self.figwin.fig().is_some_and(|fig| fig.renderer == FigureRenderer::WGLMakie) {
             self.figwin.capture = None;
             self.figwin.reset_capture_request();
@@ -2415,36 +2580,6 @@ impl MATCraft {
             }
             return;
         }
-        let rendered_png = self.figwin.fig().and_then(|fig| {
-            if fig.renderer != FigureRenderer::Rust { fig.current_render().map(|render| render.png.clone()) } else { None }
-        });
-        if let (Capture::Png(path), Some(png)) = (&goal, rendered_png) {
-            let path = path.clone();
-            self.figwin.capture = None;
-            self.figwin.reset_capture_request();
-            match std::fs::write(&path, png.as_slice()) {
-                Ok(()) => {
-                    self.info(&format!("Figura exportada para {}", path.display()));
-                    self.toast(format!("PNG salvo: {}", path.display()));
-                    self.refresh_files();
-                }
-                Err(error) => {
-                    self.err(&format!("Exportar PNG: {error}"));
-                    self.toast(format!("Falha ao salvar PNG: {error}"));
-                }
-            }
-            return;
-        }
-        let rendered_png = self.figwin.fig().and_then(|fig| {
-            if fig.renderer != FigureRenderer::Rust { fig.current_render().map(|render| render.png.clone()) } else { None }
-        });
-        if let (Capture::PngDownload(name), Some(png)) = (&goal, rendered_png) {
-            let name = name.clone();
-            self.figwin.capture = None;
-            self.figwin.reset_capture_request();
-            self.download(&name, "image/png", png.as_slice());
-            return;
-        }
         if !self.figwin.capture_sent {
             let slot: std::sync::Arc<std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>>> = std::sync::Arc::new(std::sync::Mutex::new(None));
             let written = slot.clone();
@@ -2452,7 +2587,9 @@ impl MATCraft {
             self.figwin.capture_image = None;
             self.figwin.capture_started = Some(Instant::now());
             self.figwin.capture_sent = true;
-            self.toast("Capturando figura…".into());
+            if !matches!(goal, Capture::Export { .. }) {
+                self.toast("Capturando figura…".into());
+            }
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(
                 move |image| {
                     if let Ok(mut guard) = written.lock() {
@@ -2467,6 +2604,7 @@ impl MATCraft {
             let timed_out = self.figwin.capture_started.is_some_and(|started| started.elapsed() > std::time::Duration::from_secs(10));
             if timed_out {
                 self.figwin.capture = None;
+                self.figwin.export_black = None;
                 self.figwin.reset_capture_request();
                 self.err("Não foi possível receber a captura da janela Figures; tente exportar novamente.");
                 self.toast("Falha ao capturar a figura.".into());
@@ -2485,8 +2623,25 @@ impl MATCraft {
         let y1 = ((canvas.bottom() * ppp).round() as usize).clamp(y0, ih);
         let (w, h) = (x1 - x0, y1 - y0);
         if w == 0 || h == 0 {
+            self.figwin.export_black = None;
             self.err("Exportar: a figura não está visível.");
             self.toast("A figura não está visível para exportação.".into());
+            return;
+        }
+        if let Capture::Export { number, setup, path } = goal {
+            let crop = image::RgbaImage::from_fn(w as u32, h as u32, |x, y| {
+                let p = img.pixels[(y0 + y as usize) * iw + x0 + x as usize];
+                image::Rgba([p.r(), p.g(), p.b(), 255])
+            });
+            let black = self.figwin.export_black.take();
+            if setup.background().is_none() && black.is_none() {
+                self.figwin.export_black = Some(crop);
+                self.figwin.capture = Some(Capture::Export { number, setup, path });
+                ctx.request_repaint();
+                return;
+            }
+            let result = finish_raster(setup, Ok(crop), black);
+            self.write_figure_export(number, setup, path, result);
             return;
         }
         let mut rgb = Vec::with_capacity(w * h * 3);
@@ -2499,39 +2654,7 @@ impl MATCraft {
             }
         }
         match goal {
-            Capture::Png(path) => match image::save_buffer_with_format(
-                &path,
-                &rgb,
-                w as u32,
-                h as u32,
-                image::ExtendedColorType::Rgb8,
-                image::ImageFormat::Png,
-            ) {
-                Ok(()) => {
-                    self.info(&format!("Figura exportada para {}", path.display()));
-                    self.toast(format!("PNG salvo: {}", path.display()));
-                    self.refresh_files();
-                }
-                Err(e) => {
-                    self.err(&format!("Exportar PNG: {e}"));
-                    self.toast(format!("Falha ao salvar PNG: {e}"));
-                }
-            },
-            Capture::Pdf(path) => match std::fs::write(&path, figure::pdf_from_rgb(&rgb, w, h)) {
-                Ok(()) => {
-                    self.info(&format!("Figura exportada para {}", path.display()));
-                    self.refresh_files();
-                }
-                Err(e) => self.err(&format!("Exportar PDF: {e}")),
-            },
-            Capture::PngDownload(name) => match encode_png(&rgb, w, h) {
-                Ok(bytes) => self.download(&name, "image/png", &bytes),
-                Err(e) => self.err(&format!("Exportar PNG: {e}")),
-            },
-            Capture::PdfDownload(name) => {
-                let pdf = figure::pdf_from_rgb(&rgb, w, h);
-                self.download(&name, "application/pdf", &pdf);
-            }
+            Capture::Export { .. } => unreachable!(),
             Capture::Clipboard => {
                 self.platform.copy_image(&ctx, egui::ColorImage::new([w, h], rgba));
                 self.toast("Figura copiada para a área de transferência.".into());
@@ -2552,14 +2675,117 @@ impl MATCraft {
     }
 }
 
-/// PNG em memória, para o download da página não precisar de um caminho no servidor.
-fn encode_png(rgb: &[u8], w: usize, h: usize) -> Result<Vec<u8>, String> {
-    use image::ImageEncoder;
-    let mut bytes = Vec::new();
-    image::codecs::png::PngEncoder::new(&mut bytes)
-        .write_image(rgb, w as u32, h as u32, image::ExtendedColorType::Rgb8)
-        .map_err(|error| error.to_string())?;
-    Ok(bytes)
+fn finish_raster(
+    setup: ExportSetup,
+    source: Result<image::RgbaImage, String>,
+    black: Option<image::RgbaImage>,
+) -> Result<Vec<u8>, String> {
+    use image::Pixel;
+
+    let mut pixels = source?;
+    if let Some(black) = black {
+        if pixels.dimensions() != black.dimensions() {
+            return Err("O tamanho da figura mudou durante a captura transparente.".into());
+        }
+        // The difference between the white and black mattes gives the background contribution.
+        for (white, black) in pixels.pixels_mut().zip(black.pixels()) {
+            let channels = [0, 1, 2];
+            let difference: u16 = channels.iter().map(|&c| u16::from(white[c].saturating_sub(black[c]))).sum();
+            let alpha = 255 - (difference + 1) / 3;
+            *white = image::Rgba([0, 0, 0, alpha as u8]);
+            if alpha > 0 {
+                for c in channels {
+                    white[c] = ((u16::from(black[c]) * 255 / alpha).min(255)) as u8;
+                }
+            }
+        }
+    }
+    if pixels.dimensions() != (setup.width, setup.height) {
+        pixels = image::imageops::resize(&pixels, setup.width, setup.height, image::imageops::FilterType::Triangle);
+    }
+    if let Some(color) = setup.background() {
+        for pixel in pixels.pixels_mut() {
+            let mut background = image::Rgba([color.r(), color.g(), color.b(), 255]);
+            background.blend(pixel);
+            *pixel = background;
+        }
+    }
+
+    match setup.format {
+        ExportFormat::Png => Fig::encode_export_png(&pixels, setup.dpi),
+        ExportFormat::Jpeg => {
+            let mut output = std::io::Cursor::new(Vec::new());
+            image::DynamicImage::ImageRgba8(pixels).into_rgb8()
+                .write_to(&mut output, image::ImageFormat::Jpeg)
+                .map_err(|error| error.to_string())?;
+            let mut bytes = output.into_inner();
+            // The image encoder writes a JFIF APP0 header as the first segment.
+            if !bytes.starts_with(b"\xff\xd8\xff\xe0\x00\x10JFIF\0") || bytes.len() < 20 {
+                return Err("Cabeçalho JFIF ausente no JPEG.".into());
+            }
+            bytes[13] = 1; // dots per inch
+            bytes[14..16].copy_from_slice(&setup.dpi.to_be_bytes());
+            bytes[16..18].copy_from_slice(&setup.dpi.to_be_bytes());
+            Ok(bytes)
+        }
+        _ => Err("O formato selecionado exige um render vetorial.".into()),
+    }
+}
+
+#[cfg(test)]
+mod export_setup_tests {
+    use super::{export_file_name, finish_raster, ExportFormat, ExportSetup};
+    use eframe::egui::Color32;
+
+    fn setup(format: ExportFormat) -> ExportSetup {
+        ExportSetup {
+            width: 12,
+            height: 9,
+            dpi: 150,
+            format,
+            background: Color32::WHITE,
+            transparent: true,
+        }
+    }
+
+    #[test]
+    fn export_setup_names_follow_the_selected_format() {
+        for (format, expected) in [
+            (ExportFormat::Png, "figure7.png"),
+            (ExportFormat::Jpeg, "figure7.jpg"),
+            (ExportFormat::Svg, "figure7.svg"),
+            (ExportFormat::Pdf, "figure7.pdf"),
+        ] {
+            assert_eq!(export_file_name(7, setup(format)), expected);
+        }
+    }
+
+    #[test]
+    fn export_setup_rust_capture_recovers_transparency() {
+        let white = image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 127, 127, 255]));
+        let black = image::RgbaImage::from_pixel(1, 1, image::Rgba([128, 0, 0, 255]));
+        let png = finish_raster(setup(ExportFormat::Png), Ok(white), Some(black)).unwrap();
+        let decoded = image::load_from_memory(&png).unwrap().into_rgba8();
+        assert_eq!(decoded[(0, 0)].0, [255, 0, 0, 128]);
+    }
+
+    #[test]
+    fn export_setup_raster_encodes_dimensions_density_and_background() {
+        let source = || image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 0, 0, 0]));
+        let png = finish_raster(setup(ExportFormat::Png), Ok(source()), None).unwrap();
+        let decoded = image::load_from_memory(&png).unwrap().into_rgba8();
+        assert_eq!(decoded.dimensions(), (12, 9));
+        assert_eq!(decoded[(0, 0)][3], 0);
+        assert_eq!(&png[37..50], b"pHYs\x00\x00\x17\x12\x00\x00\x17\x12\x01");
+
+        if image::ImageFormat::Jpeg.writing_enabled() {
+            let jpeg = finish_raster(setup(ExportFormat::Jpeg), Ok(source()), None).unwrap();
+            let decoded = image::load_from_memory(&jpeg).unwrap().into_rgb8();
+            assert_eq!(decoded.dimensions(), (12, 9));
+            assert_eq!(decoded[(0, 0)].0, [255, 255, 255]);
+            assert_eq!(&jpeg[13..18], &[1, 0, 150, 0, 150]);
+        }
+    }
 }
 
 impl MATCraft {

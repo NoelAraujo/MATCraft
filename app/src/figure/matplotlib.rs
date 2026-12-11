@@ -53,6 +53,7 @@ impl Fig {
                 ls.iter()
                     .enumerate()
                     .map(|(i, l)| LineProps {
+                        id: 0,
                         color: l["color"].as_str().and_then(unhex).unwrap_or(ORDER[i % ORDER.len()]),
                         width: l["width"].as_f64().unwrap_or(1.5) as f32,
                         dash: Dash::ALL.into_iter().find(|d| d.spec() == l["dash"]).unwrap_or(Dash::Solid),
@@ -61,7 +62,8 @@ impl Fig {
                     .collect()
             })
             .filter(|v: &Vec<LineProps>| !v.is_empty())
-            .unwrap_or_else(|| vec![LineProps { color: ORDER[0], width: 0.5, dash: Dash::Solid, marker: Marker::None }]);
+            .unwrap_or_else(|| vec![LineProps { id: 0, color: ORDER[0], width: 0.5, dash: Dash::Solid, marker: Marker::None }]);
+        self.ensure_series_ids();
         self.kernel_sent = self.kernel_props();
     }
 

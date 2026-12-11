@@ -14,7 +14,7 @@ impl Lang {
     /// A linguagem do código gerado para figuras (Show Code / Generate Function); sem kernel conhecido, Python.
     pub fn plot_lang(self) -> Lang {
         match self {
-            Lang::Matlab | Lang::Other => Lang::Python,
+            Lang::Other => Lang::Python,
             l => l,
         }
     }

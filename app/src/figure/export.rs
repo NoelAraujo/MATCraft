@@ -37,6 +37,91 @@ pub fn pdf_from_rgb(rgb: &[u8], w: usize, h: usize) -> Vec<u8> {
     out
 }
 
+impl Fig {
+    pub(crate) fn paint_for_export(&self, painter: &egui::Painter, rect: egui::Rect, background: Color32) -> super::FigLayout {
+        let clip = painter.clip_rect().intersect(rect);
+        let layer = painter.layer_id();
+        // The figure painter emits the canvas background first.
+        let first = painter.ctx().graphics_mut(|layers| layers.entry(layer).next_idx());
+        let layout = super::paint(self, painter, rect, None);
+        painter.ctx().graphics_mut(|layers| {
+            layers.entry(layer).set(first, clip, egui::Shape::rect_filled(rect, 0.0, background));
+        });
+        layout
+    }
+
+    pub(crate) fn export_raster(&self, size: [usize; 2]) -> Result<image::RgbaImage, String> {
+        let render = self.current_render().ok_or("A figura ainda não foi renderizada.")?;
+        if let Some(svg) = &render.svg {
+            let pixmap = svg.render(size).ok_or("Não foi possível rasterizar o SVG.")?;
+            let bytes = pixmap.pixels().iter().flat_map(|p| {
+                let rgba = p.demultiply();
+                [rgba.red(), rgba.green(), rgba.blue(), rgba.alpha()]
+            }).collect();
+            return image::RgbaImage::from_raw(size[0] as u32, size[1] as u32, bytes)
+                .ok_or_else(|| "Dimensões inválidas para a imagem.".into());
+        }
+        image::load_from_memory(&render.png).map(|image| image.into_rgba8()).map_err(|error| error.to_string())
+    }
+
+    pub(crate) fn export_svg(&self, [width, height]: [usize; 2], dpi: u16, background: Option<Color32>) -> Result<Vec<u8>, String> {
+        use resvg::usvg;
+        use std::sync::OnceLock;
+
+        static FONTS: OnceLock<std::sync::Arc<usvg::fontdb::Database>> = OnceLock::new();
+        let svg = self.current_render().and_then(|render| render.svg.as_ref())
+            .ok_or("O render atual não fornece SVG vetorial.")?;
+        let fonts = FONTS.get_or_init(|| {
+            let mut fonts = usvg::fontdb::Database::new();
+            fonts.load_system_fonts();
+            fonts.into()
+        });
+        let mut options = usvg::Options { fontdb: fonts.clone(), ..Default::default() };
+        options.image_href_resolver.resolve_string = Box::new(|_, _| None);
+        let tree = usvg::Tree::from_data(&svg.bytes, &options).map_err(|error| error.to_string())?;
+        let source = tree.to_string(&usvg::WriteOptions::default());
+        let size = tree.size();
+        let (w, h) = (size.width(), size.height());
+        let physical_width = width as f64 / f64::from(dpi);
+        let physical_height = height as f64 / f64::from(dpi);
+        let background = background.map_or_else(String::new, |color| {
+            format!(r#"<rect width="{w}" height="{h}" fill="{}"/>"#, hex(color))
+        });
+        Ok(format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="{physical_width}in" height="{physical_height}in" viewBox="0 0 {w} {h}" preserveAspectRatio="none">{background}{source}</svg>"#
+        ).into_bytes())
+    }
+
+    pub(crate) fn encode_export_png(image: &image::RgbaImage, dpi: u16) -> Result<Vec<u8>, String> {
+        use image::ImageEncoder;
+
+        let mut bytes = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut bytes)
+            .write_image(image.as_raw(), image.width(), image.height(), image::ExtendedColorType::Rgba8)
+            .map_err(|error| error.to_string())?;
+
+        // pHYs follows IHDR and stores pixels per metre.
+        let density = (f64::from(dpi) / 0.0254).round() as u32;
+        let mut chunk = Vec::with_capacity(21);
+        chunk.extend(9_u32.to_be_bytes());
+        chunk.extend(b"pHYs");
+        chunk.extend(density.to_be_bytes());
+        chunk.extend(density.to_be_bytes());
+        chunk.push(1);
+        let mut crc = u32::MAX;
+        for &byte in &chunk[4..] {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                let polynomial = if crc & 1 == 1 { 0xedb8_8320 } else { 0 };
+                crc = (crc >> 1) ^ polynomial;
+            }
+        }
+        chunk.extend((!crc).to_be_bytes());
+        bytes.splice(33..33, chunk);
+        Ok(bytes)
+    }
+}
+
 pub fn hex(c: Color32) -> String {
     format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())
 }
@@ -64,7 +149,8 @@ pub fn to_json(f: &Fig) -> serde_json::Value {
         "axes_color": hex(f.axes_color), "edge_color": hex(f.edge_color), "axes_width": f.axes_width,
         "font_size": f.font_size, "font_name": f.font_name, "title_bold": f.title_bold, "title_italic": f.title_italic,
         "dark": f.dark, "colormap": f.colormap.label(),
-        "lines": f.lines.iter().map(|l| serde_json::json!({"color": hex(l.color), "width": l.width, "dash": l.dash.spec(), "marker": l.marker.spec()})).collect::<Vec<_>>(),
+        "lines": f.lines.iter().map(|l| serde_json::json!({"id": l.id, "color": hex(l.color), "width": l.width, "dash": l.dash.spec(), "marker": l.marker.spec()})).collect::<Vec<_>>(),
+        "next_series_id": f.next_series_id,
         "fits": f.fits.iter().map(|k| match k { FitKind::Spline => "spline".to_string(), FitKind::Pchip => "pchip".to_string(), FitKind::Poly(n) => format!("poly{n}") }).collect::<Vec<_>>(),
         "fit_digits": f.fit_digits, "show_eq": f.show_eq, "show_r2": f.show_r2, "show_norm": f.show_norm,
         "view": f.view, "az": f.az, "el": f.el,
@@ -108,6 +194,9 @@ pub fn from_json(v: &serde_json::Value, number: usize) -> Option<Fig> {
     if let Some(ls) = v["lines"].as_array() {
         for (i, l) in ls.iter().enumerate() {
             if let Some(lp) = f.lines.get_mut(i) {
+                // `id` ausente (figura salva antes do id estável) fica 0 e é preenchido por
+                // `ensure_series_ids` no fim da leitura, na ordem atual.
+                lp.id = l["id"].as_u64().unwrap_or(0);
                 lp.color = l["color"].as_str().and_then(unhex).unwrap_or(lp.color);
                 lp.width = l["width"].as_f64().unwrap_or(0.5) as f32;
                 lp.dash = Dash::ALL.into_iter().find(|d| d.spec() == l["dash"]).unwrap_or(Dash::Solid);
@@ -115,6 +204,8 @@ pub fn from_json(v: &serde_json::Value, number: usize) -> Option<Fig> {
             }
         }
     }
+    f.next_series_id = v["next_series_id"].as_u64().filter(|id| *id > 0).unwrap_or(crate::figure::model::first_series_id());
+    f.ensure_series_ids();
     if let Some(fs) = v["fits"].as_array() {
         f.fits = fs
             .iter()
@@ -140,6 +231,26 @@ pub fn from_json(v: &serde_json::Value, number: usize) -> Option<Fig> {
         .filter(|index| *index < STAT_NAMES.len())
         .collect();
     Some(f)
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::Fig;
+    use eframe::egui::Color32;
+
+    #[test]
+    fn export_setup_svg_preserves_vectors_and_sets_physical_size() {
+        let source = br#"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><path d="M0 0H40V40H0Z" fill="red"/></svg>"#;
+        let fig = Fig::from_image_output(1, "script", source.to_vec(), true).unwrap();
+        let output = fig.export_svg([1200, 900], 150, Some(Color32::BLUE)).unwrap();
+        let svg = super::super::svg::SvgImage::parse(output.clone()).unwrap();
+        let pixels = svg.render([120, 90]).unwrap();
+        assert_eq!(pixels.pixel(20, 45).unwrap().red(), 255);
+        assert_eq!(pixels.pixel(100, 45).unwrap().blue(), 255);
+        let output = String::from_utf8(output).unwrap();
+        assert!(output.contains(r#"width="8in" height="6in""#));
+        assert!(output.contains("<path"));
+    }
 }
 
 #[cfg(test)]

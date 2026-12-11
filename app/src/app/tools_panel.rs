@@ -1,4 +1,7 @@
 use super::*;
+use super::menus::{
+    copy_menu_item, dialog_button, dialog_close_button, dialog_escape, dialog_field, dialog_window, field_entered, initial_focus,
+};
 
 #[derive(Default)]
 pub(super) struct ToolPanels {
@@ -22,6 +25,14 @@ pub(super) struct ToolPanels {
     results: Vec<FileMatch>,
     quick: Option<QuickFile>,
     replace_preview: Option<Vec<ReplacementFile>>,
+    preview_scan: Option<PreviewScan>,
+    preview_skipped: usize,
+    preview_close_requested: bool,
+    preview_error: Option<&'static str>,
+    apply_pending: usize,
+    apply_changed: usize,
+    apply_skipped: usize,
+    replacing_one_file: bool,
     selected: Option<PathBuf>,
     searched: bool,
     package_filter: String,
@@ -56,9 +67,19 @@ struct ReplacementFile {
     replacement: String,
 }
 
+struct PreviewScan {
+    paths: std::collections::VecDeque<PathBuf>,
+    pattern: regex::Regex,
+    replacement: String,
+    bytes: usize,
+    reading: bool,
+}
+
 struct QuickFile {
     query: String,
-    focus: bool,
+    done: bool,
+    opening: bool,
+    close_after_search: bool,
     job: SearchJob,
 }
 
@@ -119,6 +140,7 @@ struct ToolPlacement {
     right: bool,
     floating: bool,
     wide: bool,
+    close_when_idle: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -419,46 +441,104 @@ impl MATCraft {
 
     pub(super) fn open_quick_file(&mut self) {
         // A lista de nomes é uma busca só no nome, feita pela plataforma como as demais.
+        if self.tool_panels.quick.is_some() { return; }
         let mut options = crate::platform::search_options(false, false, true, true, true, Vec::new());
         options.max_results = 20_000;
         let token = self.platform.search_start(&self.cwd, "", &options);
-        self.tool_panels.quick = Some(QuickFile { query: String::new(), focus: true, job: SearchJob::new(token) });
+        self.tool_panels.quick = Some(QuickFile { query: String::new(), done: false, opening: false, close_after_search: false, job: SearchJob::new(token) });
     }
 
     pub(super) fn quick_file_window(&mut self, ctx: &egui::Context) {
         let Some(mut quick) = self.tool_panels.quick.take() else { return };
-        let (done, error) = collect_search(&self.platform, &mut quick.job);
-        if let Some(error) = error {
-            self.toast(format!("Falha ao listar arquivos: {error}"));
+        if !quick.done {
+            let (done, error) = collect_search(&self.platform, &mut quick.job);
+            quick.done = done;
+            if let Some(error) = error {
+                self.toast(format!("Falha ao listar arquivos: {error}"));
+            }
+            if done {
+                if quick.close_after_search { return; }
+                quick.job.files.sort_by(|a, b| a.path.cmp(&b.path));
+            }
         }
-        if !done {
-            ctx.request_repaint();
-        }
+        let pending = !quick.done || quick.opening;
         let mut open = true;
         let mut chosen = None;
-        egui::Window::new("Go to File").open(&mut open).default_width(380.0).show(ctx, |ui| {
-            let field = ui.add(egui::TextEdit::singleline(&mut quick.query).hint_text("Nome do arquivo"));
-            if quick.focus {
-                field.request_focus();
-                quick.focus = false;
-            }
+        let mut close = false;
+        let window = dialog_window("Go to File", 380.0);
+        let window = if pending { window } else { window.open(&mut open) };
+        window.show(ctx, |ui| {
+            let escape = dialog_escape(ui);
+            let field = dialog_field(ui, &mut quick.query, |value| egui::TextEdit::singleline(value).hint_text("Nome do arquivo"));
+            initial_focus(&field);
             let query = quick.query.to_lowercase();
-            let enter = field.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+            let enter = field_entered(&field);
+            if pending {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(if quick.opening { "Abrindo arquivo..." } else { "Listando arquivos..." });
+                    if !quick.done && ui.button("Stop").clicked() {
+                        self.platform.search_cancel(quick.job.token);
+                    }
+                });
+            }
             egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                 for (i, result) in quick.job.files.iter().filter(|result| {
                     result.path.file_name().is_some_and(|name| name.to_string_lossy().to_lowercase().contains(&query))
                 }).take(100).enumerate() {
                     let label = result.path.strip_prefix(&self.cwd).unwrap_or(&result.path).display().to_string();
-                    if ui.add(egui::Button::new(label).truncate()).clicked() || (i == 0 && enter) {
+                    let row = if pending {
+                        ui.add(egui::Label::new(label).truncate().sense(Sense::click()))
+                            .on_hover_text("Aguarde a operação atual.")
+                    } else {
+                        ui.add(egui::Button::new(label).truncate())
+                    };
+                    if !pending && (row.clicked() || (i == 0 && enter)) {
                         chosen = Some(result.path.clone());
                     }
+                    row.context_menu(|ui| {
+                        if dialog_button(ui, "Abrir", pending.then_some("Aguarde a operação atual.")).clicked() {
+                            chosen = Some(result.path.clone());
+                            ui.close();
+                        }
+                        copy_menu_item(ui, "Copiar caminho", &result.path.to_string_lossy());
+                    });
                 }
             });
+            if !quick.done && escape && !quick.close_after_search {
+                quick.close_after_search = true;
+                self.platform.search_cancel(quick.job.token);
+            }
+            if !pending {
+                close = ui.button("Fechar").clicked() || escape;
+            }
+            if enter && chosen.is_none() { field.request_focus(); }
         });
         if let Some(path) = chosen {
-            self.actions.push(Action::OpenFile(path));
-        } else if open && !ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
+            if self.scripts.iter().any(|script| script.path.as_ref() == Some(&path)) {
+                self.open_file(path);
+            } else {
+                quick.opening = true;
+                self.tool_panels.quick = Some(quick);
+                let file = path.clone();
+                self.read_tool_file(path, move |app, result| match result {
+                    Ok(text) => {
+                        app.apply_opened_text(file, text);
+                        app.tool_panels.quick = None;
+                    }
+                    Err(error) => {
+                        if let Some(quick) = &mut app.tool_panels.quick {
+                            quick.opening = false;
+                        }
+                        app.toast(format!("Não foi possível abrir {}: {error}", file.display()));
+                    }
+                });
+            }
+        } else if open && !close {
             self.tool_panels.quick = Some(quick);
+            if pending {
+                ctx.request_repaint();
+            }
         }
     }
 
@@ -487,6 +567,19 @@ impl MATCraft {
         }
     }
 
+    pub(super) fn poll_find_files(&mut self, ctx: &egui::Context) {
+        let Some(job) = self.tool_panels.search.as_mut() else { return };
+        let (done, error) = collect_search(&self.platform, job);
+        if done {
+            self.tool_panels.results = self.tool_panels.search.take().expect("busca em andamento").finish();
+        } else {
+            ctx.request_repaint();
+        }
+        if let Some(error) = error {
+            self.toast(format!("Falha na busca: {error}"));
+        }
+    }
+
     fn find_files_window(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
         let mut open = true;
         let mut replace = None;
@@ -496,25 +589,9 @@ impl MATCraft {
         let mut save_settings: Option<SavedSearch> = None;
         let mut load_search = false;
         let mut export_results: Option<String> = None;
-        // Recolhe as partes que chegaram do servidor (ou do disco, no desktop) antes de desenhar.
-        let mut search_error = None;
-        {
-            let platform = &self.platform;
-            let tools = &mut self.tool_panels;
-            if let Some(job) = tools.search.as_mut() {
-                let (done, error) = collect_search(platform, job);
-                search_error = error;
-                if done {
-                    let job = tools.search.take().expect("busca em andamento");
-                    tools.results = job.finish();
-                }
-            }
-        }
-        if let Some(error) = search_error {
-            self.toast(format!("Falha na busca: {error}"));
-        }
         let tools = &mut self.tool_panels;
-        tool_panel(ui, inline, "find_files", "Find Files", &mut open, &mut tools.placement, |ui| {
+        let busy = tools.search.is_some() || tools.replacing_one_file || tools.replace_preview.is_some() || tools.apply_pending > 0;
+        tool_panel(ui, inline, "find_files", "Find Files", &mut open, &mut tools.placement, busy, |ui| {
             let field_width = (ui.available_width() - 166.0).max(44.0);
             let mut start_search = false;
             ui.horizontal(|ui| {
@@ -533,15 +610,21 @@ impl MATCraft {
                     points.into_iter().map(|point| center + point).collect(), crate::theme::muted(), Stroke::NONE,
                 ));
                 let query = find_files_field(ui, &mut tools.query, "Find", field_width, 19);
-                let ready = !tools.query.trim().is_empty() && tools.search.is_none()
-                    && !(tools.exclude_filenames && tools.names_only);
+                initial_focus(&query);
+                let reason = if busy { Some("Aguarde a operação atual.") }
+                    else if tools.query.trim().is_empty() { Some("Informe o texto da busca.") }
+                    else if tools.exclude_filenames && tools.names_only { Some("Selecione onde buscar nos filtros.") }
+                    else { None };
+                let ready = reason.is_none();
                 let glass = egui::Rect::from_center_size(pos2(query.rect.right() - 9.0, query.rect.center().y), vec2(15.0, 15.0));
                 let search_icon = ui.interact(glass, query.id.with("search_icon"), if ready { Sense::click() } else { Sense::hover() });
                 icons::paint(ui.painter(), glass, Icon::Search, crate::theme::muted());
-                let search_button = find_files_button(ui, "Search", ready);
-                start_search = search_icon.on_hover_text("Search").clicked()
+                let search_button = find_files_button(ui, "Search", reason);
+                let enter = field_entered(&query);
+                if enter { query.request_focus(); }
+                start_search = search_icon.on_hover_text(reason.unwrap_or("Search")).clicked()
                     || search_button.clicked()
-                    || (ready && query.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)));
+                    || (ready && enter);
                 ui.toggle_value(&mut tools.case_sensitive, "Aa").on_hover_text("Diferenciar maiúsculas e minúsculas");
                 ui.toggle_value(&mut tools.whole_word, "Ab").on_hover_text("Buscar palavras inteiras");
                 let (rect, filter) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
@@ -624,12 +707,19 @@ impl MATCraft {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     ui.add_space(16.0);
-                    find_files_field(ui, &mut tools.replacement, "Replace", field_width, 4);
-                    let enabled = tools.selected.is_some() && !tools.query.trim().is_empty();
-                    if find_files_button(ui, "Replace", enabled).on_hover_text("Substituir a primeira ocorrência no arquivo selecionado").clicked() {
+                    let field = find_files_field(ui, &mut tools.replacement, "Replace", field_width, 4);
+                    let reason = if busy { Some("Aguarde a operação atual.") }
+                        else if tools.selected.is_none() { Some("Selecione um arquivo nos resultados.") }
+                        else if tools.query.trim().is_empty() { Some("Informe o texto da busca.") }
+                        else { None };
+                    let enter = field_entered(&field);
+                    if enter { field.request_focus(); }
+                    if find_files_button(ui, "Replace", reason).on_hover_text("Substituir a primeira ocorrência no arquivo selecionado").clicked()
+                        || (reason.is_none() && enter)
+                    {
                         replace = Some(false);
                     }
-                    if find_files_button(ui, "Replace All", enabled).on_hover_text("Substituir todas as ocorrências no arquivo selecionado").clicked() {
+                    if find_files_button(ui, "Replace All", reason).on_hover_text("Substituir todas as ocorrências no arquivo selecionado").clicked() {
                         replace = Some(true);
                     }
                 });
@@ -657,6 +747,13 @@ impl MATCraft {
                 tools.results.clear();
                 tools.selected = None;
             }
+            if tools.replacing_one_file {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label("Aplicando substituição...");
+                });
+                ui.ctx().request_repaint();
+            }
             if tools.search.is_some() {
                 ui.horizontal(|ui| {
                     ui.spinner();
@@ -676,13 +773,16 @@ impl MATCraft {
             }
             if !tools.results.is_empty() {
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Clear").clicked() {
+                    if dialog_button(ui, "Clear", busy.then_some("Aguarde a operação atual.")).clicked() {
                         tools.results.clear();
                         tools.selected = None;
                         tools.searched = false;
                     }
                     ui.toggle_value(&mut tools.collapsed, "Collapse");
-                    if ui.button("Review Replace in Files…").clicked() {
+                    let reason = if busy { Some("Aguarde a operação atual.") }
+                        else if tools.query.trim().is_empty() { Some("Informe o texto da busca.") }
+                        else { None };
+                    if dialog_button(ui, "Review Replace in Files…", reason).clicked() {
                         preview = true;
                     }
                     if ui.button("Export…").clicked() {
@@ -712,13 +812,17 @@ impl MATCraft {
                     let relative = tools.result_root.as_ref().and_then(|root| path.strip_prefix(root).ok()).unwrap_or(path);
                     let row = ui.add(egui::Button::selectable(tools.selected.as_ref() == Some(path), relative.display().to_string()).truncate())
                         .on_hover_text(path.display().to_string());
-                    if row.clicked() {
+                    if row.clicked() || row.secondary_clicked() {
                         tools.selected = Some(path.clone());
                     }
                     if row.double_clicked() {
                         self.actions.push(Action::OpenFile(path.clone()));
                     }
                     row.context_menu(|ui| {
+                        if ui.button("Abrir arquivo").clicked() {
+                            self.actions.push(Action::OpenFile(path.clone()));
+                            ui.close();
+                        }
                         if let Some(parent) = path.parent() {
                             if ui.button("Abrir pasta do arquivo").clicked() {
                                 self.actions.push(Action::ChangeDir(parent.to_path_buf()));
@@ -734,9 +838,17 @@ impl MATCraft {
                         ui.indent(path, |ui| {
                             for (line, snippet) in result.lines.iter().take(DRAWN_LINES) {
                                 let label = format!("{}: {snippet}", line + 1);
-                                if ui.add(egui::Button::new(&label).truncate()).on_hover_text(label).clicked() {
+                                let row = ui.add(egui::Button::new(&label).truncate()).on_hover_text(&label);
+                                if row.clicked() {
                                     self.actions.push(Action::OpenAtLine(path.clone(), *line));
                                 }
+                                row.context_menu(|ui| {
+                                    if ui.button("Abrir nesta linha").clicked() {
+                                        self.actions.push(Action::OpenAtLine(path.clone(), *line));
+                                        ui.close();
+                                    }
+                                    copy_menu_item(ui, "Copiar ocorrência", snippet);
+                                });
                             }
                         });
                     }
@@ -795,121 +907,292 @@ impl MATCraft {
     }
 
     fn prepare_replace_preview(&mut self) {
-        let tools = &self.tool_panels;
-        if tools.query.trim().is_empty() { return }
+        let tools = &mut self.tool_panels;
         let Ok(pattern) = search_pattern(&tools.query, tools.case_sensitive, tools.whole_word) else { return };
-        let mut preview = Vec::new();
-        let mut budget = 16 * 1024 * 1024;
-        for result in &tools.results {
-            let path = &result.path;
-            let original = if let Some(script) = self.scripts.iter().find(|script| script.path.as_ref() == Some(path)) {
-                script.text.clone()
-            } else {
-                if !std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.len() <= 2 * 1024 * 1024) {
-                    continue;
-                }
-                let Ok(text) = std::fs::read_to_string(path) else { continue };
-                text.replace("\r\n", "\n")
+        tools.replace_preview = Some(Vec::new());
+        tools.preview_scan = Some(PreviewScan {
+            paths: tools.results.iter().map(|result| result.path.clone()).collect(),
+            pattern,
+            replacement: tools.replacement.clone(),
+            bytes: 0,
+            reading: false,
+        });
+        tools.preview_error = None;
+        tools.preview_skipped = 0;
+        tools.preview_close_requested = false;
+    }
+
+    fn poll_replace_preview(&mut self) {
+        // Limita o trabalho por quadro no desktop e mantém uma leitura por vez na web.
+        for _ in 0..8 {
+            let Some(scan) = &mut self.tool_panels.preview_scan else { break };
+            if scan.reading { break; }
+            let Some(path) = scan.paths.pop_front() else {
+                self.tool_panels.preview_scan = None;
+                break;
             };
-            if original.len() > budget {
-                self.toast("A prévia excede 16 MB. Restrinja a busca.".into());
-                return;
-            }
-            budget -= original.len();
-            let matches: Vec<_> = pattern.find_iter(&original).take(10_001).map(|matched| (matched.range(), true)).collect();
-            if matches.len() > 10_000 {
-                self.toast("Há mais de 10.000 ocorrências em um arquivo. Restrinja a busca.".into());
-                return;
-            }
-            if !matches.is_empty() {
-                preview.push(ReplacementFile { path: path.clone(), original, matches, replacement: tools.replacement.clone() });
-            }
-        }
-        if preview.is_empty() {
-            self.toast("Nenhuma ocorrência de texto nos arquivos da busca.".into());
-        } else {
-            self.tool_panels.replace_preview = Some(preview);
+            scan.reading = true;
+            self.read_replacement_text(path.clone(), true, move |app, result| {
+                let tools = &mut app.tool_panels;
+                let scan = tools.preview_scan.as_mut().expect("prévia em andamento");
+                scan.reading = false;
+                let Ok(original) = result else {
+                    tools.preview_skipped += 1;
+                    return;
+                };
+                scan.bytes += original.len();
+                if scan.bytes > 16 * 1024 * 1024 {
+                    tools.preview_error = Some("A prévia excede 16 MB. Restrinja a busca.");
+                    scan.paths.clear();
+                    return;
+                }
+                let matches: Vec<_> = scan.pattern.find_iter(&original).take(10_001)
+                    .map(|matched| (matched.range(), true)).collect();
+                if matches.len() > 10_000 {
+                    tools.preview_error = Some("Há mais de 10.000 ocorrências em um arquivo. Restrinja a busca.");
+                    scan.paths.clear();
+                } else if !matches.is_empty() {
+                    if let Some(files) = &mut tools.replace_preview {
+                        files.push(ReplacementFile { path, original, matches, replacement: scan.replacement.clone() });
+                    }
+                }
+            });
         }
     }
 
     pub(super) fn replacement_window(&mut self, ctx: &egui::Context) {
+        self.poll_replace_preview();
         let Some(mut files) = self.tool_panels.replace_preview.take() else { return };
+        let tools = &mut self.tool_panels;
+        let pending = tools.preview_scan.is_some() || tools.apply_pending > 0;
+        if !pending && tools.preview_close_requested { return; }
         let mut open = true;
         let mut apply = false;
-        egui::Window::new("Review Replace in Files").open(&mut open).default_width(550.0).show(ctx, |ui| {
-            ui.label("As alterações serão abertas no editor. Revise e salve os arquivos para gravá-las.");
-            egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
-                for file in &mut files {
-                    ui.collapsing(format!("{} · {}", file.path.display(), file.matches.len()), |ui| {
-                        ui.horizontal(|ui| {
-                            if ui.button("Selecionar todas").clicked() {
-                                for (_, selected) in &mut file.matches { *selected = true; }
-                            }
-                            if ui.button("Desmarcar todas").clicked() {
-                                for (_, selected) in &mut file.matches { *selected = false; }
+        let mut close = false;
+        let window = dialog_window("Review Replace in Files", 550.0);
+        let window = if pending { window } else { window.open(&mut open) };
+        window.show(ctx, |ui| {
+            let escape = dialog_escape(ui);
+            if pending {
+                tools.preview_close_requested |= escape;
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(if tools.apply_pending > 0 { "Aplicando substituições..." } else { "Preparando a prévia..." });
+                });
+                return;
+            }
+            if let Some(error) = tools.preview_error {
+                ui.label(error);
+            } else if files.is_empty() {
+                ui.label("Nenhuma ocorrência de texto nos arquivos da busca.");
+            } else {
+                ui.label("As alterações serão abertas no editor. Revise e salve os arquivos para gravá-las.");
+                egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
+                    for file in &mut files {
+                        let group = ui.collapsing(format!("{} · {}", file.path.display(), file.matches.len()), |ui| {
+                            ui.horizontal(|ui| {
+                                if ui.button("Selecionar todas").clicked() {
+                                    for (_, selected) in &mut file.matches { *selected = true; }
+                                }
+                                if ui.button("Desmarcar todas").clicked() {
+                                    for (_, selected) in &mut file.matches { *selected = false; }
+                                }
+                            });
+                            for (range, selected) in &mut file.matches {
+                                let matched = &file.original[range.clone()];
+                                let sample: String = matched.chars().take(80).collect();
+                                ui.checkbox(selected, format!("{} → {}", sample, file.replacement)).context_menu(|ui| {
+                                    copy_menu_item(ui, "Copiar ocorrência original", matched);
+                                    copy_menu_item(ui, "Copiar substituição", &file.replacement);
+                                });
                             }
                         });
-                        for (range, selected) in &mut file.matches {
-                            let matched = &file.original[range.clone()];
-                            let sample: String = matched.chars().take(80).collect();
-                            ui.checkbox(selected, format!("{} → {}", sample, file.replacement));
-                        }
-                    });
-                }
-            });
+                        group.header_response.context_menu(|ui| {
+                            copy_menu_item(ui, "Copiar caminho", &file.path.to_string_lossy());
+                        });
+                    }
+                });
+            }
+            if tools.preview_skipped > 0 {
+                ui.label(format!("{} arquivo(s) ignorado(s) por tamanho ou falha de leitura.", tools.preview_skipped));
+            }
             let total = files.iter().flat_map(|file| &file.matches).filter(|(_, selected)| *selected).count();
-            apply = ui.add_enabled(total != 0, egui::Button::new(format!("Aplicar {total} ocorrência(s) no editor"))).clicked();
+            let reason = tools.preview_error.or((total == 0).then_some("Selecione pelo menos uma ocorrência."));
+            (apply, close) = ui.horizontal(|ui| {
+                let apply = dialog_button(ui, format!("Aplicar {total} ocorrência(s) no editor"), reason).clicked();
+                let cancel = if total == 0 {
+                    dialog_close_button(ui)
+                } else {
+                    let cancel = ui.button("Cancelar");
+                    initial_focus(&cancel);
+                    cancel.clicked()
+                };
+                (apply, cancel)
+            }).inner;
+            close |= escape;
         });
         if apply {
-            let mut changed = 0;
-            let mut skipped = 0;
-            for file in files {
-                if !file.matches.iter().any(|(_, selected)| *selected) { continue }
-                self.open_file(file.path.clone());
-                let Some(i) = self.cur_script().filter(|&i| self.scripts[i].path.as_ref() == Some(&file.path)) else {
-                    skipped += 1;
-                    continue;
-                };
-                let script = &mut self.scripts[i];
-                if script.text != file.original {
-                    skipped += 1;
-                    continue;
-                }
-                for (range, selected) in file.matches.into_iter().rev() {
-                    if selected { script.text.replace_range(range, &file.replacement); }
-                }
-                if script.text != file.original {
-                    script.dirty = true;
-                    changed += 1;
-                }
-            }
-            self.toast(format!("{changed} arquivo(s) alterado(s) no editor, {skipped} ignorado(s)."));
-        } else if open {
+            self.apply_replace_preview(files);
+        } else if open && !close {
             self.tool_panels.replace_preview = Some(files);
+            if pending {
+                ctx.request_repaint();
+            }
         }
     }
 
-    fn replace_in_search_result(&mut self, all: bool) {
-        let Some(path) = self.tool_panels.selected.clone() else { return };
-        self.open_file(path.clone());
-        let Some(i) = self.cur_script().filter(|i| self.scripts[*i].path.as_ref() == Some(&path)) else { return };
-        let script = &mut self.scripts[i];
-        let query = &self.tool_panels.query;
-        let replacement = &self.tool_panels.replacement;
-        let Ok(pattern) = search_pattern(query, self.tool_panels.case_sensitive, self.tool_panels.whole_word) else { return };
-        let replacement = regex::NoExpand(replacement);
-        let text = if all {
-            pattern.replace_all(&script.text, replacement)
-        } else {
-            pattern.replace(&script.text, replacement)
-        };
-        if text != script.text {
-            script.text = text.into_owned();
-            script.dirty = true;
-            self.toast("Substituição feita no editor. Salve o arquivo para gravar.".into());
-        } else {
-            self.toast("O texto buscado não aparece no documento.".into());
+    fn apply_replace_preview(&mut self, mut files: Vec<ReplacementFile>) {
+        files.retain(|file| file.matches.iter().any(|(_, selected)| *selected));
+        self.tool_panels.replace_preview = Some(Vec::new());
+        self.tool_panels.apply_pending = files.len();
+        self.tool_panels.apply_changed = 0;
+        self.tool_panels.apply_skipped = 0;
+        for file in files {
+            self.read_replacement_text(file.path.clone(), true, move |app, result| {
+                if result.as_ref().is_ok_and(|text| *text == file.original) {
+                    let mut text = file.original.clone();
+                    for (range, selected) in file.matches.into_iter().rev() {
+                        if selected { text.replace_range(range, &file.replacement); }
+                    }
+                    if text != file.original {
+                        if app.update_replacement_editor(file.path, file.original, text) {
+                            app.tool_panels.apply_changed += 1;
+                        } else {
+                            app.tool_panels.apply_skipped += 1;
+                        }
+                    }
+                } else {
+                    app.tool_panels.apply_skipped += 1;
+                }
+                let tools = &mut app.tool_panels;
+                tools.apply_pending -= 1;
+                if tools.apply_pending == 0 {
+                    tools.replace_preview = None;
+                    let changed = tools.apply_changed;
+                    let skipped = tools.apply_skipped;
+                    app.toast(format!("{changed} arquivo(s) alterado(s) no editor, {skipped} ignorado(s)."));
+                }
+            });
         }
+    }
+
+    fn read_tool_file(&mut self, path: PathBuf, completion: impl FnOnce(&mut Self, Result<String, String>) + 'static) {
+        use crate::platform::{PlatformResult, Reply};
+        match self.platform.read_text(&path) {
+            Reply::Ready(result) => completion(self, result),
+            Reply::Pending(id) => {
+                self.platform_actions.insert(id, Box::new(move |app, result| {
+                    completion(app, match result {
+                        PlatformResult::Read { content, .. } => Ok(content),
+                        PlatformResult::Error { message, .. } => Err(message),
+                        _ => Err("Resposta inesperada ao ler arquivo.".into()),
+                    });
+                }));
+            }
+        }
+    }
+
+    fn read_replacement_text(
+        &mut self, path: PathBuf, preview_limit: bool,
+        completion: impl FnOnce(&mut Self, Result<String, String>) + 'static,
+    ) {
+        use crate::platform::{PlatformResult, Reply};
+        let limit = if cfg!(target_arch = "wasm32") {
+            // O servidor pode devolver o primeiro MiB de um arquivo maior.
+            1024 * 1024
+        } else if preview_limit {
+            2 * 1024 * 1024
+        } else {
+            u64::MAX
+        };
+        let size_error = || Err("O arquivo excede o limite de leitura.".into());
+        let stat = self.platform.stat(&path);
+        let read = move |app: &mut Self, info: Result<crate::platform::Entry, String>| {
+            if let Some(script) = app.scripts.iter().find(|script| script.path.as_ref() == Some(&path)) {
+                if info.as_ref().is_ok_and(|meta| cfg!(target_arch = "wasm32") && meta.size > limit)
+                    || script.text.len() as u64 > limit
+                {
+                    completion(app, size_error());
+                } else {
+                    completion(app, Ok(script.text.clone()));
+                }
+                return;
+            }
+            let info = match info {
+                Ok(info) if !info.is_dir && info.size <= limit => info,
+                Ok(_) => return completion(app, size_error()),
+                Err(error) => return completion(app, Err(error)),
+            };
+            let file = path.clone();
+            app.read_tool_file(path, move |app, result| {
+                // O editor pode ter aberto o arquivo enquanto a leitura estava pendente.
+                let result = if let Some(script) = app.scripts.iter().find(|script| script.path.as_ref() == Some(&file)) {
+                    Ok(script.text.clone())
+                } else {
+                    result.and_then(|text| {
+                        if cfg!(target_arch = "wasm32") && text.len() as u64 != info.size {
+                            Err("O tamanho do arquivo mudou durante a leitura.".into())
+                        } else {
+                            Ok(text.replace("\r\n", "\n"))
+                        }
+                    })
+                };
+                completion(app, result);
+            });
+        };
+        match stat {
+            Reply::Ready(result) => read(self, result),
+            Reply::Pending(id) => {
+                self.platform_actions.insert(id, Box::new(move |app, result| {
+                    read(app, match result {
+                        PlatformResult::Stat { entry, .. } => Ok(entry),
+                        PlatformResult::Error { message, .. } => Err(message),
+                        _ => Err("Resposta inesperada ao consultar o arquivo.".into()),
+                    });
+                }));
+            }
+        }
+    }
+
+    fn update_replacement_editor(&mut self, path: PathBuf, original: String, text: String) -> bool {
+        if self.scripts.iter().any(|script| script.path.as_ref() == Some(&path)) {
+            self.open_file(path.clone());
+        } else {
+            self.apply_opened_text(path.clone(), original);
+        }
+        let Some(i) = self.cur_script().filter(|&i| self.scripts[i].path.as_ref() == Some(&path)) else { return false };
+        self.scripts[i].text = text;
+        self.scripts[i].dirty = true;
+        true
+    }
+
+    fn replace_in_search_result(&mut self, all: bool) {
+        let tools = &mut self.tool_panels;
+        let Some(path) = tools.selected.clone() else { return };
+        let Ok(pattern) = search_pattern(&tools.query, tools.case_sensitive, tools.whole_word) else { return };
+        let replacement = tools.replacement.clone();
+        tools.replacing_one_file = true;
+        self.read_replacement_text(path.clone(), false, move |app, result| {
+            app.tool_panels.replacing_one_file = false;
+            let original = match result {
+                Ok(text) => text,
+                Err(error) => {
+                    app.toast(format!("Não foi possível ler {}: {error}", path.display()));
+                    return;
+                }
+            };
+            let text = pattern.replacen(&original, if all { 0 } else { 1 }, regex::NoExpand(&replacement));
+            if text == original {
+                app.toast("O texto buscado não aparece no documento.".into());
+            } else {
+                let text = text.into_owned();
+                if app.update_replacement_editor(path, original, text) {
+                    app.toast("Substituição feita no editor. Salve o arquivo para gravar.".into());
+                } else {
+                    app.toast("Não foi possível aplicar a substituição no editor.".into());
+                }
+            }
+        });
     }
 
     fn addons_window(&mut self, _ctx: &egui::Context, ui: &mut egui::Ui, inline: bool) {
@@ -918,36 +1201,44 @@ impl MATCraft {
         let kernel = self.active.clone();
         let lang = self.active_lang();
         let tools = &mut self.tool_panels;
-        let supported = matches!(lang, Lang::Python | Lang::Julia | Lang::R);
+        let supported = lang == Lang::Julia;
+        let unavailable = if !supported { Some("O gerenciamento de pacotes requer Julia.") }
+            else if !ready { Some("Aguarde o kernel Julia ficar disponível.") } else { None };
         let mut refresh = false;
         let mut request = None;
-        tool_panel(ui, inline, "add_ons", "Add-Ons", &mut open, &mut tools.placement, |ui| {
+        tool_panel(ui, inline, "add_ons", "Add-Ons", &mut open, &mut tools.placement, false, |ui| {
             ui.horizontal(|ui| {
                 let width = (ui.available_width() - 90.0).max(80.0);
-                ui.add(egui::TextEdit::singleline(&mut tools.package_filter)
+                let filter = dialog_field(ui, &mut tools.package_filter, |value| egui::TextEdit::singleline(value)
                     .desired_width(width).background_color(crate::theme::panel_head()).hint_text("Search add-ons"));
-                refresh = ui.add_enabled(ready && supported, egui::Button::new("Refresh")).clicked();
+                initial_focus(&filter);
+                refresh = dialog_button(ui, "Refresh", unavailable).clicked();
             });
             ui.horizontal(|ui| {
                 let width = (ui.available_width() - 82.0).max(80.0);
-                ui.add(egui::TextEdit::singleline(&mut tools.package_name).desired_width(width).hint_text("Nome do pacote"));
+                let field = dialog_field(ui, &mut tools.package_name, |value| egui::TextEdit::singleline(value).desired_width(width).hint_text("Nome do pacote"));
                 let name = tools.package_name.trim();
-                if ui.add_enabled(ready && lang.package_command(name, true).is_some(), egui::Button::new("Install…")).clicked() {
+                let reason = unavailable.or(lang.package_command(name, true).is_none().then_some("Informe um nome de pacote válido."));
+                let enter = field_entered(&field);
+                if enter && reason.is_some() { field.request_focus(); }
+                if dialog_button(ui, "Install…", reason).clicked() || (reason.is_none() && enter) {
                     request = Some((name.to_owned(), true));
                 }
             });
             ui.separator();
             ui.label(RichText::new(format!("Installed · {}", lang.name())).strong());
             let query = tools.package_filter.to_lowercase();
-            match (&tools.packages, tools.package_kernel == kernel) {
+            match (&tools.packages, supported && tools.package_kernel == kernel) {
                 (Some(Ok(packages)), true) => {
                     egui::ScrollArea::vertical().max_height(450.0).show(ui, |ui| {
                         for package in packages.iter().filter(|p| p.to_lowercase().contains(&query)) {
                             ui.horizontal(|ui| {
                                 let width = (ui.available_width() - 76.0).max(70.0);
-                                ui.add_sized([width, 20.0], egui::Label::new(package).truncate());
+                                ui.add_sized([width, 20.0], egui::Label::new(package).truncate().sense(Sense::click())).context_menu(|ui| {
+                                    copy_menu_item(ui, "Copiar pacote", package);
+                                });
                                 if let Some(name) = package.split_whitespace().next() {
-                                    if ui.add_enabled(ready && lang.package_command(name, false).is_some(), egui::Button::new("Remove…")).clicked() {
+                                    if dialog_button(ui, "Remove…", unavailable.or(lang.package_command(name, false).is_none().then_some("Nome de pacote inválido."))).clicked() {
                                         request = Some((name.to_owned(), false));
                                     }
                                 }
@@ -957,18 +1248,16 @@ impl MATCraft {
                 }
                 (Some(Err(error)), true) => { ui.label(error); }
                 (None, true) if kernel.is_some() => { ui.spinner(); }
-                _ if !supported || !ready => { ui.label("Inicie um kernel Python, Julia ou R."); }
+                _ if !supported || !ready => { ui.label("Inicie um kernel Julia."); }
                 _ => {}
             }
             ui.collapsing("Recommended for You", |ui| {
                 let suggestions: &[&str] = match lang {
-                    Lang::Python => &["numpy", "pandas", "matplotlib", "scipy"],
                     Lang::Julia => &["DataFrames", "CSV", "Plots", "StatsBase"],
-                    Lang::R => &["dplyr", "readr", "ggplot2", "tidyr"],
-                    Lang::Matlab | Lang::Other => &[],
+                    _ => &[],
                 };
                 for name in suggestions.iter().filter(|name| name.to_lowercase().contains(&query)) {
-                    if ui.add_enabled(ready, egui::Button::new(*name)).on_hover_text("Selecionar pacote para instalação").clicked() {
+                    if dialog_button(ui, *name, unavailable).on_hover_text("Selecionar pacote para instalação").clicked() {
                         tools.package_name = (*name).to_owned();
                     }
                 }
@@ -990,19 +1279,24 @@ impl MATCraft {
     pub(super) fn package_confirmation(&mut self, ctx: &egui::Context) {
         let Some((kernel, name, install)) = self.tool_panels.package_pending.take() else { return };
         let mut keep = true;
-        egui::Modal::new(egui::Id::new("package_change")).show(ctx, |ui| {
+        let response = egui::Modal::new(egui::Id::new("package_change")).show(ctx, |ui| {
             ui.heading(if install { "Instalar pacote?" } else { "Remover pacote?" });
             ui.label(format!("{name} · {}", self.display_name(&kernel)));
             ui.label("A operação altera o ambiente associado ao kernel. A saída aparece no console.");
             ui.horizontal(|ui| {
-                if ui.button("Cancelar").clicked() { keep = false; }
-                if ui.button(if install { "Instalar" } else { "Remover" }).clicked() {
+                let cancel = ui.button("Cancelar");
+                initial_focus(&cancel);
+                if cancel.clicked() { keep = false; }
+                let usable = self.active.as_deref() == Some(&kernel) && self.lang_of(&kernel) == Lang::Julia
+                    && self.status(&kernel) == KStatus::Idle && !self.busy(&kernel);
+                if dialog_button(ui, if install { "Instalar" } else { "Remover" },
+                    (!usable).then_some("O kernel Julia precisa estar ativo e disponível.")).clicked() {
                     self.actions.push(Action::ManagePackage { kernel: kernel.clone(), name: name.clone(), install });
                     keep = false;
                 }
             });
         });
-        if keep { self.tool_panels.package_pending = Some((kernel, name, install)); }
+        if keep && !response.should_close() { self.tool_panels.package_pending = Some((kernel, name, install)); }
     }
 
     pub(super) fn receive_packages(&mut self, kernel: String, result: Result<Vec<String>, String>) {
@@ -1014,7 +1308,7 @@ impl MATCraft {
 
 fn tool_panel(
     ui: &mut egui::Ui, inline: bool, id: &'static str, title: &str, open: &mut bool,
-    placement: &mut ToolPlacement, mut body: impl FnMut(&mut egui::Ui),
+    placement: &mut ToolPlacement, busy: bool, mut body: impl FnMut(&mut egui::Ui),
 ) {
     let ctx = ui.ctx().clone();
     let current = *placement;
@@ -1023,7 +1317,10 @@ fn tool_panel(
             ui, if id == "find_files" { Icon::Search } else { Icon::Database }, title, 24.0, false, false,
         );
         let close = egui::Rect::from_center_size(pos2(rect.right() - 12.0, rect.center().y), vec2(20.0, 22.0));
-        if ui.put(close, egui::Button::new("×")).clicked() {
+        let close_button = ui.add_enabled_ui(!busy, |ui| ui.put(close, egui::Button::new("×"))).inner;
+        if busy {
+            close_button.on_disabled_hover_text("Aguarde a operação atual.");
+        } else if close_button.clicked() {
             if current.floating {
                 placement.floating = false;
             } else {
@@ -1032,30 +1329,35 @@ fn tool_panel(
         }
         header.context_menu(|ui| {
             let label = if current.floating { format!("Dock {title}") } else { format!("Undock {title}") };
-            if ui.button(label).clicked() {
+            let reason = busy.then_some("Aguarde a operação atual.");
+            if dialog_button(ui, label, reason).clicked() {
                 placement.floating = !current.floating;
                 ui.close();
             }
-            ui.menu_button(format!("Move {title}"), |ui| {
-                for (label, right) in [("Left", false), ("Right", true)] {
-                    if ui.selectable_label(!current.floating && current.right == right, label).clicked() {
-                        placement.right = right;
-                        placement.floating = false;
-                        ui.close();
+            if busy {
+                dialog_button(ui, format!("Move {title}"), reason);
+            } else {
+                ui.menu_button(format!("Move {title}"), |ui| {
+                    for (label, right) in [("Left", false), ("Right", true)] {
+                        if ui.selectable_label(!current.floating && current.right == right, label).clicked() {
+                            placement.right = right;
+                            placement.floating = false;
+                            ui.close();
+                        }
                     }
-                }
-            });
+                });
+            }
             if !current.floating {
                 if ui.button(if current.wide { "Restore Width" } else { "Widen Sidebar" }).clicked() {
                     placement.wide = !current.wide;
                     ui.close();
                 }
-                if ui.button("Minimize Sidebar").clicked() {
+                if dialog_button(ui, "Minimize Sidebar", busy.then_some("Aguarde a operação atual.")).clicked() {
                     *open = false;
                     ui.close();
                 }
             }
-            if ui.button("Close").clicked() {
+            if dialog_button(ui, "Close", busy.then_some("Aguarde a operação atual.")).clicked() {
                 *open = false;
                 ui.close();
             }
@@ -1066,18 +1368,34 @@ fn tool_panel(
         contents(ui, open);
     } else if current.floating {
         let viewport = egui::ViewportBuilder::default().with_title(title).with_inner_size([400.0, 580.0]);
-        let closed = ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), viewport, |ui, class| {
+        let close_requested = ctx.show_viewport_immediate(egui::ViewportId::from_hash_of(id), viewport, |ui, class| {
             let ctx = ui.ctx().clone();
             if class == egui::ViewportClass::EmbeddedWindow {
                 let mut window = true;
-                egui::Window::new(title).open(&mut window).show(&ctx, |ui| contents(ui, open));
-                !window
+                let dialog = dialog_window(title.to_owned(), 400.0);
+                let dialog = if busy { dialog } else { dialog.open(&mut window) };
+                let mut escape = false;
+                dialog.show(&ctx, |ui| {
+                    escape = dialog_escape(ui);
+                    contents(ui, open);
+                });
+                !window || escape
             } else {
-                egui::CentralPanel::default().show(ui, |ui| contents(ui, open));
-                ctx.input(|input| input.viewport().close_requested())
+                let mut escape = false;
+                egui::CentralPanel::default().show(ui, |ui| {
+                    escape = dialog_escape(ui);
+                    contents(ui, open);
+                });
+                let requested = ctx.input(|input| input.viewport().close_requested());
+                if busy && requested {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                }
+                requested || escape
             }
         });
-        if closed {
+        placement.close_when_idle |= close_requested;
+        if placement.close_when_idle && !busy {
+            placement.close_when_idle = false;
             placement.floating = false;
         }
     } else {
@@ -1095,7 +1413,7 @@ fn find_files_field(
     ui: &mut egui::Ui, value: &mut String, hint: &str, width: f32, right_margin: i8,
 ) -> egui::Response {
     let margin = egui::Margin { left: 4, right: right_margin, top: 2, bottom: 2 };
-    let response = ui.add(egui::TextEdit::singleline(value)
+    let response = dialog_field(ui, value, |value| egui::TextEdit::singleline(value)
         .desired_width((width - margin.sum().x).max(0.0))
         .background_color(Color32::WHITE).margin(margin).hint_text(hint));
     let outline = if response.has_focus() { BLUE } else { FIND_FILES_OUTLINE };
@@ -1103,14 +1421,19 @@ fn find_files_field(
     response
 }
 
-fn find_files_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response {
+fn find_files_button(ui: &mut egui::Ui, label: &str, reason: Option<&str>) -> egui::Response {
     let button = egui::Button::new(label);
-    let button = if enabled {
+    let button = if reason.is_none() {
         button.fill(Color32::WHITE).stroke(Stroke::new(1.0_f32, FIND_FILES_OUTLINE))
     } else {
         button.stroke(Stroke::new(1.0_f32, crate::theme::border()))
     };
-    ui.add_enabled(enabled, button)
+    let response = ui.add_enabled(reason.is_none(), button);
+    if let Some(reason) = reason {
+        response.on_disabled_hover_text(reason)
+    } else {
+        response
+    }
 }
 
 fn search_pattern(query: &str, case_sensitive: bool, whole_word: bool) -> Result<regex::Regex, regex::Error> {

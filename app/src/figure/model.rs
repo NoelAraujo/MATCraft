@@ -468,8 +468,17 @@ pub const ORDER: [Color32; 7] = [
     Color32::from_rgb(0xa2, 0x14, 0x2f),
 ];
 
+/// O primeiro id de série (`0` significa "sem id").
+pub(crate) const fn first_series_id() -> u64 {
+    1
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct LineProps {
+    /// Identidade estável da série: sobrevive a reordenar, esconder e renomear (o Plot Browser
+    /// precisa disto; a posição não serve, porque muda). `0` é "ainda sem id" — ver
+    /// [`Fig::ensure_series_ids`].
+    pub id: u64,
     pub color: Color32,
     pub width: f32,
     pub dash: Dash,
@@ -698,6 +707,8 @@ pub struct Fig {
     pub title_italic: bool,
     pub title_align: TextAlign,
     pub lines: Vec<LineProps>,
+    /// O próximo id de série. Guardado para um id nunca ser reaproveitado (nem depois de apagar).
+    pub next_series_id: u64,
     pub dark: bool,
     pub colormap: Colormap,
     /// limites mostrados depois de zoom/pan: [x0, x1, y0, y1]
@@ -802,6 +813,22 @@ impl Fig {
         Ok(fig)
     }
 
+    /// Dá id a toda série que ainda não tem um (`id == 0`), na ordem atual.
+    ///
+    /// É o que faz um `.fig` antigo (sem ids) e a chegada de séries do kernel continuarem válidos:
+    /// o id nasce uma vez e não muda mais; a ordem pode mudar sem mexer nele.
+    pub fn ensure_series_ids(&mut self) {
+        if self.next_series_id == 0 {
+            self.next_series_id = first_series_id();
+        }
+        for line in &mut self.lines {
+            if line.id == 0 {
+                line.id = self.next_series_id;
+                self.next_series_id += 1;
+            }
+        }
+    }
+
     pub fn new(number: usize, var: &str, kind: FigKind, data: FigData) -> Fig {
         let n = data.series().len().max(1);
         let mut f = Fig {
@@ -839,6 +866,7 @@ impl Fig {
             title_italic: false,
             title_align: TextAlign::Center,
             lines: vec![],
+            next_series_id: first_series_id(),
             dark: false,
             colormap: Colormap::Parula,
             view: None,
@@ -854,7 +882,8 @@ impl Fig {
             show_norm: false,
             stat_lines: vec![],
         };
-        f.lines = (0..n).map(|i| LineProps { color: ORDER[i % ORDER.len()], width: 0.5, dash: Dash::Solid, marker: Marker::None }).collect();
+        f.lines = (0..n).map(|i| LineProps { id: 0, color: ORDER[i % ORDER.len()], width: 0.5, dash: Dash::Solid, marker: Marker::None }).collect();
+        f.ensure_series_ids();
         f
     }
 
@@ -965,7 +994,8 @@ impl Fig {
         let n = data.series().len().max(1);
         while self.lines.len() < n {
             let i = self.lines.len();
-            self.lines.push(LineProps { color: ORDER[i % ORDER.len()], width: 0.5, dash: Dash::Solid, marker: Marker::None });
+            self.lines.push(LineProps { id: 0, color: ORDER[i % ORDER.len()], width: 0.5, dash: Dash::Solid, marker: Marker::None });
+            self.ensure_series_ids();
         }
         if self.kind != kind {
             self.last_render = None;
@@ -1155,4 +1185,48 @@ fn stack_extent(series: &[Vec<Option<f64>>]) -> (f64, f64) {
 fn next_revision_base() -> u64 {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     NEXT.fetch_add(1 << 32, std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg(test)]
+mod series_id_tests {
+    use super::{first_series_id, Fig, FigData, FigKind};
+
+    fn fig() -> Fig {
+        Fig::new(1, "y", FigKind::Plot, FigData { grid: vec![vec![Some(1.0)], vec![Some(2.0)]] })
+    }
+
+    fn with_series(count: usize) -> Fig {
+        let mut f = fig();
+        while f.lines.len() < count {
+            f.lines.push(super::LineProps { id: 0, color: super::ORDER[0], width: 0.5, dash: super::Dash::Solid, marker: super::Marker::None });
+            f.ensure_series_ids();
+        }
+        f
+    }
+
+    #[test]
+    fn every_series_starts_with_a_stable_id() {
+        let f = with_series(2);
+        assert_eq!(f.lines.len(), 2);
+        let ids: Vec<u64> = f.lines.iter().map(|line| line.id).collect();
+        assert_eq!(ids, vec![first_series_id(), first_series_id() + 1]);
+        assert_eq!(f.next_series_id, first_series_id() + 2);
+    }
+
+    #[test]
+    fn ids_survive_reordering_and_grow_but_never_come_back() {
+        let mut f = with_series(2);
+        let (a, b) = (f.lines[0].id, f.lines[1].id);
+        f.lines.swap(0, 1);
+        f.ensure_series_ids();
+        assert_eq!(f.lines[0].id, b);
+        assert_eq!(f.lines[1].id, a, "reordenar não troca ids");
+        // uma série sem id (chegada do kernel) ganha um novo, sem repetir os antigos
+        f.lines.push(super::LineProps { id: 0, color: super::ORDER[0], width: 0.5, dash: super::Dash::Solid, marker: super::Marker::None });
+        f.ensure_series_ids();
+        let new = f.lines.last().expect("série nova").id;
+        assert_ne!(new, a);
+        assert_ne!(new, b);
+        assert_eq!(new, first_series_id() + 2);
+    }
 }
