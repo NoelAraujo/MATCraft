@@ -528,10 +528,10 @@ impl FigWin {
 }
 
 const FIG_HEADER: Color32 = Color32::from_rgb(0x00, 0x3e, 0x74);
-const FIG_TABS: Color32 = Color32::from_rgb(0x00, 0x40, 0x73);
+const FIG_TABS: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
 const FIG_RIBBON: Color32 = Color32::WHITE;
 /// Faixa cinza atras dos nomes dos grupos do ribbon (como o MATLAB).
-const FIG_STRIP: Color32 = Color32::from_rgb(0xf0, 0xf0, 0xf0);
+const FIG_STRIP: Color32 = Color32::WHITE;
 const SEL_BLUE: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
 
 fn image_rect(rect: Rect, size: [usize; 2]) -> Rect {
@@ -904,7 +904,7 @@ impl MATCraft {
             // Faixa dos nomes dos grupos: separa o ribbon do resto e da o ar do MATLAB.
             let strip = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 18.0), rect.right_bottom());
             ui.painter().rect_filled(strip, 0.0, FIG_STRIP);
-            ui.painter().line_segment([strip.left_top(), strip.right_top()], Stroke::new(1.0_f32, Color32::from_rgb(0xd0, 0xd0, 0xd0)));
+            ui.painter().line_segment([strip.left_top(), strip.right_top()], Stroke::new(1.0_f32, Color32::from_rgb(0xc0, 0xc0, 0xc0)));
             ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0_f32, Color32::from_rgb(0xb4, 0xb4, 0xb4)));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(4.0, 2.0))).layout(Layout::left_to_right(Align::Min)));
             child.spacing_mut().item_spacing = vec2(2.0, 2.0);

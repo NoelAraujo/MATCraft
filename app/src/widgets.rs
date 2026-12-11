@@ -129,8 +129,8 @@ pub fn main_ribbon_group(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
 }
 
 fn paint_ribbon_group(ui: &mut Ui, title: &str, compact: bool, add: impl FnOnce(&mut Ui)) {
-    let title_font = FontId::proportional(if compact { 11.0 } else { 10.0 });
-    let title = ui.painter().layout_no_wrap(title.to_uppercase(), title_font, crate::theme::muted());
+    let title_font = FontId::new(if compact { 11.0 } else { 10.0 }, egui::FontFamily::Proportional);
+    let title = ui.painter().layout_no_wrap(title.to_uppercase(), title_font, crate::theme::text());
     let r = ui
         .vertical(|ui| {
             if compact {
@@ -152,7 +152,7 @@ fn paint_ribbon_group(ui: &mut Ui, title: &str, compact: bool, add: impl FnOnce(
     let p = ui.painter();
     let title_inset = if compact { 3.0 } else { 2.0 };
     let title_rect = Align2::CENTER_BOTTOM.anchor_size(pos2(rect.center().x, rect.bottom() - title_inset), title.size());
-    p.galley(title_rect.min, title, crate::theme::muted());
+    p.galley(title_rect.min, title, crate::theme::text());
     ui.add_space(if compact { 2.0 } else { 4.0 });
     let x = ui.cursor().left();
     let inset = if compact { 5.0 } else { 2.0 };
