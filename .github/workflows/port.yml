@@ -84,6 +84,33 @@ jobs:
       # Regere com: cargo xtask hygiene --baseline ../docs/port/hygiene.baseline.tsv --update
       - run: cargo xtask hygiene --baseline ../docs/port/hygiene.baseline.tsv
 
+  # O design lint do Craft (docs/craft-framework.md §8.3) contra app/design-lint.baseline.toml.
+  # O binário é ferramenta do framework, não dependência do app: o job clona o craft-libs no rev
+  # pinado em app/Cargo.toml, em path craft-libs (daí o `../craft-libs` com working-directory app),
+  # e o compila aqui. Ele só usa syn/toml, então não precisa das bibliotecas do desktop.
+  design-lint:
+    name: design lint (craft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      # Mesmo rev de `craft = { git = "https://github.com/storytold/craft-libs", rev = … }`
+      # em app/Cargo.toml. Ao repinar o craft, repine aqui também (e no xtask, DESIGN_LINT_REV).
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-libs
+          ref: bd743607618fb75dd502b546b4d5a57db2c40887
+          path: craft-libs
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: craft-libs -> target
+          key: port-design-lint
+      - run: cargo run --manifest-path ../craft-libs/Cargo.toml -p craft-design-lint -- check --config design-lint.toml --baseline design-lint.baseline.toml
+
   testes:
     name: testes (integração de onda)
     if: github.ref == 'refs/heads/port' || github.ref == 'refs/heads/main'
