@@ -12,3 +12,6 @@ __pycache__/
 
 # Checklist de trabalho local (não versionado)
 *.local.md
+
+# Referencias locais do MATLAB (imagens grandes, nao versionadas)
+/docs/port/shots/matlab-ref/
