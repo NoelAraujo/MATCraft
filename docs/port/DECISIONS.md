@@ -581,3 +581,33 @@ perderia a legenda ao carregar no formato novo, e o valor **está** preservado h
 **Consequência.** O inspetor mostra os dois: a caixa "mostrar" e os campos de estilo. Se um dia houver
 uma migração de formato com versão, os dois podem fundir-se.
 
+## D41 — Octave está na lista de renderizadores, mas como `Kernel` sem caminho
+
+**Correção de uma afirmação minha.** Eu disse "aplicar o modelo nos renderizadores externos
+(Plotly/Matplotlib/Makie/R)" e **omiti o Octave** — ele está na lista, e o lugar dele é diferente dos
+outros:
+
+| Renderizador | Quem desenha | Estado |
+|---|---|---|
+| `Rust` (padrão de toda figura nova, `Fig::new`) | o pintor do app (`figure/paint.rs`, `paint_3d.rs`) | honra o modelo novo (escala/limites/ticks/legenda/colorbar) |
+| `Matplotlib` | Python | externo |
+| `PlotsJl`, `CairoMakie`, `WGLMakie` | Julia | externo |
+| `RGraphics` | R | externo |
+| `Kernel` | "o kernel desenha" | **indisponível**: `kernel_figure_renderer()` devolve `None` quando o renderizador é `Kernel` (`app/figures_window.rs:747`) |
+
+`FigureRenderer::from_lang` mapeia `Lang::Matlab` (que **inclui Octave**, `lang.rs:5-11,23-30`) para
+`Kernel`. Como `Kernel` não tem caminho, as figuras de **Octave/MATLAB são desenhadas pelo pintor
+Rust** — ou seja, o trabalho do C2 já as cobre.
+
+**Dois buracos que isso expõe:**
+
+1. **`Lang::plot_lang()`**: `Matlab | Other => Python` (`lang.rs:15-19`). Num runtime de Julia+Octave
+   (D38), "Show Code"/"Generate Function" de uma figura do Octave gera código **Python**. Deve gerar
+   Octave/MATLAB.
+2. **Renderizador `Kernel` morto para Octave**: não há como deixar o Octave desenhar a própria figura
+   (útil para tipos que o Octave conhece e o app não). Ou se implementa o caminho (mandar o código ao
+   kernel e receber a imagem), ou se remove o `Kernel` da lista de escolha para `Matlab`.
+
+**Consequência.** O inspetor e o pintor Rust são o caminho do Octave; os dois buracos acima entram na
+lista de trabalho, não no "não se aplica".
+
