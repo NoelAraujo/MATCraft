@@ -4,7 +4,7 @@ use super::plot_browser::BrowserItem;
 use crate::figure::{
     self, Annot, Colormap, Dash, Fig, FigKind, FigureRenderer, Marker, Pick, TextAlign, ORDER,
 };
-use egui::{Align, Color32, DragValue, Layout, Ui};
+use egui::{Align, Color32, CornerRadius, DragValue, FontId, Layout, Margin, Rect, Sense, Stroke, StrokeKind, Ui};
 use serde::de::DeserializeOwned;
 
 const BACKEND: &str = "O renderizador atual não aplica esta propriedade.";
@@ -20,6 +20,18 @@ const CALLBACK: &str =
 const WINDOW: &str = "A janela é gerida pelo MATCraft, não pela figura.";
 const PRINTING: &str = "O modelo não guarda a página; a exportação é feita pelo Export Setup.";
 const SEARCH: &str = "figure_inspector_search";
+const SORT_AZ: &str = "figure_inspector_sort_az";
+
+const SECTION_BG: Color32 = Color32::from_rgb(0xe6, 0xe6, 0xe6);
+const SECTION_HOVER: Color32 = Color32::from_rgb(0xdc, 0xdc, 0xdc);
+const BODY_BG: Color32 = Color32::from_rgb(0xf5, 0xf5, 0xf5);
+const BORDER_LIGHT: Color32 = Color32::from_rgb(0xc8, 0xc8, 0xc8);
+const INPUT_BORDER: Color32 = Color32::from_rgb(0xa0, 0xa0, 0xa0);
+const INPUT_DISABLED_BG: Color32 = Color32::from_rgb(0xeb, 0xeb, 0xeb);
+const INPUT_DISABLED_BORDER: Color32 = Color32::from_rgb(0xcc, 0xcc, 0xcc);
+const BUTTON_BG: Color32 = Color32::from_rgb(0xf2, 0xf2, 0xf2);
+const BUTTON_ACTIVE_BG: Color32 = Color32::from_rgb(0xd6, 0xd6, 0xd6);
+const LINK_BLUE: Color32 = Color32::from_rgb(0x00, 0x72, 0xbd);
 
 pub(super) fn show(
     ui: &mut Ui,
@@ -28,38 +40,214 @@ pub(super) fn show(
     interactive: Option<FigureRenderer>,
     kernel_available: bool,
 ) -> Option<bool> {
-    egui::Frame::new()
-        .fill(crate::theme::header_blue())
-        .inner_margin(ui.spacing().window_margin)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.colored_label(Color32::WHITE, "Property Inspector");
-        });
+    ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
+
+    // 1. Dark-blue Property Inspector title bar (edge-to-edge)
+    let (title_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 24.0), Sense::hover());
+    {
+        let p = ui.painter();
+        p.rect_filled(title_rect, 0.0, crate::theme::header_blue());
+        p.text(
+            egui::pos2(title_rect.left() + 8.0, title_rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            "Property Inspector",
+            FontId::proportional(12.0),
+            Color32::WHITE,
+        );
+    }
+
+    // 2. Breadcrumb bar (▸ Figure N ▸ Axes ...)
     let selected = selected.unwrap_or(BrowserItem::Figure);
-    let target = match selected {
-        BrowserItem::Figure => "",
-        BrowserItem::Axes => " > Axes",
-        BrowserItem::Series(_) => " > Axes > Line",
-        BrowserItem::Text => " > Axes > Text",
-        BrowserItem::Legend => " > Axes > Legend",
-        BrowserItem::Colorbar => " > Axes > Colorbar",
+    let fig_label = format!("Figure {}", fig.number);
+    let crumbs: Vec<&str> = match selected {
+        BrowserItem::Figure => vec![&fig_label],
+        BrowserItem::Axes => vec![&fig_label, "Axes"],
+        BrowserItem::Series(_) => vec![&fig_label, "Axes", "Line"],
+        BrowserItem::Text => vec![&fig_label, "Axes", "Text"],
+        BrowserItem::Legend => vec![&fig_label, "Axes", "Legend"],
+        BrowserItem::Colorbar => vec![&fig_label, "Axes", "Colorbar"],
     };
-    ui.label(format!("Figure {}{target}", fig.number));
+    let (crumb_rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 26.0), Sense::hover());
+    {
+        let p = ui.painter();
+        p.rect_filled(crumb_rect, 0.0, SECTION_BG);
+        p.line_segment(
+            [crumb_rect.left_bottom(), crumb_rect.right_bottom()],
+            Stroke::new(1.0, BORDER_LIGHT),
+        );
+        let mut x = crumb_rect.left() + 12.0;
+        let cy = crumb_rect.center().y;
+        let font = FontId::proportional(12.0);
+        let arrow_color = Color32::from_rgb(0x66, 0x66, 0x66);
+        for part in crumbs {
+            // Small right-pointing triangle before each breadcrumb segment
+            let c = egui::pos2(x, cy);
+            p.add(egui::Shape::convex_polygon(
+                vec![
+                    c + egui::vec2(-2.0, -3.5),
+                    c + egui::vec2(-2.0, 3.5),
+                    c + egui::vec2(2.5, 0.0),
+                ],
+                arrow_color,
+                Stroke::NONE,
+            ));
+            x += 12.0;
+            let galley = p.layout_no_wrap(part.to_owned(), font.clone(), crate::theme::text());
+            let w = galley.size().x;
+            p.galley(egui::pos2(x, cy - galley.size().y * 0.5), galley, crate::theme::text());
+            x += w + 14.0;
+        }
+    }
+
+    // 3. Search & view-mode toolbar (Search box with magnifying glass + Grouped / A-Z buttons)
     let search_id = egui::Id::unique(SEARCH);
+    let sort_id = egui::Id::unique(SORT_AZ);
     let mut search = ui
         .data(|data| data.get_temp::<String>(search_id))
         .unwrap_or_default();
-    ui.add(
-        egui::TextEdit::singleline(&mut search)
-            .hint_text("Search")
-            .desired_width(ui.available_width()),
-    );
-    ui.data_mut(|data| data.insert_temp(search_id, search));
-    ui.separator();
+    let mut sort_az = ui
+        .data(|data| data.get_temp::<bool>(sort_id))
+        .unwrap_or(false);
+    egui::Frame::new()
+        .fill(BODY_BG)
+        .inner_margin(Margin::symmetric(8, 6))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing = egui::vec2(5.0, 0.0);
+            ui.horizontal(|ui| {
+                let btn_w = 24.0;
+                let btn_h = 22.0;
+                let search_w = (ui.available_width() - 2.0 * btn_w - 10.0).max(60.0);
+                // Search input with crisp 1px border & magnifying glass icon on the right
+                let (srect, _) = ui.allocate_exact_size(egui::vec2(search_w, btn_h), Sense::hover());
+                ui.painter().rect(
+                    srect,
+                    CornerRadius::same(1),
+                    Color32::WHITE,
+                    Stroke::new(1.0, INPUT_BORDER),
+                    StrokeKind::Inside,
+                );
+                let inner = Rect::from_min_max(
+                    egui::pos2(srect.left() + 4.0, srect.top() + 1.0),
+                    egui::pos2(srect.right() - 20.0, srect.bottom() - 1.0),
+                );
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(inner)
+                        .layout(Layout::left_to_right(Align::Center)),
+                );
+                child.add(
+                    egui::TextEdit::singleline(&mut search)
+                        .hint_text("Search")
+                        .frame(egui::Frame::NONE)
+                        .desired_width(inner.width()),
+                );
+                // Magnifying glass icon
+                let gc = egui::pos2(srect.right() - 11.0, srect.center().y - 1.0);
+                let icon_col = Color32::from_rgb(0x66, 0x66, 0x66);
+                ui.painter().circle_stroke(gc, 3.8, Stroke::new(1.3, icon_col));
+                ui.painter().line_segment(
+                    [gc + egui::vec2(2.7, 2.7), gc + egui::vec2(6.0, 6.0)],
+                    Stroke::new(1.5, icon_col),
+                );
+
+                // Grouped view toggle button
+                let (grect, gresp) = ui.allocate_exact_size(egui::vec2(btn_w, btn_h), Sense::click());
+                if gresp.clicked() {
+                    sort_az = false;
+                }
+                gresp.clone().on_hover_text("Agrupar por categoria");
+                let gbg = if !sort_az {
+                    BUTTON_ACTIVE_BG
+                } else if gresp.hovered() {
+                    SECTION_HOVER
+                } else {
+                    BUTTON_BG
+                };
+                ui.painter().rect(
+                    grect,
+                    CornerRadius::same(3),
+                    gbg,
+                    Stroke::new(1.0, INPUT_BORDER),
+                    StrokeKind::Inside,
+                );
+                // Draw grouped-list icon (3 small horizontal bars with left dots)
+                for row in 0..3 {
+                    let y = grect.top() + 6.0 + row as f32 * 5.0;
+                    ui.painter().rect_filled(
+                        Rect::from_min_size(egui::pos2(grect.left() + 5.0, y - 1.0), egui::vec2(2.5, 2.0)),
+                        0.0,
+                        crate::theme::text(),
+                    );
+                    ui.painter().line_segment(
+                        [egui::pos2(grect.left() + 10.0, y), egui::pos2(grect.right() - 5.0, y)],
+                        Stroke::new(1.2, crate::theme::text()),
+                    );
+                }
+
+                // Alphabetical A-Z toggle button
+                let (arect, aresp) = ui.allocate_exact_size(egui::vec2(btn_w, btn_h), Sense::click());
+                if aresp.clicked() {
+                    sort_az = true;
+                }
+                aresp.clone().on_hover_text("Ordenar de A a Z");
+                let abg = if sort_az {
+                    BUTTON_ACTIVE_BG
+                } else if aresp.hovered() {
+                    SECTION_HOVER
+                } else {
+                    BUTTON_BG
+                };
+                ui.painter().rect(
+                    arect,
+                    CornerRadius::same(3),
+                    abg,
+                    Stroke::new(1.0, INPUT_BORDER),
+                    StrokeKind::Inside,
+                );
+                ui.painter().text(
+                    egui::pos2(arect.left() + 7.5, arect.top() + 6.5),
+                    egui::Align2::CENTER_CENTER,
+                    "A",
+                    FontId::proportional(8.5),
+                    crate::theme::text(),
+                );
+                ui.painter().text(
+                    egui::pos2(arect.left() + 7.5, arect.bottom() - 6.0),
+                    egui::Align2::CENTER_CENTER,
+                    "Z",
+                    FontId::proportional(8.5),
+                    crate::theme::text(),
+                );
+                let ax = arect.right() - 7.0;
+                ui.painter().line_segment(
+                    [egui::pos2(ax, arect.top() + 5.0), egui::pos2(ax, arect.bottom() - 5.5)],
+                    Stroke::new(1.1, crate::theme::text()),
+                );
+                ui.painter().line_segment(
+                    [egui::pos2(ax - 2.2, arect.bottom() - 7.8), egui::pos2(ax, arect.bottom() - 5.2)],
+                    Stroke::new(1.1, crate::theme::text()),
+                );
+                ui.painter().line_segment(
+                    [egui::pos2(ax + 2.2, arect.bottom() - 7.8), egui::pos2(ax, arect.bottom() - 5.2)],
+                    Stroke::new(1.1, crate::theme::text()),
+                );
+            });
+        });
+    ui.data_mut(|data| {
+        data.insert_temp(search_id, search);
+        data.insert_temp(sort_id, sort_az);
+    });
 
     let read_only = fig.external || !fig.editable();
     if read_only {
-        ui.label("Figura gerada pelo código. Edite o script para alterar o gráfico.");
+        egui::Frame::new()
+            .fill(BODY_BG)
+            .inner_margin(Margin::symmetric(10, 4))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label("Figura gerada pelo código. Edite o script para alterar o gráfico.");
+            });
     }
     let renderer = interactive.unwrap_or(fig.renderer);
     let mut switch = None;
@@ -67,63 +255,74 @@ pub(super) fn show(
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
                 ui.add_enabled_ui(!read_only, |ui| match selected {
                     BrowserItem::Figure => {
                         catalog(ui, FIGURE, |ui, name| figure_field(ui, name, fig));
                         if query(ui).is_empty() {
                             egui::CollapsingHeader::new("Legend").show(ui, |ui| {
-                                legend(ui, fig, renderer);
+                                section_body(ui, |ui| legend(ui, fig, renderer));
                             });
                             egui::CollapsingHeader::new("Colorbar").show(ui, |ui| {
-                                colorbar(ui, fig, renderer);
+                                section_body(ui, |ui| colorbar(ui, fig, renderer));
                             });
                         }
                         if interactive.is_none() {
-                            field(ui, "Renderizador", None, |ui| {
-                                ui.label(renderer.label());
-                                if renderer != FigureRenderer::Rust {
-                                    if ui.button("Usar Rust").clicked() {
-                                        switch = Some(false);
+                            section_body(ui, |ui| {
+                                field(ui, "Renderizador", None, |ui| {
+                                    ui.label(renderer.label());
+                                    if renderer != FigureRenderer::Rust {
+                                        if ui.button("Usar Rust").clicked() {
+                                            switch = Some(false);
+                                        }
+                                    } else if ui
+                                        .add_enabled(
+                                            kernel_available,
+                                            egui::Button::new("Usar renderizador do kernel"),
+                                        )
+                                        .on_disabled_hover_text(
+                                            "Nenhum kernel disponível com renderizador compatível.",
+                                        )
+                                        .clicked()
+                                    {
+                                        switch = Some(true);
                                     }
-                                } else if ui
-                                    .add_enabled(
-                                        kernel_available,
-                                        egui::Button::new("Usar renderizador do kernel"),
-                                    )
-                                    .on_disabled_hover_text(
-                                        "Nenhum kernel disponível com renderizador compatível.",
-                                    )
-                                    .clicked()
-                                {
-                                    switch = Some(true);
-                                }
+                                });
                             });
                         }
                     }
                     BrowserItem::Axes => {
                         ui.push_id("axes_sections", |ui| axes(ui, fig, renderer));
                     }
-                    BrowserItem::Series(_) => series(ui, fig, renderer, selected.pick(fig)),
+                    BrowserItem::Series(_) => {
+                        section_body(ui, |ui| series(ui, fig, renderer, selected.pick(fig)));
+                    }
                     BrowserItem::Text => {
-                        let view = AxesView::new(ui, fig, renderer);
-                        for name in TEXT.split_whitespace() {
-                            axes_field(ui, name, fig, renderer, &view);
-                        }
-                        title_italic(ui, fig, renderer);
+                        section_body(ui, |ui| {
+                            let view = AxesView::new(ui, fig, renderer);
+                            for name in TEXT.split_whitespace() {
+                                axes_field(ui, name, fig, renderer, &view);
+                            }
+                            title_italic(ui, fig, renderer);
+                        });
                     }
                     BrowserItem::Legend => {
-                        egui::CollapsingHeader::new("Legend")
-                            .default_open(true)
-                            .show(ui, |ui| {
-                                legend(ui, fig, renderer);
-                            });
+                        section_body(ui, |ui| {
+                            egui::CollapsingHeader::new("Legend")
+                                .default_open(true)
+                                .show(ui, |ui| {
+                                    legend(ui, fig, renderer);
+                                });
+                        });
                     }
                     BrowserItem::Colorbar => {
-                        egui::CollapsingHeader::new("Colorbar")
-                            .default_open(true)
-                            .show(ui, |ui| {
-                                colorbar(ui, fig, renderer);
-                            });
+                        section_body(ui, |ui| {
+                            egui::CollapsingHeader::new("Colorbar")
+                                .default_open(true)
+                                .show(ui, |ui| {
+                                    colorbar(ui, fig, renderer);
+                                });
+                        });
                     }
                 });
             });
@@ -396,6 +595,7 @@ fn axes_field(ui: &mut Ui, name: &str, fig: &mut Fig, renderer: FigureRenderer, 
         }),
         "FontSize" => field(ui, name, None, |ui| {
             egui::ComboBox::from_id_salt("value")
+                .width(ui.available_width())
                 .selected_text(number(f64::from(fig.font_size)))
                 .show_ui(ui, |ui| {
                     for size in [6u8, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28] {
@@ -404,7 +604,22 @@ fn axes_field(ui: &mut Ui, name: &str, fig: &mut Fig, renderer: FigureRenderer, 
                 });
         }),
         "FontWeight" => field(ui, name, Some(FIXED), |ui| {
-            let _ = ui.selectable_label(false, egui::RichText::new("B").strong());
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(22.0, 22.0), Sense::hover());
+            let p = ui.painter();
+            p.rect(
+                rect,
+                CornerRadius::same(3),
+                BUTTON_BG,
+                Stroke::new(1.0, INPUT_BORDER),
+                StrokeKind::Inside,
+            );
+            p.text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                "B",
+                FontId::proportional(12.0),
+                crate::theme::text(),
+            );
         }),
         "FontSizeMode" => off_choice(ui, name, NO_MODEL, "—"),
         "FontAngle" => off_choice(ui, name, FIXED, "normal"),
@@ -581,13 +796,18 @@ fn axes_field(ui: &mut Ui, name: &str, fig: &mut Fig, renderer: FigureRenderer, 
 
         // MULTIPLE PLOTS
         "ColorOrder" => field(ui, name, Some(NO_MODEL), |ui| {
-            ui.horizontal_wrapped(|ui| {
-                for color in ORDER {
-                    let size = egui::Vec2::splat(ui.spacing().icon_width);
-                    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-                    ui.painter().rect_filled(rect, 0.0, color);
-                }
-            });
+            let w = ui.available_width();
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 18.0), Sense::hover());
+            let sw = rect.width() / ORDER.len().max(1) as f32;
+            let p = ui.painter();
+            for (i, &color) in ORDER.iter().enumerate() {
+                let r = Rect::from_min_max(
+                    egui::pos2(rect.left() + i as f32 * sw, rect.top()),
+                    egui::pos2(rect.left() + (i + 1) as f32 * sw, rect.bottom()),
+                );
+                p.rect_filled(r, 0.0, color);
+            }
+            p.rect_stroke(rect, 0.0, Stroke::new(1.0, INPUT_BORDER), StrokeKind::Inside);
         }),
         "LineStyleOrder" => off_text(ui, name, FIXED, "-"),
         "LineStyleCyclingMethod" => off_choice(ui, name, NO_MODEL, "—"),
@@ -757,14 +977,32 @@ fn figure_field(ui: &mut Ui, name: &str, fig: &mut Fig) {
 
 fn off_text(ui: &mut Ui, name: &str, reason: &str, value: &str) {
     field(ui, name, Some(reason), |ui| {
-        let mut value = value;
-        ui.add(egui::TextEdit::singleline(&mut value).desired_width(ui.available_width()));
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 22.0), Sense::hover());
+        let p = ui.painter();
+        p.rect(
+            rect,
+            CornerRadius::same(1),
+            INPUT_DISABLED_BG,
+            Stroke::new(1.0, INPUT_DISABLED_BORDER),
+            StrokeKind::Inside,
+        );
+        if !value.is_empty() {
+            let clip = rect.shrink2(egui::vec2(5.0, 2.0));
+            p.with_clip_rect(clip).text(
+                egui::pos2(clip.left(), rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                value,
+                FontId::proportional(11.5),
+                Color32::from_rgb(0x88, 0x88, 0x88),
+            );
+        }
     });
 }
 
 fn off_choice(ui: &mut Ui, name: &str, reason: &str, value: &str) {
     field(ui, name, Some(reason), |ui| {
         egui::ComboBox::from_id_salt("value")
+            .width(ui.available_width())
             .selected_text(value)
             .show_ui(ui, |_| {});
     });
@@ -780,7 +1018,7 @@ fn off_check(ui: &mut Ui, name: &str, reason: &str, value: Option<bool>) {
 
 fn off_link(ui: &mut Ui, name: &str, value: &str) {
     field(ui, name, Some(READ_ONLY), |ui| {
-        ui.add(egui::Link::new(value));
+        ui.label(egui::RichText::new(value).color(LINK_BLUE));
     });
 }
 
@@ -803,7 +1041,36 @@ fn tick_field(
         let summary = shown
             .as_ref()
             .map_or_else(|| "—".to_owned(), |t| format!("1×{} double", t.len()));
-        if ui.selectable_label(open, summary).clicked() {
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 22.0), Sense::click());
+        let bg = if open {
+            crate::theme::select()
+        } else if resp.hovered() {
+            Color32::from_rgb(0xfa, 0xfa, 0xfa)
+        } else {
+            Color32::WHITE
+        };
+        let stroke_col = if open || resp.hovered() {
+            crate::theme::context_blue()
+        } else {
+            INPUT_BORDER
+        };
+        let p = ui.painter();
+        p.rect(
+            rect,
+            CornerRadius::same(1),
+            bg,
+            Stroke::new(1.0, stroke_col),
+            StrokeKind::Inside,
+        );
+        let clip = rect.shrink2(egui::vec2(5.0, 2.0));
+        p.with_clip_rect(clip).text(
+            egui::pos2(clip.left(), rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            &summary,
+            FontId::proportional(11.5),
+            crate::theme::text(),
+        );
+        if resp.clicked() {
             open = !open;
             ui.data_mut(|d| d.insert_temp(id, open));
         }
@@ -1070,8 +1337,132 @@ fn matches_query(name: &str, query: &str) -> bool {
     name.to_lowercase().contains(query)
 }
 
+fn apply_control_style(ui: &mut Ui) {
+    let style = ui.style_mut();
+    style.spacing.item_spacing = egui::vec2(6.0, 4.0);
+    style.spacing.interact_size.y = 22.0;
+    style.spacing.button_padding = egui::vec2(6.0, 2.0);
+    style.spacing.combo_width = 120.0;
+    let v = &mut style.visuals;
+    v.extreme_bg_color = Color32::WHITE;
+    v.widgets.inactive.bg_fill = Color32::WHITE;
+    v.widgets.inactive.weak_bg_fill = Color32::WHITE;
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0, INPUT_BORDER);
+    v.widgets.inactive.corner_radius = CornerRadius::same(2);
+    v.widgets.hovered.bg_fill = Color32::from_rgb(0xfa, 0xfa, 0xfa);
+    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(0xfa, 0xfa, 0xfa);
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0, crate::theme::context_blue());
+    v.widgets.hovered.corner_radius = CornerRadius::same(2);
+    v.widgets.active.bg_fill = Color32::WHITE;
+    v.widgets.active.weak_bg_fill = Color32::WHITE;
+    v.widgets.active.bg_stroke = Stroke::new(1.0, crate::theme::context_blue());
+    v.widgets.active.corner_radius = CornerRadius::same(2);
+    v.widgets.open.bg_fill = Color32::WHITE;
+    v.widgets.open.weak_bg_fill = Color32::WHITE;
+    v.widgets.open.bg_stroke = Stroke::new(1.0, crate::theme::context_blue());
+    v.widgets.open.corner_radius = CornerRadius::same(2);
+    v.widgets.noninteractive.bg_fill = INPUT_DISABLED_BG;
+    v.widgets.noninteractive.weak_bg_fill = INPUT_DISABLED_BG;
+    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, INPUT_DISABLED_BORDER);
+    v.widgets.noninteractive.corner_radius = CornerRadius::same(2);
+}
+
+fn section_body(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
+    egui::Frame::new()
+        .fill(BODY_BG)
+        .inner_margin(Margin {
+            left: 10,
+            right: 10,
+            top: 6,
+            bottom: 6,
+        })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            apply_control_style(ui);
+            content(ui);
+        });
+}
+
+/// Barra compacta "Mais" no rodapé da seção (como o botão horizontal ⊻ do MATLAB).
+fn more_pill(ui: &mut Ui, expanded: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 14.0), Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    let fill = if resp.hovered() {
+        SECTION_HOVER
+    } else {
+        Color32::from_rgb(0xef, 0xef, 0xef)
+    };
+    let p = ui.painter();
+    p.rect(
+        rect,
+        CornerRadius::same(5),
+        fill,
+        Stroke::new(1.0, BORDER_LIGHT),
+        StrokeKind::Inside,
+    );
+    let cx = rect.center().x;
+    let cy = rect.center().y;
+    let col = Color32::from_rgb(0x55, 0x55, 0x55);
+    if expanded {
+        // Seta para cima + barra superior
+        p.line_segment([egui::pos2(cx - 4.0, cy - 3.0), egui::pos2(cx + 4.0, cy - 3.0)], Stroke::new(1.2, col));
+        p.add(egui::Shape::convex_polygon(
+            vec![
+                egui::pos2(cx, cy - 1.5),
+                egui::pos2(cx - 3.5, cy + 3.0),
+                egui::pos2(cx + 3.5, cy + 3.0),
+            ],
+            col,
+            Stroke::NONE,
+        ));
+    } else {
+        // Seta para baixo + barra inferior
+        p.add(egui::Shape::convex_polygon(
+            vec![
+                egui::pos2(cx - 3.5, cy - 3.0),
+                egui::pos2(cx + 3.5, cy - 3.0),
+                egui::pos2(cx, cy + 1.5),
+            ],
+            col,
+            Stroke::NONE,
+        ));
+        p.line_segment([egui::pos2(cx - 4.0, cy + 3.0), egui::pos2(cx + 4.0, cy + 3.0)], Stroke::new(1.2, col));
+    }
+    resp
+}
+
 fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &str)) {
     let query = query(ui);
+    let sort_az = ui
+        .data(|data| data.get_temp::<bool>(egui::Id::unique(SORT_AZ)))
+        .unwrap_or(false);
+    if sort_az {
+        let mut names: Vec<&str> = sections
+            .iter()
+            .flat_map(|s| s.2.split_whitespace().chain(s.3.split_whitespace()))
+            .filter(|name| matches_query(name, &query))
+            .collect();
+        names.sort_by_key(|name| name.to_lowercase());
+        if names.is_empty() {
+            section_body(ui, |ui| {
+                ui.label("Nenhuma propriedade encontrada.");
+            });
+        } else {
+            section_body(ui, |ui| {
+                ui.data_mut(|data| {
+                    data.insert_temp(egui::Id::unique("inspector_section_match"), true)
+                });
+                for name in names {
+                    control(ui, name);
+                }
+                ui.data_mut(|data| {
+                    data.remove::<bool>(egui::Id::unique("inspector_section_match"))
+                });
+            });
+        }
+        return;
+    }
+
     let any = |names: &str| {
         names
             .split_whitespace()
@@ -1084,33 +1475,53 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
             continue;
         }
         found = true;
-        // Cabecalho de secao como no MATLAB: faixa cinza, seta e nome, com uma linha a
-        // separar da secao seguinte. O corpo so aparece com a secao aberta.
+        // Cabeçalho de seção idêntico ao MATLAB: faixa cinza contínua (#E6E6E6), sem espaços
+        // em branco entre seções; barra azul à esquerda (2px) quando aberta.
         let id = ui.make_persistent_id(("inspector_section_open", section, !query.is_empty()));
         let mut aberta = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(open || !query.is_empty());
-        let (hrect, hresp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 20.0), egui::Sense::click());
+        let (hrect, hresp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 24.0), Sense::click());
         hresp.clone().on_hover_cursor(egui::CursorIcon::PointingHand);
         {
             let p = ui.painter();
-            p.rect_filled(hrect, 0.0, egui::Color32::from_rgb(0xf2, 0xf2, 0xf2));
-            p.line_segment([hrect.left_bottom(), hrect.right_bottom()], egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(0xd0, 0xd0, 0xd0)));
-            p.line_segment([hrect.left_top(), hrect.right_top()], egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(0xe4, 0xe4, 0xe4)));
-            // Triangulo desenhado (a fonte do app nao tem os glifos ▸/▾) - aberto aponta para
+            let bg = if hresp.hovered() { SECTION_HOVER } else { SECTION_BG };
+            p.rect_filled(hrect, 0.0, bg);
+            if aberta {
+                let accent = Rect::from_min_max(
+                    egui::pos2(hrect.left() + 2.0, hrect.top() + 1.0),
+                    egui::pos2(hrect.left() + 4.0, hrect.bottom() - 1.0),
+                );
+                p.rect_filled(accent, 0.0, crate::theme::context_blue());
+            }
+            // Triângulo desenhado (a fonte do app não tem os glifos ▸/▾) — aberto aponta para
             // baixo, fechado para a direita.
-            let c = egui::pos2(hrect.left() + 9.0, hrect.center().y);
+            let c = egui::pos2(hrect.left() + 11.0, hrect.center().y);
             if aberta {
                 crate::widgets::caret(p, c, crate::theme::text());
             } else {
-                p.add(egui::Shape::convex_polygon(vec![c + egui::vec2(-2.0, -3.5), c + egui::vec2(-2.0, 3.5), c + egui::vec2(2.5, 0.0)], crate::theme::text(), egui::Stroke::NONE));
+                p.add(egui::Shape::convex_polygon(
+                    vec![
+                        c + egui::vec2(-2.0, -3.5),
+                        c + egui::vec2(-2.0, 3.5),
+                        c + egui::vec2(2.5, 0.0),
+                    ],
+                    crate::theme::text(),
+                    Stroke::NONE,
+                ));
             }
-            p.text(egui::pos2(hrect.left() + 18.0, hrect.center().y), egui::Align2::LEFT_CENTER, section, egui::FontId::proportional(11.5), crate::theme::text());
+            p.text(
+                egui::pos2(hrect.left() + 21.0, hrect.center().y),
+                egui::Align2::LEFT_CENTER,
+                section,
+                FontId::proportional(11.5),
+                crate::theme::text(),
+            );
         }
         if hresp.clicked() {
             aberta = !aberta;
             ui.data_mut(|d| d.insert_temp(id, aberta));
         }
         if aberta {
-            let _ = egui::ScrollArea::vertical().id_salt(("inspector_section_body", section)).max_height(360.0).show(ui, |ui| {
+            section_body(ui, |ui| {
                 // A matching section name shows all its controls. A property match
                 // leaves the other rows hidden.
                 ui.data_mut(|data| {
@@ -1120,14 +1531,19 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
                     control(ui, name);
                 }
                 if !more.is_empty() && (all || any(more)) {
-                    egui::CollapsingHeader::new("Mais")
-                        .id_salt((section, "more", !query.is_empty()))
-                        .default_open(!query.is_empty())
-                        .show(ui, |ui| {
-                            for name in more.split_whitespace() {
-                                control(ui, name);
-                            }
-                        });
+                    let more_id = ui.make_persistent_id((section, "more", !query.is_empty()));
+                    let mut show_more = ui
+                        .data(|d| d.get_temp::<bool>(more_id))
+                        .unwrap_or(!query.is_empty());
+                    if show_more {
+                        for name in more.split_whitespace() {
+                            control(ui, name);
+                        }
+                    }
+                    if more_pill(ui, show_more).clicked() {
+                        show_more = !show_more;
+                        ui.data_mut(|d| d.insert_temp(more_id, show_more));
+                    }
                 }
                 ui.data_mut(|data| {
                     data.remove::<bool>(egui::Id::unique("inspector_section_match"))
@@ -1136,7 +1552,9 @@ fn catalog(ui: &mut Ui, sections: &[Section], mut control: impl FnMut(&mut Ui, &
         }
     }
     if !found {
-        ui.label("Nenhuma propriedade encontrada.");
+        section_body(ui, |ui| {
+            ui.label("Nenhuma propriedade encontrada.");
+        });
     }
 }
 
@@ -1144,7 +1562,7 @@ fn supported(condition: bool, reason: &'static str) -> Option<&'static str> {
     (!condition).then_some(reason)
 }
 
-/// Uma linha: rótulo à esquerda, controle à direita. Com `reason`, a linha fica desabilitada.
+/// Uma linha: rótulo à esquerda (sempre legível), controle à direita (desabilitado se `reason`).
 fn field(ui: &mut Ui, name: &str, reason: Option<&str>, control: impl FnOnce(&mut Ui)) {
     let section_matches = ui
         .data(|data| data.get_temp::<bool>(egui::Id::unique("inspector_section_match")))
@@ -1153,19 +1571,27 @@ fn field(ui: &mut Ui, name: &str, reason: Option<&str>, control: impl FnOnce(&mu
         return;
     }
     ui.push_id(name, |ui| {
-        let row = ui.add_enabled_ui(reason.is_none(), |ui| {
-            ui.horizontal(|ui| {
-                let size = egui::vec2(ui.available_width() * 0.5, ui.spacing().interact_size.y);
-                ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
-                    ui.set_min_width(size.x);
-                    ui.add(egui::Label::new(name).truncate());
-                });
+        ui.horizontal(|ui| {
+            let label_w = (ui.available_width() * 0.46).max(80.0);
+            let label_size = egui::vec2(label_w, 22.0);
+            let lbl = ui.allocate_ui_with_layout(
+                label_size,
+                Layout::left_to_right(Align::Center),
+                |ui| {
+                    ui.set_min_width(label_size.x);
+                    ui.add(egui::Label::new(egui::RichText::new(name).color(crate::theme::text())).truncate())
+                },
+            );
+            if let Some(reason) = reason {
+                lbl.inner.on_hover_text(reason);
+            }
+            let ctrl = ui.add_enabled_ui(reason.is_none(), |ui| {
                 ui.vertical(control);
             });
+            if let Some(reason) = reason {
+                ctrl.response.on_disabled_hover_text(reason);
+            }
         });
-        if let Some(reason) = reason {
-            row.response.on_disabled_hover_text(reason);
-        }
     });
 }
 
@@ -1202,6 +1628,7 @@ fn combo<'a, T: PartialEq, const N: usize>(ui: &mut Ui, value: &mut T, items: [(
         .find(|(v, _)| v == value)
         .map_or("—", |(_, s)| *s);
     egui::ComboBox::from_id_salt("value")
+        .width(ui.available_width())
         .selected_text(selected)
         .show_ui(ui, |ui| {
             for (v, label) in items {

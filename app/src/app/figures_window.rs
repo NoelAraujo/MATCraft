@@ -1033,11 +1033,18 @@ impl MATCraft {
         if let Some(rect) = inspector_rect {
             ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(Layout::top_down(Align::Min)), |ui| {
                 ui.set_clip_rect(ui.clip_rect().intersect(rect));
-                ui.spacing_mut().item_spacing = ui.ctx().global_style().spacing.item_spacing;
-                egui::Frame::new().fill(FIG_RIBBON).inner_margin(ui.spacing().window_margin).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    self.property_inspector(ui);
-                });
+                ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+                egui::Frame::new()
+                    .fill(Color32::from_rgb(0xf5, 0xf5, 0xf5))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.set_min_height(rect.height());
+                        self.property_inspector(ui);
+                    });
+                ui.painter().line_segment(
+                    [rect.left_top(), rect.left_bottom()],
+                    Stroke::new(1.0, crate::theme::border()),
+                );
             });
         }
         if let Some(r) = code_rect {
@@ -2302,7 +2309,16 @@ impl MATCraft {
                 .map_or(BrowserKey::Figure, |(_, key)| key),
         };
         let interactive = self.figwin.interactive.get(&fig.number).map(|(renderer, _)| *renderer);
-        if let Some(action) = plot_browser::show(ui, &fig, &objects, interactive, selected) {
+        let browser_action = egui::Frame::new()
+            .fill(Color32::WHITE)
+            .inner_margin(egui::Margin::symmetric(8, 6))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing = ui.ctx().global_style().spacing.item_spacing;
+                plot_browser::show(ui, &fig, &objects, interactive, selected)
+            })
+            .inner;
+        if let Some(action) = browser_action {
             match action {
                 BrowserAction::Select(key) => {
                     self.figwin.pick = key.pick(&fig);
@@ -2325,7 +2341,6 @@ impl MATCraft {
                 }
             }
         }
-        ui.separator();
         let before = fig.render_inputs();
         let kernel_available = self.kernel_figure_renderer().is_some();
         let renderer = super::inspector::show(ui, &mut fig, Some(selected), interactive, kernel_available);
